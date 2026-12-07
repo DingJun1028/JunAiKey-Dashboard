@@ -155,3 +155,15 @@ body {
   align-items: center;
   justify-content: center;
 }
+
+/* 系統狀態條（總司令台） */
+.status-strip { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
+.status-item { display: flex; gap: .5rem; align-items: baseline; background: #fff; border: 1px solid #e5e7eb; border-radius: .5rem; padding: .4rem .7rem; font-size: .8125rem; }
+.status-label { color: #6b7280; }
+.status-value { font-weight: 600; font-variant-numeric: tabular-nums; color: #111827; text-decoration: none; }
+a.status-value:hover { text-decoration: underline; }
+.status-value[data-state="success"] { color: #15803d; }
+.status-value[data-state="pending"] { color: #b45309; }
+.status-value[data-state="warning"], .status-value[data-state="failure"] { color: #b91c1c; }
+[data-theme="dark"] .status-item { background: #1f2937; border-color: #374151; }
+[data-theme="dark"] .status-value { color: #f9fafb; }

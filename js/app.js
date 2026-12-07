@@ -363,6 +363,39 @@ function simulateRealTimeData() {
 }
 
 // ==================== 初始化 ====================
+// ==================== 系統狀態條（總司令台） ====================
+async function initSystemStatus() {
+  const set = (id, text, state) => {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    el.textContent = text;
+    if (state) el.dataset.state = state;
+    return el;
+  };
+  const online = navigator.onLine;
+  set('sys-network', online ? 'online' : 'offline', online ? 'success' : 'warning');
+
+  try {
+    const res = await fetch('sw.js', { cache: 'no-store' });
+    const m = (await res.text()).match(/CACHE_VERSION\s*=\s*'([^']+)'/);
+    if (m) set('sys-version', m[1]);
+  } catch (e) { set('sys-version', 'n/a', 'warning'); }
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const res = await fetch('https://api.github.com/repos/DingJun1028/JunAiKey-Dashboard/actions/runs?per_page=1', { signal: ctrl.signal });
+    clearTimeout(timer);
+    const run = (await res.json()).workflow_runs?.[0];
+    if (run) {
+      const state = run.conclusion || run.status;
+      const chip = state === 'success' ? 'success' : (state === 'queued' || state === 'in_progress' || state === 'requested') ? 'pending' : 'failure';
+      const el = set('sys-ci', `${state} · ${run.head_sha.slice(0, 7)}`, chip);
+      if (el) el.href = run.html_url;
+    }
+  } catch (e) { set('sys-ci', 'n/a', 'failure'); }
+}
+
 async function initializeDashboard() {
   PerformanceMonitor.start('dashboard-init');
 
@@ -378,6 +411,11 @@ async function initializeDashboard() {
       dashboardStore.setState({ isOnline: online });
       pushActivity(online ? '網路連線已恢復' : '網路連線中斷，進入離線模式', online ? 'success' : 'warning');
       announceToScreenReader(online ? '已上線' : '已離線');
+      const net = document.getElementById('sys-network');
+      if (net) {
+        net.textContent = online ? 'online' : 'offline';
+        net.dataset.state = online ? 'success' : 'warning';
+      }
     });
 
     // 4. 初始渲染
@@ -417,6 +455,7 @@ async function initializeDashboard() {
     });
 
     dashboardStore.setState({ isLoading: false });
+    initSystemStatus();
     
     const duration = PerformanceMonitor.end('dashboard-init');
     console.log(`✅ 儀表板初始化完成 (${duration.toFixed(2)}ms)`);
