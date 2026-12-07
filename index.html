@@ -220,7 +220,19 @@
   <div id="sr-announcements" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Application Scripts (ES Modules) -->
+  <script>
+    // 診斷用：把未捕獲錯誤寫進 DOM，便於遠端檢視
+    window.__diag = [];
+    function __recordDiag(kind, msg) {
+      window.__diag.push(kind + ': ' + msg);
+      const el = document.getElementById('diag-output');
+      if (el) el.textContent = window.__diag.join(' | ');
+    }
+    window.addEventListener('error', (e) => __recordDiag('error', (e.message || '') + ' @ ' + (e.filename || '') + ':' + (e.lineno || '')));
+    window.addEventListener('unhandledrejection', (e) => __recordDiag('rejection', String(e.reason && e.reason.message || e.reason)));
+  </script>
   <script type="module" src="js/app.js?v=3ea712a3"></script>
+  <p id="diag-output" class="hidden"></p>
 
   <!-- Inline Scripts (minimal, accessibility) -->
   <script>
