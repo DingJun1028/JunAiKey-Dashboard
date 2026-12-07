@@ -40,7 +40,10 @@ def check_manifest():
     for sc in m.get("shortcuts", []):
         if not (ROOT / sc["url"]).is_file():
             fail(f"manifest 捷徑目標缺檔：{sc['url']}")
-    ok(f"manifest.json 欄位齊備（icons×{len(m.get('icons', []))}, shortcuts×{len(m.get('shortcuts', []))}）")
+    for shot in m.get("screenshots", []):
+        if not (ROOT / shot["src"]).is_file():
+            fail(f"manifest 截圖缺檔：{shot['src']}")
+    ok(f"manifest.json 欄位齊備（icons×{len(m.get('icons', []))}, shortcuts×{len(m.get('shortcuts', []))}, screenshots×{len(m.get('screenshots', []))}）")
     return m
 
 

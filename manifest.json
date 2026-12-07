@@ -6,13 +6,20 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
   "background_color": "#F3F4F6",
   "theme_color": "#4F46E5",
   "orientation": "any",
   "lang": "zh-Hant",
   "dir": "ltr",
-  "categories": ["productivity", "utilities"],
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "assets/icons/icon-192.png",
@@ -33,14 +40,52 @@
       "short_name": "對話",
       "description": "開啟多模型對話頁",
       "url": "./ai-chat.html",
-      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "系統儀表板",
       "short_name": "儀表板",
       "description": "開啟 KPI 與模組總覽",
       "url": "./index.html",
-      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "開發聖典",
+      "short_name": "聖典",
+      "description": "瀏覽 AIOS 與開發聖典正典 PDF",
+      "url": "./canon.html",
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/screenshots/dashboard-narrow.jpg",
+      "sizes": "390x844",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "手機版系統總覽"
+    },
+    {
+      "src": "assets/screenshots/dashboard-wide.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "桌面版系統總覽"
     }
   ]
 }
