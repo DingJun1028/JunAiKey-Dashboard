@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """JunAiKey Dashboard 系統自檢。
 
-檢查：manifest 必填欄位與圖示、HTML 資源引用、?v= 與 SW CACHE_VERSION 一致、
+檢查：manifest 必填欄位與圖示、HTML 資源引用、?v= 與 SW CACHE_VERSION 一致、無外部 script/style、
 SW 預快取清單檔案存在、JS 語法。用法：python3 tools/check.py
 """
 import json
@@ -55,6 +55,22 @@ def check_html(path):
     ok(f"{path} 本地引用 {len(refs)} 筆皆存在")
 
 
+def check_offline_assets():
+    for name in ("index.html", "ai-chat.html"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        if "cdn.tailwindcss.com" in text:
+            fail(f"{name} 仍引用 Tailwind CDN（應改用本地 css/tailwind.css）")
+            continue
+        ext = re.findall(r'<(?:script|link)[^>]+(?:src|href)="(https?://[^"]+)"', text)
+        if ext:
+            fail(f"{name} 有外部 script/style：{ext[0]}")
+    tw = ROOT / "css" / "tailwind.css"
+    if not tw.is_file() or tw.stat().st_size < 1000:
+        fail("css/tailwind.css 缺失或過小，請先建置")
+    else:
+        ok(f"樣式本地化（tailwind.css {tw.stat().st_size}B，無 CDN）")
+
+
 def check_versions():
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
     m = re.search(r"const CACHE_VERSION = '([^']+)'", sw)
@@ -64,7 +80,7 @@ def check_versions():
     ver = m.group(1)
     for path in ("index.html", "ai-chat.html"):
         text = (ROOT / path).read_text(encoding="utf-8")
-        vers = set(re.findall(r"\?v=([0-9a-f]+)", text))
+        vers = set(re.findall(r"\?v=([0-9a-f]{8})\b", text))
         if vers != {ver}:
             fail(f"{path} 版本 {sorted(vers)} 與 CACHE_VERSION {ver} 不一致")
     ok(f"版本一致：{ver}")
@@ -109,6 +125,7 @@ def main():
     for p in ("index.html", "ai-chat.html"):
         check_html(p)
     check_versions()
+    check_offline_assets()
     check_precache()
     check_js()
     check_py()

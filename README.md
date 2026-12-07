@@ -52,7 +52,7 @@ python3 tools/proxy.py            # 127.0.0.1:8080：靜態伺服 + /api/* 代�
 ## 離線與快取
 
 - Service Worker 由 `js/utils.js`、`js/chat.js` 以 `import.meta.url` 相對註冊，支援子目錄部署
-- 預快取：`index.html`、`ai-chat.html`、`css/styles.css`、三支 JS、`manifest.json`、兩張 icon
+- 預快取：`index.html`、`ai-chat.html`、`css/styles.css`、`css/tailwind.css`、三支 JS、`manifest.json`、兩張 icon
 - 導覽請求為 network-first，靜態資源為 stale-while-revalidate
 - 取取名稱帶 `CACHE_VERSION`，改版時由 `tools/release.sh` 同步 bump，避免「HTML 改版、SW 供舊頁」
 
@@ -63,13 +63,14 @@ node --check js/app.js js/chat.js js/utils.js   # 語法檢查
 python3 tools/check.py                         # 系統自檢（發佈前必跑）
 python3 -m http.server 8895                     # 快速預覽
 npm i && node tools/test-chat.mjs                # 對話頁回歸（假上游，需從專案根跑）
+npm run build:css                               # 改到 class 時重建本地 Tailwind（產物要提交）
 node tools/test-status.mjs                       # 儀表板狀態條回歸（假 SW／假 CI）
 git config core.hooksPath .githooks && chmod +x .githooks/pre-push   # 啟用推送前守門
 sh tools/release.sh                             # 重算雜湊、更新 ?v= 與 CACHE_VERSION（收尾內建自檢）
 git push origin gh-pages                        # 推 gh-pages，Pages 約 15–60 秒部署
 ```
 
-`release.sh` 會把 `css/styles.css`、`js/app.js`、`js/utils.js`、`js/chat.js`、`manifest.json`、`sw.js`（結構）與兩張 HTML 的雜湊合成單一版本號，並印出更新後的引用行供核對；自檢不過即中止。
+`release.sh` 會把 `css/styles.css`、`css/tailwind.css`、`js/app.js`、`js/utils.js`、`js/chat.js`、`manifest.json`、`sw.js`（結構）與兩張 HTML 的雜湊合成單一版本號，並印出更新後的引用行供核對；自檢不過即中止。
 
 CI：`.github/workflows/check.yml` 於 push／PR 跑同一套自檢，並驗證 `release.sh` 冪等（重跑不得產生未提交變動）。
 
@@ -79,6 +80,7 @@ CI：`.github/workflows/check.yml` 於 push／PR 跑同一套自檢，並驗證 
 - 金鑰無法從 App 環境帶入，使用者需手動貼上
 - GitHub Pages 為純靜態，不提供 `/api`；線上要能用必須自備 https 代理
 - `tools/proxy.py` 僅綁 localhost，勿對外開放
+- Tailwind 已本地建置（無 CDN）；改 class 後忘記 `npm run build:css` 會少樣式，`release.sh` 不會替你重建
 
 ## 版本與授權
 

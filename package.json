@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "node tools/test-chat.mjs",
-    "verify": "python3 tools/check.py && node tools/test-chat.mjs && node tools/test-status.mjs && CASE=fail node tools/test-status.mjs && CASE=cache node tools/test-status.mjs"
+    "verify": "python3 tools/check.py && node tools/test-chat.mjs && node tools/test-status.mjs && CASE=fail node tools/test-status.mjs && CASE=cache node tools/test-status.mjs",
+    "build:css": "tailwindcss -c tailwind.config.js -i tools/tailwind.input.css -o css/tailwind.css --minify"
   },
   "devDependencies": {
-    "linkedom": "^0.18.15"
+    "linkedom": "^0.18.15",
+    "tailwindcss": "^3.4.0"
   }
 }

@@ -16,6 +16,7 @@ hash_of() {
 }
 
 CSS_HASH=$(hash_of css/styles.css)
+TW_HASH=$(hash_of css/tailwind.css)
 APP_HASH=$(hash_of js/app.js)
 UTILS_HASH=$(hash_of js/utils.js)
 CHAT_HASH=$(hash_of js/chat.js)
@@ -23,7 +24,7 @@ MANIFEST_HASH=$(hash_of manifest.json)
 
 # HTML 先去除既有 ?v= 再算，避免雜湊自我遞迴
 calc_html_hash() {
-  sed -E 's/\?v=[0-9a-f]+//g' "$1" | sha256sum | cut -c1-8
+  sed -E 's/\?v=[0-9a-z]*//g' "$1" | sha256sum | cut -c1-8
 }
 HTML_HASH=$(calc_html_hash index.html)
 CHAT_HTML_HASH=$(calc_html_hash ai-chat.html)
@@ -32,17 +33,20 @@ CHAT_HTML_HASH=$(calc_html_hash ai-chat.html)
 SW_HASH=$(sed -E "s/const CACHE_VERSION = '[^']*'/const CACHE_VERSION = ''/" sw.js | sha256sum | cut -c1-8)
 
 COMBINED=$(printf '%s%s%s%s%s%s%s%s' \
-  "$CSS_HASH" "$APP_HASH" "$UTILS_HASH" "$CHAT_HASH" "$HTML_HASH" "$CHAT_HTML_HASH" "$SW_HASH" "$MANIFEST_HASH" \
+  "$CSS_HASH" "$TW_HASH" "$APP_HASH" "$UTILS_HASH" "$CHAT_HASH" "$HTML_HASH" "$CHAT_HTML_HASH" "$SW_HASH" "$MANIFEST_HASH" \
   | sha256sum | cut -c1-8)
 
-echo "asset hash: $COMBINED (css=$CSS_HASH js=$APP_HASH utils=$UTILS_HASH chat=$CHAT_HASH html=$HTML_HASH chat-html=$CHAT_HTML_HASH sw=$SW_HASH manifest=$MANIFEST_HASH)"
+echo "asset hash: $COMBINED (css=$CSS_HASH tw=$TW_HASH js=$APP_HASH utils=$UTILS_HASH chat=$CHAT_HASH html=$HTML_HASH chat-html=$CHAT_HTML_HASH sw=$SW_HASH manifest=$MANIFEST_HASH)"
 
 # 1. 更新 HTML 資源版本
-sed -i "s|css/styles.css?v=[0-9a-f]*|css/styles.css?v=$COMBINED|g" index.html ai-chat.html
+sed -i "s|css/styles.css?v=[0-9a-z]*|css/styles.css?v=$COMBINED|g" index.html ai-chat.html
 sed -i "s|css/styles.css\"|css/styles.css?v=$COMBINED\"|g" index.html ai-chat.html
-sed -i "s|js/app.js?v=[0-9a-f]*|js/app.js?v=$COMBINED|g" index.html
+sed -i "s|css/tailwind.css?v=[0-9a-z]*|css/tailwind.css?v=$COMBINED|g" index.html ai-chat.html
+sed -i "s|css/tailwind.css?v=dev|css/tailwind.css?v=$COMBINED|g" index.html ai-chat.html
+sed -i "s|css/tailwind.css\"|css/tailwind.css?v=$COMBINED\"|g" index.html ai-chat.html
+sed -i "s|js/app.js?v=[0-9a-z]*|js/app.js?v=$COMBINED|g" index.html
 sed -i "s|js/app.js\"|js/app.js?v=$COMBINED\"|g" index.html
-sed -i "s|js/chat.js?v=[0-9a-f]*|js/chat.js?v=$COMBINED|g" ai-chat.html
+sed -i "s|js/chat.js?v=[0-9a-z]*|js/chat.js?v=$COMBINED|g" ai-chat.html
 sed -i "s|js/chat.js\"|js/chat.js?v=$COMBINED\"|g" ai-chat.html
 
 # 2. 同步 Service Worker 版本

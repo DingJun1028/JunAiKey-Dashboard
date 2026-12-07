@@ -10,7 +10,7 @@
 | 共享 | `js/utils.js` | `Store`（狀態＋訂閱）、`ThemeManager`、格式化、SW 註冊 |
 | 應用 | `js/app.js`、`js/chat.js` | 模組卡＋總司令台；對話狀態機與 API |
 | 服務 | `sw.js`、`tools/proxy.py` | 離線快取與導航備援；本機同源代理 |
-| 建置 | `tools/release.sh`、`tools/check.py` | 版本雜湊、系統自檢 |
+| 建置 | `tools/release.sh`、`tools/check.py`、`npm run build:css` | 版本雜湊、系統自檢、本地 Tailwind |
 | 測試 | `tools/test-chat.mjs`、`tools/test-status.mjs` | linkedom headless 回歸 |
 | 守門 | `.githooks/pre-push`、`.github/workflows/check.yml` | 本地推送前把關、CI 覆核 |
 
@@ -34,13 +34,13 @@
 
 ## 快取與版本
 
-- `release.sh` 依 css／app／utils／chat／index／ai-chat（去 `?v=`）／sw（抹版本行）／manifest 算 8 碼雜湊，寫回 HTML 的 `?v=` 與 `sw.js` 的 `CACHE_VERSION`；冪等可重跑。
-- SW：導航 network-first，失敗時依請求路徑回 `ai-chat.html` 或 `index.html`；靜態資產 stale-while-revalidate；預快取 10 筆。
+- `release.sh` 依 css／tailwind.css／app／utils／chat／index／ai-chat（去 `?v=`）／sw（抹版本行）／manifest 算 8 碼雜湊，寫回 HTML 的 `?v=` 與 `sw.js` 的 `CACHE_VERSION`；冪等可重跑。
+- SW：導航 network-first，失敗時依請求路徑回 `ai-chat.html` 或 `index.html`；靜態資產 stale-while-revalidate；預快取 11 筆（含本地 tailwind.css）。
 - 換版後舊 cache 於 `activate` 清除。
 
 ## 測試與守門
 
-- `python3 tools/check.py`：manifest 欄位與圖示、HTML 本地引用、`?v=` 與 SW 版本一致、預快取路徑、JS/Python 語法（7 項）。
+- `python3 tools/check.py`：manifest 欄位與圖示、HTML 本地引用、`?v=` 與 SW 版本一致、無外部 script／style（禁 CDN）、預快取路徑、JS/Python 語法（8 項）。
 - `node tools/test-chat.mjs`：假上游驗送出→解析→渲染與 404 回退。
 - `node tools/test-status.mjs`：假 SW／假 GitHub API 驗三格；`CASE=fail` 驗斷網降級、`CASE=cache` 驗 10 分鐘快取命中時零請求。
 - `npm run verify` 一次跑完；`.githooks/pre-push` 推送前跑版本冪等＋上列全部；CI `check` 於 push 覆核。
@@ -56,6 +56,7 @@ gh-pages 分支即站台根；push 後 Pages 自動部署。版本一致性以�
 
 ## 已知限制
 
+- 樣式已本地化：無 CDN 也能離線完整渲染；改 class 需重跑 `npm run build:css` 並提交產物。
 - 純靜態無後端：Pages 上對話必被 CORS 擋，只能靠同源代理（本機）。
 - GitHub API 匿名每小時 60 次，超過時 CI 格顯示 `n/a`。
 - 儀表板模組指標為展示樣本，非真實監控數據。
