@@ -156,6 +156,7 @@ async function send(text) {
   els.input.value = '';
   autoGrow();
   els.send.disabled = true;
+  els.messages.setAttribute('aria-busy', 'true');
   setHint('思考中…');
   const typing = pushMsg('assistant', '⋯');
   try {
@@ -202,6 +203,7 @@ async function send(text) {
     saveHistory();
   } finally {
     els.send.disabled = false;
+    els.messages.removeAttribute('aria-busy');
     scrollBottom();
   }
 }

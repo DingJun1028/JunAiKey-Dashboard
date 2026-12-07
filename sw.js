@@ -6,7 +6,7 @@
  *  - 絕不無聲回舊版：取取名稱帶版本，改版時由 tools/release.sh 同步 bump
  */
 
-const CACHE_VERSION = 'df03918c';
+const CACHE_VERSION = 'da7b3858';
 const CACHE_NAME = `junaikey-${CACHE_VERSION}`;
 
 // 相對路徑才能在 GitHub Pages 子目錄（/JunAiKey-Dashboard/）正確解析
@@ -58,7 +58,10 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')))
+        .catch(() => caches.match(request).then((hit) => {
+          const fallback = url.pathname.endsWith('/ai-chat.html') ? './ai-chat.html' : './index.html';
+          return hit || caches.match(fallback);
+        }))
     );
     return;
   }
