@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'self';">
+  <title>開發聖典 | JunAiKey</title>
+  <meta name="description" content="JunAiKey 正典知識庫：AIOS MECE 協同總表 v5.0 與萬能開發者聖典 v3.1。">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/tailwind.css?v=82b000ff">
+  <link rel="stylesheet" href="css/styles.css?v=82b000ff">
+</head>
+<body class="bg-bg text-text">
+  <header class="sticky top-0 z-10 bg-surface border-b border-border">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+      <a href="index.html" class="text-text-secondary hover:text-text" aria-label="返回儀表板">←</a>
+      <h1 class="font-semibold text-base whitespace-nowrap">開發聖典</h1>
+      <span class="text-xs px-2 py-0.5 rounded-full bg-primary text-white">正典</span>
+    </div>
+  </header>
+  <main class="max-w-3xl mx-auto px-4 py-6 space-y-6">
+    <p class="text-sm text-text-secondary">
+      系統的權威依據。兩份文件為只讀正典：修訂需升版、更新雜湊並同步此頁；程式與文件衝突時以正典為準。
+    </p><article class="bg-surface border border-border rounded-xl p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="font-semibold">《AIOS 系統終極融合矩陣：MECE 協同總表》</h2>
+          <p class="text-sm text-text-secondary mt-1">v5.0 · 2 頁 · 270.7 KiB</p>
+        </div>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-primary text-white whitespace-nowrap">v5.0</span>
+      </div>
+      <ul class="mt-3 text-sm space-y-1 list-disc pl-5 text-text-secondary">
+        <li>64 個節點 × 12 個 MECE 維度，8×8 矩陣全展開</li>
+        <li>含 53 條文獻索引與東西方哲學對映</li>
+        <li>用途：系統能力盤點、協同缺口與治理優先序</li>
+      </ul>
+      <p class="mt-3 text-xs text-text-secondary font-mono break-all">SHA-256 fc2015d11fc3…</p>
+      <a href="docs/canon/AIOS-MECE-Synergy-Matrix-v5.0.pdf" download class="mt-3 inline-flex items-center gap-2 text-sm px-3 py-2 rounded-lg bg-primary text-white">下載 PDF</a>
+    </article><article class="bg-surface border border-border rounded-xl p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="font-semibold">《JunAiKey 萬能開發者聖典》</h2>
+          <p class="text-sm text-text-secondary mt-1">v3.1（2026）· 12 頁 · 432.0 KiB</p>
+        </div>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-primary text-white whitespace-nowrap">v3.1</span>
+      </div>
+      <ul class="mt-3 text-sm space-y-1 list-disc pl-5 text-text-secondary">
+        <li>OmniHeart 嵌入器：5T 屬性＋A/B/C/D 四標（信／美善／真通／MECE）</li>
+        <li>不可變封印（Object.freeze＋雜湊鎖）與零幻覺驗算規範</li>
+        <li>用途：代理與模組開發的實作準則，含程式碼範本</li>
+      </ul>
+      <p class="mt-3 text-xs text-text-secondary font-mono break-all">SHA-256 308e51b1e53f…</p>
+      <a href="docs/canon/JunAiKey-Developer-Canon-v3.1.pdf" download class="mt-3 inline-flex items-center gap-2 text-sm px-3 py-2 rounded-lg bg-primary text-white">下載 PDF</a>
+    </article><p class="mt-6 text-xs text-text-secondary">兩份文件為唯讀正典，存放於 <code class="font-mono">docs/canon/</code>；更新時請改版本號另存，不覆寫既有版本。</p>
+  </main>
+
+  <footer class="border-t border-border mt-10">
+    <div class="max-w-3xl mx-auto px-4 py-6 text-xs text-text-secondary flex flex-wrap gap-x-4 gap-y-2">
+      <a href="index.html" class="hover:underline">← 返回儀表板</a>
+      <a href="ai-chat.html" class="hover:underline">AI 對話</a>
+      <span class="ml-auto">JunAiKey · MIT</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

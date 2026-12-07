@@ -4,6 +4,7 @@
 
 - 線上：<https://dingjun1028.github.io/JunAiKey-Dashboard/>
 - 對話頁：`ai-chat.html`
+- 開發聖典頁：`canon.html`（唯讀正典 PDF 入口）
 
 ## 頁面與檔案
 
@@ -11,6 +12,7 @@
 | --- | --- |
 | `index.html` | 儀表板：KPI、模組卡、活動記錄；可進入對話頁 |
 | `ai-chat.html` | 對話頁：設定端點／模型／金鑰；金鑰只存本機 `localStorage` |
+| `canon.html` | 開發聖典：AIOS MECE v5.0 與開發者聖典 v3.1 入口、摘要、雜湊與下載 |
 | `css/styles.css` | 全域樣式（含對話框置中、深色主題、手機排版） |
 | `js/app.js` | 儀表板主程式：狀態管理、渲染、錯誤分級、無障礙播報 |
 | `js/chat.js` | 對話程式：設定持久化、歷史、錯誤提示分級 |
@@ -24,6 +26,7 @@
 | `404.html` | Pages 自訂 404，導回儀表板／對話頁 |
 | `.nojekyll` | 停用 Jekyll 處理，確保原樣輸出 |
 | `docs/ARCHITECTURE.md` | 分層、啟動順序、資料流、快取與版本機制 |
+| `docs/canon/` | 正典庫：兩份 PDF 與版本／雜湊索引（不覆寫既有版本） |
 
 > 架構細節見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 
@@ -52,7 +55,7 @@ python3 tools/proxy.py            # 127.0.0.1:8080：靜態伺服 + /api/* 代�
 ## 離線與快取
 
 - Service Worker 由 `js/utils.js`、`js/chat.js` 以 `import.meta.url` 相對註冊，支援子目錄部署
-- 預快取：`index.html`、`ai-chat.html`、`css/styles.css`、`css/tailwind.css`、三支 JS、`manifest.json`、兩張 icon
+- 預快取：`index.html`、`ai-chat.html`、`canon.html`、`css/styles.css`、`css/tailwind.css`、三支 JS、`manifest.json`、兩張 icon
 - 導覽請求為 network-first，靜態資源為 stale-while-revalidate
 - 取取名稱帶 `CACHE_VERSION`，改版時由 `tools/release.sh` 同步 bump，避免「HTML 改版、SW 供舊頁」
 
@@ -73,6 +76,15 @@ git push origin gh-pages                        # 推 gh-pages，Pages 約 15–
 `release.sh` 會把 `css/styles.css`、`css/tailwind.css`、`js/app.js`、`js/utils.js`、`js/chat.js`、`manifest.json`、`sw.js`（結構）與兩張 HTML 的雜湊合成單一版本號，並印出更新後的引用行供核對；自檢不過即中止。
 
 CI：`.github/workflows/check.yml` 於 push／PR 跑同一套自檢，並驗證 `release.sh` 冪等（重跑不得產生未提交變動）。
+
+## 知識庫（正典）
+
+`docs/canon/` 收錄兩份唯讀正典，入口為 [`canon.html`](canon.html)：
+
+- [AIOS-MECE-Synergy-Matrix-v5.0.pdf](docs/canon/AIOS-MECE-Synergy-Matrix-v5.0.pdf)：64 節點、12 MECE 維度、53 條索引
+- [JunAiKey-Developer-Canon-v3.1.pdf](docs/canon/JunAiKey-Developer-Canon-v3.1.pdf)：OmniHeart／5T／A-B-C-D 標籤、LiquidGlass v3、零幻覺驗算
+
+版本、大小與 SHA-256 見 [`docs/canon/README.md`](docs/canon/README.md)。更新時另存新版本，不覆寫。
 
 ## 已知限制
 

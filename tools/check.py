@@ -56,7 +56,7 @@ def check_html(path):
 
 
 def check_offline_assets():
-    for name in ("index.html", "ai-chat.html"):
+    for name in ("index.html", "ai-chat.html", "canon.html"):
         text = (ROOT / name).read_text(encoding="utf-8")
         if "cdn.tailwindcss.com" in text:
             fail(f"{name} 仍引用 Tailwind CDN（應改用本地 css/tailwind.css）")
@@ -78,7 +78,7 @@ def check_versions():
         fail("sw.js 找不到 CACHE_VERSION")
         return None
     ver = m.group(1)
-    for path in ("index.html", "ai-chat.html"):
+    for path in ("index.html", "ai-chat.html", "canon.html"):
         text = (ROOT / path).read_text(encoding="utf-8")
         vers = set(re.findall(r"\?v=([0-9a-f]{8})\b", text))
         if vers != {ver}:
@@ -122,7 +122,7 @@ def check_py():
 
 def main():
     check_manifest()
-    for p in ("index.html", "ai-chat.html"):
+    for p in ("index.html", "ai-chat.html", "canon.html"):
         check_html(p)
     check_versions()
     check_offline_assets()

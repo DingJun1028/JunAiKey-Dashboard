@@ -6,7 +6,7 @@
  *  - 絕不無聲回舊版：取取名稱帶版本，改版時由 tools/release.sh 同步 bump
  */
 
-const CACHE_VERSION = 'c1663e9f';
+const CACHE_VERSION = '82b000ff';
 const CACHE_NAME = `junaikey-${CACHE_VERSION}`;
 
 // 相對路徑才能在 GitHub Pages 子目錄（/JunAiKey-Dashboard/）正確解析
@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   './ai-chat.html',
   './css/styles.css',
   './css/tailwind.css',
+  './canon.html',
   './js/app.js',
   './js/utils.js',
   './js/chat.js',

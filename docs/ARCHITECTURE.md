@@ -6,7 +6,7 @@
 
 | 層 | 檔案 | 職責 |
 |---|---|---|
-| 展示 | `index.html`、`ai-chat.html` | 語意標記與版面；只負責掛載 |
+| 展示 | `index.html`、`ai-chat.html`、`canon.html` | 語意標記與版面；只負責掛載 |
 | 共享 | `js/utils.js` | `Store`（狀態＋訂閱）、`ThemeManager`、格式化、SW 註冊 |
 | 應用 | `js/app.js`、`js/chat.js` | 模組卡＋總司令台；對話狀態機與 API |
 | 服務 | `sw.js`、`tools/proxy.py` | 離線快取與導航備援；本機同源代理 |
@@ -35,7 +35,7 @@
 ## 快取與版本
 
 - `release.sh` 依 css／tailwind.css／app／utils／chat／index／ai-chat（去 `?v=`）／sw（抹版本行）／manifest 算 8 碼雜湊，寫回 HTML 的 `?v=` 與 `sw.js` 的 `CACHE_VERSION`；冪等可重跑。
-- SW：導航 network-first，失敗時依請求路徑回 `ai-chat.html` 或 `index.html`；靜態資產 stale-while-revalidate；預快取 11 筆（含本地 tailwind.css）。
+- SW：導航 network-first，失敗時依請求路徑回 `ai-chat.html` 或 `index.html`；靜態資產 stale-while-revalidate；預快取 12 筆（含本地 tailwind.css 與 canon.html）。
 - 換版後舊 cache 於 `activate` 清除。
 
 ## 測試與守門
