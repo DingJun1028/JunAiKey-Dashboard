@@ -152,7 +152,7 @@ async function send(text) {
   }
   chatHistory.push({ role: 'user', content: msg });
   saveHistory();
-  pushMsg('user', msg);
+  const userBubble = pushMsg('user', msg);
   els.input.value = '';
   autoGrow();
   els.send.disabled = true;
@@ -198,7 +198,12 @@ async function send(text) {
   } catch (err) {
     typing.remove();
     const net = (err && err.name === 'TypeError') || /fetch failed|ECONNREFUSED|NetworkError|Load failed/i.test(String(err && err.message));
-    setHint(net ? ERR_HINTS.cors : (err && err.message ? err.message : ERR_HINTS.server), 'error');
+    const why = net ? ERR_HINTS.cors : (err && err.message ? err.message : ERR_HINTS.server);
+    setHint(why + '（訊息已放回輸入框，可直接重送）', 'error');
+    userBubble?.remove();
+    els.input.value = msg;
+    autoGrow();
+    els.input.focus();
     chatHistory.pop();
     saveHistory();
   } finally {
@@ -223,6 +228,7 @@ function openDialog() {
 
 function closeDialog() {
   els.dialog.classList.add('hidden');
+  els.keyBtn?.focus();
 }
 
 function boot() {

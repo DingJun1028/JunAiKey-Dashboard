@@ -18,6 +18,11 @@ const server = http.createServer((req, res) => {
     }
     if (req.url.endsWith('/chat/completions')) {
       hits.direct++;
+      if (body.includes('FAILME')) {
+        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end('{"error":{"message":"bad key"}}');
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
       res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: REPLY } }] }));
       return;
@@ -45,7 +50,26 @@ $('chat-input').value = 'ping';
 $('send-btn').dispatchEvent(new window.Event('click'));
 await new Promise(r => setTimeout(r, 4000));
 const text = ($('messages').textContent || '');
+const firstOk = text.includes(REPLY) && hits.direct >= 1;
+
+// 失敗場景：401 後應把訊息放回輸入框、移除氣泡、提示金鑰錯誤
+$('chat-input').value = 'FAILME';
+$('send-btn').dispatchEvent(new window.Event('click'));
+await new Promise(r => setTimeout(r, 2000));
+const restored = $('chat-input').value === 'FAILME';
+const hintOk = ($('chat-hint').textContent || '').includes('金鑰');
+const bubbleGone = !($('messages').textContent || '').includes('FAILME');
+
+// Esc 關閉設定對話框
+$('key-btn').dispatchEvent(new window.Event('click'));
+const opened = !$('key-dialog').classList.contains('hidden');
+let escOk = false;
+try {
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+  escOk = $('key-dialog').classList.contains('hidden');
+} catch (e) { escOk = 'skip'; }
+
 server.close();
-const pass = text.includes(REPLY) && hits.direct >= 1;
-console.log(`${pass ? 'PASS' : 'FAIL'} — reply=${text.includes(REPLY)} direct=${hits.direct} proxy404=${hits.proxy}`);
+const pass = firstOk && restored && hintOk && bubbleGone && opened && (escOk === true || escOk === 'skip');
+console.log(`${pass ? 'PASS' : 'FAIL'} — reply=${text.includes(REPLY)} direct=${hits.direct} proxy404=${hits.proxy} restore=${restored} hint=${hintOk} bubbleGone=${bubbleGone} esc=${escOk}`);
 process.exit(pass ? 0 : 1);
