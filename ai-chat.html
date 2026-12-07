@@ -1,2 +1,116 @@
-[CONTEXT OFFLOADED] Content (~4851 tokens, 16273 bytes) saved to: /var/minis/offloads/tools/file_write_40b9f5e7a9fe.txt
-Use file_read tool to retrieve if needed.
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  
+  <!-- SEO & Metadata -->
+  <title>AI 對話測試 | JunAiKey</title>
+  <meta name="description" content="JunAiKey 多模型對話測試頁">
+  <meta name="keywords" content="AI, Dashboard, 萬能系統，人工智慧，監控平台">
+  <meta name="author" content="DingJun">
+  <meta name="robots" content="index, follow">
+  
+  <!-- Open Graph / Social Media -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="JunAiKey 萬能系統儀表板">
+  <meta property="og:description" content="整合 AI 感知、認知、行動、學習等核心能力的監控平台">
+  <meta property="og:url" content="https://dingjun1028.github.io/JunAiKey-Dashboard/">
+  <meta property="og:site_name" content="JunAiKey Dashboard">
+  
+  <!-- PWA -->
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="JunAiKey">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- Preconnect to CDN -->
+  <link rel="preconnect" href="https://cdn.tailwindcss.com">
+  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+  
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com/3.4.0"></script>
+  <script>
+    tailwind.config = {
+      darkMode: '[data-theme="dark"]',
+      theme: {
+        extend: {
+          colors: {
+            bg: 'var(--color-bg)',
+            surface: 'var(--color-surface)',
+            border: 'var(--color-border)',
+            text: 'var(--color-text)',
+            'text-secondary': 'var(--color-text-secondary)',
+            primary: 'var(--color-primary)',
+            success: 'var(--color-success)',
+            warning: 'var(--color-warning)',
+            danger: 'var(--color-danger)'
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css?v=fd5d0f72">
+  
+  <!-- Security: Content Security Policy -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com;">
+</head>
+<body class="bg-bg text-text min-h-screen transition-colors duration-300">
+  <a href="#messages" class="sr-only focus:not-sr-only">跳至對話</a>
+  <header class="bg-surface/80 backdrop-blur-md border-b border-border sticky top-0 z-50 shadow-sm">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between gap-3 h-16">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="index.html" class="w-9 h-9 shrink-0 bg-primary text-white rounded-lg flex items-center justify-center" aria-label="返回儀表板">←</a>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-xl font-bold text-text truncate">AI 對話測試</h1>
+            <p class="text-[11px] sm:text-xs text-text-secondary truncate">JunAiKey · 多模型對話</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="model-chip" class="hidden sm:inline text-xs text-text-secondary bg-bg border border-border rounded-lg px-2 py-1.5 max-w-[12rem] truncate"></span>
+          <button id="key-btn" class="p-2 rounded-lg border border-border hover:bg-bg transition-colors" aria-label="API 設定" title="API 設定">⚙️</button>
+          <button id="theme-toggle" class="p-2 rounded-lg border border-border hover:bg-bg transition-colors" aria-label="切換深色模式" title="切換深色模式">🌙</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+<main class="max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-4 flex flex-col" style="height: calc(100dvh - 4rem); min-height: 24rem;">
+    <section class="flex-1 min-h-0 bg-surface border border-border rounded-lg shadow-sm flex flex-col overflow-hidden" aria-label="對話">
+      <div id="messages" class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
+      </div><div class="border-t border-border p-3 sm:p-4">
+        <div class="flex items-end gap-2">
+          <textarea id="chat-input" rows="1" placeholder="輸入訊息，Enter 送出、Shift+Enter 換行"
+            class="flex-1 max-h-40 resize-none bg-bg border border-border rounded-lg px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>
+          <button id="send-btn" class="bg-primary text-white rounded-lg px-4 py-2 text-sm font-semibold hover:opacity-90 transition-opacity shrink-0 disabled:opacity-50">送出</button>
+        </div>
+        <p id="chat-hint" class="text-[11px] text-text-secondary mt-2"></p>
+      </div>
+    </section>
+  </main>
+<div id="key-dialog" class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4">
+    <div class="bg-surface border border-border rounded-lg shadow-lg w-full max-w-md p-6" role="dialog" aria-modal="true" aria-labelledby="key-dialog-title">
+      <h2 id="key-dialog-title" class="text-lg font-bold mb-4">API 設定</h2>
+      <label class="block text-xs text-text-secondary mb-1" for="set-endpoint">端點</label>
+      <input id="set-endpoint" class="w-full mb-3 bg-bg border border-border rounded-lg px-3 py-2 text-sm" />
+      <label class="block text-xs text-text-secondary mb-1" for="set-model">模型 ID</label>
+      <input id="set-model" class="w-full mb-3 bg-bg border border-border rounded-lg px-3 py-2 text-sm" />
+      <label class="block text-xs text-text-secondary mb-1" for="set-key">API 金鑰</label><input id="set-key" type="password" autocomplete="off" class="w-full mb-3 bg-bg border border-border rounded-lg px-3 py-2 text-sm" />
+      <p class="text-[11px] text-text-secondary mb-4">金鑰只存在你這台裝置的瀏覽器存放區，不會上傳。</p>
+      <div class="flex items-center gap-2 justify-between">
+        <button id="dialog-clear" class="text-xs text-danger hover:underline">清空對話</button>
+        <div class="flex gap-2">
+          <button id="dialog-cancel" class="text-sm px-4 py-2 rounded-lg border border-border hover:bg-bg">取消</button>
+          <button id="dialog-save" class="text-sm px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:opacity-90">儲存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="js/chat.js?v=fd5d0f72"></script>
+</body>
+</html>
