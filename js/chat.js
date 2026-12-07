@@ -225,6 +225,11 @@ function boot() {
   });
   if (!config.apiKey) setHint(ERR_HINTS.nokey, 'error');
   autoGrow();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url), {
+      scope: new URL('../', import.meta.url),
+    }).catch(() => {});
+  }
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

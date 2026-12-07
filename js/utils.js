@@ -247,8 +247,9 @@ export const PerformanceMonitor = {
 export async function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     try {
-      const registration = await navigator.serviceWorker.register('/sw.js', {
-        scope: '/'
+      const swUrl = new URL('../sw.js', import.meta.url);
+      const registration = await navigator.serviceWorker.register(swUrl, {
+        scope: new URL('../', import.meta.url)
       });
       
       if (registration.active) {
