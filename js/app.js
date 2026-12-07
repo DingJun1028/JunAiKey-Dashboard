@@ -139,11 +139,11 @@ function createModuleCard(module) {
              role="button"
              aria-label="${module.name} - ${module.cnName}"
              aria-describedby="module-desc-${module.id}">
-      <div class="flex items-start justify-between gap-3 mb-4">
-        <div class="flex items-start gap-3 min-w-0">
+      <div class="flex items-start justify-between gap-3 mb-4 flex-wrap">
+        <div class="flex items-start gap-3 min-w-0 flex-1">
           <span class="text-4xl leading-none shrink-0" aria-hidden="true">${module.emoji}</span>
           <div class="min-w-0">
-            <h3 class="text-lg font-semibold text-text leading-tight break-words">${module.name}</h3>
+            <h3 class="text-base font-semibold text-text leading-snug whitespace-nowrap">${module.name}</h3>
             <p class="text-sm text-text-secondary">${module.cnName}</p>
           </div>
         </div>

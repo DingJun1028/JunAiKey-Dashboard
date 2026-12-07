@@ -55,7 +55,7 @@
   </script>
   
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/styles.css?v=450c2bcd">
+  <link rel="stylesheet" href="css/styles.css?v=ab53e37b">
   
   <!-- Security: Content Security Policy -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com;">
@@ -82,7 +82,7 @@
         <div class="flex items-center gap-3">
           <span class="text-3xl" aria-hidden="true">🔑</span>
           <div>
-            <h1 class="text-xl font-bold text-text">JunAiKey Dashboard</h1>
+            <h1 class="text-base sm:text-xl font-bold text-text truncate">JunAiKey Dashboard</h1>
             <p class="text-xs text-text-secondary hidden sm:block">萬能系統監控平台</p>
           </div>
         </div>
@@ -112,14 +112,7 @@
             🌙
           </button>
 
-          <!-- Settings (placeholder) -->
-          <button 
-            class="p-2 hover:bg-bg rounded-lg transition-colors hidden sm:block"
-            aria-label="設定"
-            title="設定">
-            ⚙️
-          </button>
-        </div>
+          </div>
       </div>
     </nav>
   </header>
@@ -149,7 +142,7 @@
           <span class="text-sm text-text-secondary" id="module-count">共 0 個模組</span>
         </div>
         
-        <div id="module-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" role="list">
+        <div id="module-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6" role="list">
           <!-- Module cards will be rendered here -->
         </div>
       </section>
@@ -225,7 +218,7 @@
     window.addEventListener('error', (e) => console.error('[uncaught]', e.message, e.filename, e.lineno));
     window.addEventListener('unhandledrejection', (e) => console.error('[unhandled promise]', e.reason));
   </script>
-  <script type="module" src="js/app.js?v=450c2bcd"></script>
+  <script type="module" src="js/app.js?v=ab53e37b"></script>
 
   <!-- Inline Scripts (minimal, accessibility) -->
   <script>

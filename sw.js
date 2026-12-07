@@ -6,7 +6,7 @@
  *  - 絕不無聲回舊版：快取名稱帶版本，部署新版時同步 bump CACHE_VERSION
  */
 
-const CACHE_VERSION = '450c2bcd';
+const CACHE_VERSION = 'ab53e37b';
 const CACHE_NAME = `junaikey-${CACHE_VERSION}`;
 
 // 相對於 SW 作用範圍的路徑，才能在 GitHub Pages 子目錄（/JunAiKey-Dashboard/）正確解析
