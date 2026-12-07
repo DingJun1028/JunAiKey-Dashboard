@@ -50,7 +50,7 @@ dashboardStore.subscribe((state) => {
   if (errorState) {
     if (state.error) {
       errorState.classList.remove('hidden');
-      const errorMsgEl = errorState.querySelector('.error-message');
+      const errorMsgEl = document.getElementById('error-message') || errorState.querySelector('.error-message');
       if (errorMsgEl) errorMsgEl.textContent = state.error;
     } else {
       errorState.classList.add('hidden');
@@ -139,11 +139,11 @@ function createModuleCard(module) {
              role="button"
              aria-label="${module.name} - ${module.cnName}"
              aria-describedby="module-desc-${module.id}">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-3">
-          <span class="text-4xl" aria-hidden="true">${module.emoji}</span>
-          <div>
-            <h3 class="text-lg font-semibold text-text">${module.name}</h3>
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-start gap-3 min-w-0">
+          <span class="text-4xl leading-none shrink-0" aria-hidden="true">${module.emoji}</span>
+          <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-text leading-tight break-words">${module.name}</h3>
             <p class="text-sm text-text-secondary">${module.cnName}</p>
           </div>
         </div>
@@ -153,6 +153,8 @@ function createModuleCard(module) {
       </div>
       
       <p id="module-desc-${module.id}" class="text-sm text-text-secondary mb-4">${module.desc}</p>
+      
+      <p data-field="hint" class="hidden text-xs text-primary mb-2" role="status"></p>
       
       <div class="space-y-2 mb-4 min-h-[3.25rem]">
         ${module.services.map(service => `
@@ -280,15 +282,68 @@ function updateTimestamp() {
 
 function handleModuleClick() {
   const moduleId = this.dataset.moduleId;
-  announceToScreenReader(`已選擇模組：${moduleId}`);
-  
-  // 這裡可以導向詳細頁面或開啟模態框
-  console.log('Module selected:', moduleId);
-  
-  // 範例：跳轉到 AI Chat
+  const name = this.querySelector('h3')?.textContent?.trim() || moduleId;
+  const cnName = this.querySelector('h3 + p')?.textContent?.trim() || '';
+
+  announceToScreenReader(`已選擇模組：${cnName || name}`);
+
   if (moduleId === 'aichat') {
+    pushActivity(`開啟 ${name}（${cnName}）對話介面`, 'info');
     window.location.href = 'ai-chat.html';
+    return;
   }
+
+  // 尚未提供詳情頁：明確回饋，而不是無反應
+  pushActivity(`檢視 ${name}（${cnName}）摘要，詳情面板開發中`, 'info');
+  const hint = this.querySelector('[data-field="hint"]');
+  if (hint) {
+    hint.textContent = '詳情面板開發中';
+    hint.classList.remove('hidden');
+    setTimeout(() => hint.classList.add('hidden'), 2000);
+  }
+}
+
+// ==================== 活動日誌 ====================
+const activityLog = [];
+const MAX_ACTIVITY = 8;
+
+function timeLabel(d = new Date()) {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+}
+
+function pushActivity(message, level = 'info') {
+  activityLog.unshift({ message, level, time: timeLabel() });
+  if (activityLog.length > MAX_ACTIVITY) activityLog.length = MAX_ACTIVITY;
+  renderActivityLog();
+}
+
+function renderActivityLog() {
+  const container = document.getElementById('activity-log');
+  if (!container) return;
+
+  if (activityLog.length === 0) {
+    container.innerHTML = '<p class="text-text-secondary text-center">暫無活動記錄</p>';
+    return;
+  }
+
+  const levelStyles = {
+    info: 'bg-primary',
+    success: 'bg-success',
+    warning: 'bg-warning',
+    danger: 'bg-danger'
+  };
+
+  container.innerHTML = `
+    <ul class="space-y-3">
+      ${activityLog.map(item => `
+        <li class="flex items-start gap-3 text-sm">
+          <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${levelStyles[item.level] || 'bg-info'}" aria-hidden="true"></span>
+          <span class="text-text leading-snug flex-1">${item.message}</span>
+          <time class="text-text-secondary tabular-nums shrink-0">${item.time}</time>
+        </li>
+      `).join('')}
+    </ul>
+  `;
 }
 
 // ==================== 數據更新 ====================
@@ -312,23 +367,25 @@ async function initializeDashboard() {
   PerformanceMonitor.start('dashboard-init');
 
   try {
-    // 1. 初始化主題
-    ThemeManager.init();
+    // 1. 初始化主題（失敗不影響主流程）
+    try { ThemeManager.init(); } catch (e) { console.warn('主題初始化失敗', e); }
 
-    // 2. 註冊 Service Worker
-    await registerServiceWorker();
+    // 2. 註冊 Service Worker（非關鍵路徑）
+    try { await registerServiceWorker(); } catch (e) { console.warn('SW 註冊失敗', e); }
 
     // 3. 設定離線監聽
     onOnlineStatusChange((online) => {
       dashboardStore.setState({ isOnline: online });
+      pushActivity(online ? '網路連線已恢復' : '網路連線中斷，進入離線模式', online ? 'success' : 'warning');
       announceToScreenReader(online ? '已上線' : '已離線');
     });
 
     // 4. 初始渲染
     simulateRealTimeData();
+    pushActivity(`系統初始化完成，已載入 ${dashboardStore.getState().modules.length} 個萬能模組`, 'success');
 
-    // 5. 設定定時更新（每 5 秒）
-    setInterval(simulateRealTimeData, 5000);
+    // 5. 定時更新：頁籤隱藏時暫停，回到前景立即刷新（省電）
+    startAutoRefresh();
 
     // 6. 綁定深色模式切換
     const themeToggle = document.getElementById('theme-toggle');
@@ -339,14 +396,25 @@ async function initializeDashboard() {
       });
     }
 
-    // 7. 綁定刷新按鈕
+    // 7. 綁定刷新按鈕（含 aria-busy 回饋）
     const refreshBtn = document.getElementById('refresh-btn');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', debounce(() => {
+        refreshBtn.setAttribute('aria-busy', 'true');
         simulateRealTimeData();
+        pushActivity('手動刷新完成，所有指標已更新');
         announceToScreenReader('數據已刷新');
+        setTimeout(() => refreshBtn.removeAttribute('aria-busy'), 400);
       }, 300));
     }
+
+    // 8. 空白鍵快速聚焦搜尋（保留給未來模組搜尋）
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById('module-grid')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
 
     dashboardStore.setState({ isLoading: false });
     
@@ -358,6 +426,28 @@ async function initializeDashboard() {
     dashboardStore.setState({ isLoading: false, error: error.message });
   }
 }
+
+// ==================== 自動刷新控制 ====================
+let refreshTimer = null;
+
+function startAutoRefresh() {
+  stopAutoRefresh();
+  refreshTimer = setInterval(simulateRealTimeData, 5000);
+}
+
+function stopAutoRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = null;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopAutoRefresh();
+  } else {
+    simulateRealTimeData();
+    startAutoRefresh();
+  }
+});
 
 // ==================== 啟動應用 ====================
 if (document.readyState === 'loading') {
