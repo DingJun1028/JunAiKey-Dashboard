@@ -20,6 +20,11 @@
 | `tools/proxy.py` | 本機同源代理 + 靜態伺服器（`127.0.0.1:8080`） |
 | `tools/release.sh` | 發佈前處理：內容雜湊、更新 `?v=` 與 SW `CACHE_VERSION` |
 | `tools/check.py` | 系統自檢：manifest 欄位、引用檔案、版本一致、SW 預快取、JS 語法 |
+| `404.html` | Pages 自訂 404，導回儀表板／對話頁 |
+| `.nojekyll` | 停用 Jekyll 處理，確保原樣輸出 |
+| `docs/ARCHITECTURE.md` | 分層、啟動順序、資料流、快取與版本機制 |
+
+> 架構細節見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 
 ## 對話頁設定
 
