@@ -42,7 +42,7 @@
 
 - `python3 tools/check.py`：manifest 欄位與圖示、HTML 本地引用、`?v=` 與 SW 版本一致、預快取路徑、JS/Python 語法（7 項）。
 - `node tools/test-chat.mjs`：假上游驗送出→解析→渲染與 404 回退。
-- `node tools/test-status.mjs`：假 SW／假 GitHub API 驗三格；`CASE=fail` 驗斷網降級且不拋錯。
+- `node tools/test-status.mjs`：假 SW／假 GitHub API 驗三格；`CASE=fail` 驗斷網降級、`CASE=cache` 驗 10 分鐘快取命中時零請求。
 - `npm run verify` 一次跑完；`.githooks/pre-push` 推送前跑版本冪等＋上列全部；CI `check` 於 push 覆核。
 
 ## 部署

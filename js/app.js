@@ -365,6 +365,9 @@ function simulateRealTimeData() {
 
 // ==================== 初始化 ====================
 // ==================== 系統狀態條（總司令台） ====================
+const CI_CACHE_KEY = 'junAiKey.ci.run';
+const CI_CACHE_TTL = 10 * 60 * 1000;
+
 async function initSystemStatus() {
   const set = (id, text, state) => {
     const el = document.getElementById(id);
@@ -382,19 +385,38 @@ async function initSystemStatus() {
     if (m) set('sys-version', m[1]);
   } catch (e) { set('sys-version', 'n/a', 'warning'); }
 
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6000);
-    const res = await fetch('https://api.github.com/repos/DingJun1028/JunAiKey-Dashboard/actions/runs?per_page=1', { signal: ctrl.signal });
-    clearTimeout(timer);
-    const run = (await res.json()).workflow_runs?.[0];
-    if (run) {
-      const state = run.conclusion || run.status;
-      const chip = state === 'success' ? 'success' : (state === 'queued' || state === 'in_progress' || state === 'requested') ? 'pending' : 'failure';
-      const el = set('sys-ci', `${state} · ${run.head_sha.slice(0, 7)}`, chip);
-      if (el) el.href = run.html_url;
+  const applyCi = (run, cached) => {
+    const state = run.conclusion || run.status;
+    const chip = state === 'success' ? 'success' : (state === 'queued' || state === 'in_progress' || state === 'requested') ? 'pending' : 'failure';
+    const el = set('sys-ci', `${state} · ${run.head_sha.slice(0, 7)}`, chip);
+    if (el) {
+      el.href = run.html_url;
+      if (cached) el.title = cached;
     }
-  } catch (e) { set('sys-ci', 'n/a', 'failure'); }
+  };
+  const cached = Storage.get(CI_CACHE_KEY);
+  const fresh = cached && cached.run && cached.ts && Date.now() - cached.ts < CI_CACHE_TTL;
+  if (fresh) {
+    applyCi(cached.run, '來自 10 分鐘內快取（省 GitHub API 額度）');
+  } else {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 6000);
+      const res = await fetch('https://api.github.com/repos/DingJun1028/JunAiKey-Dashboard/actions/runs?per_page=1', { signal: ctrl.signal });
+      clearTimeout(timer);
+      const run = (await res.json()).workflow_runs?.[0];
+      if (run) {
+        applyCi(run, null);
+        Storage.set(CI_CACHE_KEY, {
+          ts: Date.now(),
+          run: { conclusion: run.conclusion, status: run.status, head_sha: run.head_sha, html_url: run.html_url },
+        });
+      }
+    } catch (e) {
+      if (cached && cached.run) applyCi(cached.run, '快取（可能已過期）');
+      else set('sys-ci', 'n/a', 'failure');
+    }
+  }
 }
 
 async function initializeDashboard() {

@@ -21,6 +21,7 @@ if [ -d node_modules/linkedom ]; then
   node tools/test-chat.mjs 2>/dev/null | tail -1
   node tools/test-status.mjs 2>/dev/null | tail -1
   CASE=fail node tools/test-status.mjs 2>/dev/null | tail -1
+  CASE=cache node tools/test-status.mjs 2>/dev/null | tail -1
 else
   echo "[pre-push] 略過回歸（未安裝 linkedom；npm i 後重試）"
 fi
