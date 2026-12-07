@@ -2,6 +2,6 @@
   "name": "junaikey-dashboard",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node tools/test-chat.mjs" },
+  "scripts": { "test": "node tools/test-chat.mjs", "verify": "python3 tools/check.py && node tools/test-chat.mjs" },
   "devDependencies": { "linkedom": "^0.18.15" }
 }

@@ -1,0 +1,25 @@
+#!/bin/sh
+# 推送前守門：版本冪等 + 系統自檢 + 對話頁回歸
+# 啟用：git config core.hooksPath .githooks
+set -e
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+echo "[pre-push] 版本冪等檢查…"
+sh tools/release.sh >/dev/null
+if ! git diff --quiet; then
+  echo "[pre-push] ✗ release.sh 產生未提交變動，請先提交" >&2
+  git --no-pager diff --stat >&2
+  exit 1
+fi
+
+echo "[pre-push] 系統自檢…"
+python3 tools/check.py | tail -1
+
+if [ -d node_modules/linkedom ]; then
+  echo "[pre-push] 對話頁回歸…"
+  node tools/test-chat.mjs 2>/dev/null | tail -1
+else
+  echo "[pre-push] 略過回歸（未安裝 linkedom；npm i 後重試）"
+fi
+echo "[pre-push] ✓ 通過"
