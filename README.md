@@ -43,7 +43,7 @@
 python3 tools/proxy.py            # 127.0.0.1:8080：靜態伺服 + /api/* 代理
 ```
 
-本機使用：開 <http://127.0.0.1:8080/ai-chat.html>，端點填 `http://127.0.0.1:8080/api`。
+本機使用：開 <http://127.0.0.1:8080/ai-chat.html>。`chat.js` 在 `localhost`／`127.0.0.1` 會優先把請求送到同源 `/api/chat/completions`（即代理），失敗才退回設定的端點；代理未起時會明確提示 404。端點欄因此可留預設。
 代理只綁 `127.0.0.1`，請求轉發至 `NANOMUSE_UPSTREAM`（預設 `https://cloud.nanomuse.cn/v1`）。
 
 > 部署在 https 頁面時，代理也必須是 https，否則會被 mixed content 規則阻擋。

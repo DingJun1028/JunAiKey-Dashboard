@@ -74,9 +74,15 @@ function saveHistory() {
   localStorage.removeItem(LEGACY_HISTORY_KEY);
 }
 
-function endPoint() {
-  const base = (config.base || DEFAULT_CONFIG.base).replace(/\/+$/, '');
-  return base + '/chat/completions';
+const IS_LOCAL = /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname);
+
+function endPoints() {
+  const custom = (config.base || DEFAULT_CONFIG.base).replace(/\/+$/, '') + '/chat/completions';
+  const proxy = location.origin + '/api/chat/completions';
+  const list = [];
+  if (IS_LOCAL && /^https?:/.test(location.protocol)) list.push(proxy);
+  if (list.indexOf(custom) === -1) list.push(custom);
+  return list;
 }
 
 function applyTheme(theme) {
@@ -153,12 +159,26 @@ async function send(text) {
   setHint('思考中…');
   const typing = pushMsg('assistant', '⋯');
   try {
-    const res = await fetch(endPoint(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + config.apiKey },
-      body: JSON.stringify({ model: config.model, messages: chatHistory.slice(-20), stream: false }),
-    });
-    const raw = await res.text();
+    let res = null, raw = '', lastErr = null;
+    for (const url of endPoints()) {
+      try {
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + config.apiKey },
+          body: JSON.stringify({ model: config.model, messages: chatHistory.slice(-20), stream: false }),
+        });
+        raw = await r.text();
+        if (url.indexOf('/api/chat/completions') !== -1 && r.status === 404) {
+          lastErr = new Error('同源代理不存在（404）：請先啟動 tools/proxy.py');
+          continue;
+        }
+        res = r;
+        break;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (!res) throw lastErr || new Error('沒有可用的端點');
     let data = null;
     try { data = JSON.parse(raw); } catch {}
     if (!res.ok) {
