@@ -318,8 +318,8 @@
     let isDarkMode = false;
     let dataHistory = [];
 
-    // Initialize
-    document.addEventListener('DOMContentLoaded', () => {
+    // Initialize - 立即執行避免 DOMContentLoaded 錯過
+    function initialize() {
       // Load saved theme
       if(localStorage.getItem('theme') === 'dark') {
         isDarkMode = true;
@@ -335,7 +335,14 @@
       
       // Simulate real-time updates
       setInterval(simulateRealTimeData, 5000);
-    });
+    }
+    
+    // 如果 DOM 已載入完成，立即執行；否則等待事件
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+      initialize();
+    }
 
     function switchTab(tabName) {
       document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
