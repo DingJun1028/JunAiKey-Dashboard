@@ -5,16 +5,21 @@
     python3 tools/proxy.py            # http://127.0.0.1:8080/
     python3 tools/proxy.py 9000       # 自訂埠
 
-瀏覽器開 http://127.0.0.1:8080/ai-chat.html，端點填 http://127.0.0.1:8080/api
-（頁面與 API 同源，沒有 CORS 問題；金鑰仍只留在瀏覽器 localStorage）。
+瀏覽器開 http://127.0.0.1:8080/ai-chat.html，端點欄可留預設
+（頁面偵測 localhost 會自動走同源 /api/*，沒有 CORS 問題；金鑰仍只留在瀏覽器）。
 """
+import json
 import os
 import sys
 import urllib.request
 import urllib.error
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-UPSTREAM = os.environ.get("JUNaiKEY_UPSTREAM", "https://cloud.nanomuse.cn/v1")
+UPSTREAM = (
+    os.environ.get("NANOMUSE_UPSTREAM")
+    or os.environ.get("JUNaiKEY_UPSTREAM")
+    or "https://cloud.nanomuse.cn/v1"
+)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API_PREFIX = "/api/"
 
@@ -60,7 +65,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
         except Exception as e:  # noqa: BLE001
-            msg = ('{"error":{"message":%s,"type":"proxy"}}' % repr(str(e))).encode()
+            msg = json.dumps({"error": {"message": str(e), "type": "proxy"}}).encode()
             self.send_response(502)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(msg)))

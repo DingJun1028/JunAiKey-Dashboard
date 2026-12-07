@@ -94,6 +94,16 @@ def check_js():
     ok("JS/SW 語法檢查通過")
 
 
+def check_py():
+    import py_compile
+    for f in sorted((ROOT / "tools").glob("*.py")):
+        try:
+            py_compile.compile(str(f), cfile="/tmp/_chk_" + f.stem + ".pyc", doraise=True)
+        except py_compile.PyCompileError as e:
+            fail(f"{f.name} 語法錯誤：{e.msg[:200]}")
+    ok("Python 工具語法檢查通過")
+
+
 def main():
     check_manifest()
     for p in ("index.html", "ai-chat.html"):
@@ -101,6 +111,7 @@ def main():
     check_versions()
     check_precache()
     check_js()
+    check_py()
 
     for line in oks:
         print(f"ok   {line}")
