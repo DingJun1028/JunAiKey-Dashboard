@@ -16,6 +16,8 @@ const PRECACHE_URLS = [
   './css/styles.css',
   './js/app.js',
   './js/utils.js',
+  './js/chat.js',
+  './ai-chat.html',
   './manifest.json'
 ];
 
