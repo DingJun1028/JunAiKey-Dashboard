@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""JunAiKey Dashboard 系統自檢。
+
+檢查：manifest 必填欄位與圖示、HTML 資源引用、?v= 與 SW CACHE_VERSION 一致、
+SW 預快取清單檔案存在、JS 語法。用法：python3 tools/check.py
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+errors = []
+oks = []
+
+
+def ok(msg):
+    oks.append(msg)
+
+
+def fail(msg):
+    errors.append(msg)
+
+
+def check_manifest():
+    try:
+        m = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    except Exception as e:  # noqa: BLE001
+        fail(f"manifest.json 無法解析：{e}")
+        return None
+    required = ["id", "name", "short_name", "start_url", "scope", "display",
+                "background_color", "theme_color", "icons"]
+    for k in required:
+        if k not in m:
+            fail(f"manifest.json 缺欄位 {k}")
+    for icon in m.get("icons", []):
+        if not (ROOT / icon["src"]).is_file():
+            fail(f"manifest 圖示缺檔：{icon['src']}")
+    for sc in m.get("shortcuts", []):
+        if not (ROOT / sc["url"]).is_file():
+            fail(f"manifest 捷徑目標缺檔：{sc['url']}")
+    ok(f"manifest.json 欄位齊備（icons×{len(m.get('icons', []))}, shortcuts×{len(m.get('shortcuts', []))}）")
+    return m
+
+
+def check_html(path):
+    text = (ROOT / path).read_text(encoding="utf-8")
+    refs = re.findall(r'(?:src|href)="([^"#?]+)(?:\?[^"]*)?"', text)
+    for ref in refs:
+        if ref.startswith(("http://", "https://", "data:", "mailto:")):
+            continue
+        if not (ROOT / ref).is_file():
+            fail(f"{path} 引用缺檔：{ref}")
+    ok(f"{path} 本地引用 {len(refs)} 筆皆存在")
+
+
+def check_versions():
+    sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+    m = re.search(r"const CACHE_VERSION = '([^']+)'", sw)
+    if not m:
+        fail("sw.js 找不到 CACHE_VERSION")
+        return None
+    ver = m.group(1)
+    for path in ("index.html", "ai-chat.html"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        vers = set(re.findall(r"\?v=([0-9a-f]+)", text))
+        if vers != {ver}:
+            fail(f"{path} 版本 {sorted(vers)} 與 CACHE_VERSION {ver} 不一致")
+    ok(f"版本一致：{ver}")
+
+
+def check_precache():
+    sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+    block = re.search(r"const PRECACHE_URLS = \[(.*?)\];", sw, re.S)
+    if not block:
+        fail("sw.js 找不到 PRECACHE_URLS")
+        return
+    urls = re.findall(r"'([^']+)'", block.group(1))
+    for u in urls:
+        if u == "./":
+            continue
+        if not (ROOT / u.lstrip("./")).is_file():
+            fail(f"SW 預快取缺檔：{u}")
+    ok(f"SW 預快取 {len(urls)} 筆路徑皆存在")
+
+
+def check_js():
+    for f in ("js/app.js", "js/chat.js", "js/utils.js", "sw.js"):
+        r = subprocess.run(["node", "--check", str(ROOT / f)],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            fail(f"{f} 語法錯誤：{r.stderr.strip()[:200]}")
+    ok("JS/SW 語法檢查通過")
+
+
+def main():
+    check_manifest()
+    for p in ("index.html", "ai-chat.html"):
+        check_html(p)
+    check_versions()
+    check_precache()
+    check_js()
+
+    for line in oks:
+        print(f"ok   {line}")
+    for line in errors:
+        print(f"FAIL {line}")
+    print(f"\n{'PASS' if not errors else 'FAILED'} — {len(oks)} ok, {len(errors)} fail")
+    return 0 if not errors else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

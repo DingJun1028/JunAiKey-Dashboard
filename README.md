@@ -19,6 +19,7 @@
 | `sw.js` | Service Worker：預快取、離線回退、版本化快取 |
 | `tools/proxy.py` | 本機同源代理 + 靜態伺服器（`127.0.0.1:8080`） |
 | `tools/release.sh` | 發佈前處理：內容雜湊、更新 `?v=` 與 SW `CACHE_VERSION` |
+| `tools/check.py` | 系統自檢：manifest 欄位、引用檔案、版本一致、SW 預快取、JS 語法 |
 
 ## 對話頁設定
 
@@ -53,12 +54,13 @@ python3 tools/proxy.py            # 127.0.0.1:8080：靜態伺服 + /api/* 代�
 
 ```sh
 node --check js/app.js js/chat.js js/utils.js   # 語法檢查
+python3 tools/check.py                         # 系統自檢（發佈前必跑）
 python3 -m http.server 8895                     # 快速預覽
-sh tools/release.sh                             # 重算雜湊、更新 ?v= 與 CACHE_VERSION
-git push origin main                            # 推 gh-pages，Pages 約 15–60 秒部署
+sh tools/release.sh                             # 重算雜湊、更新 ?v= 與 CACHE_VERSION（收尾內建自檢）
+git push origin gh-pages                        # 推 gh-pages，Pages 約 15–60 秒部署
 ```
 
-`release.sh` 會把 `css/styles.css`、`js/app.js`、`js/utils.js`、`js/chat.js` 與兩張 HTML 的雜湊合成單一版本號，並印出更新後的引用行供核對。
+`release.sh` 會把 `css/styles.css`、`js/app.js`、`js/utils.js`、`js/chat.js`、`manifest.json`、`sw.js`（結構）與兩張 HTML 的雜湊合成單一版本號，並印出更新後的引用行供核對；自檢不過即中止。
 
 ## 已知限制
 
