@@ -1,6 +1,6 @@
 # JunAiKey 架構說明
 
-純靜態 PWA，無後端建置；所有狀態留在瀏覽器，唯一外部依賴是對話用的模型端點。
+純靜態 PWA，無後端建置；狀態留在瀏覽器。外部依賴只有對話模型端點與 GitHub API（總司令台取 CI）。
 
 ## 分層
 
@@ -8,45 +8,55 @@
 |---|---|---|
 | 展示 | `index.html`、`ai-chat.html` | 語意標記與版面；只負責掛載 |
 | 共享 | `js/utils.js` | `Store`（狀態＋訂閱）、`ThemeManager`、格式化、SW 註冊 |
-| 應用 | `js/app.js`、`js/chat.js` | 儀表板 13 張模組卡的渲染與事件；對話狀態機與 API 呼叫 |
+| 應用 | `js/app.js`、`js/chat.js` | 模組卡＋總司令台；對話狀態機與 API |
 | 服務 | `sw.js`、`tools/proxy.py` | 離線快取與導航備援；本機同源代理 |
-| 建置 | `tools/release.sh`、`tools/check.py`、`.github/workflows/check.yml` | 版本雜湊、系統自檢、CI 守門 |
+| 建置 | `tools/release.sh`、`tools/check.py` | 版本雜湊、系統自檢 |
+| 測試 | `tools/test-chat.mjs`、`tools/test-status.mjs` | linkedom headless 回歸 |
+| 守門 | `.githooks/pre-push`、`.github/workflows/check.yml` | 本地推送前把關、CI 覆核 |
 
-## 頁面啟動順序1. HTML 以 `?v=<雜湊>` 載入 `css/styles.css` 與各 JS（ES module）。
-2. `utils.js` 先還原主題：讀 `localStorage`，未設定則跟隨 `prefers-color-scheme`，寫入 `<html data-theme>`。
-3. `app.js` 建 `Store` → 首次 `render()` → `store.subscribe(render)`，此後狀態變動即重繪。
-4. `chat.js` 讀 `junAiKey.chat.config` 與 `junAiKey.chat.history`，設定模型標籤與金鑰提示，渲染歷史訊息。
-5. 兩頁都自行註冊 Service Worker（`../sw.js`，scope 為站根）。
+## 頁面啟動順序
+
+1. HTML 以 `?v=<雜湊>` 載入 `css/styles.css` 與 ES module JS。
+2. `utils.js` 還原主題：`localStorage` → 未設定跟隨系統 → 寫 `<html data-theme>`。
+3. `app.js` 建 `Store` → 首次 `render()` → `subscribe(render)`；`initSystemStatus()` 非阻塞抓版本與 CI。
+4. `chat.js` 讀 `config`／`history`，設模型標籤、渲染歷史，並註冊 SW。
+5. 兩頁各自以 `new URL('../sw.js', import.meta.url)` 註冊，scope 站根。
 
 ## 資料流
 
-**儀表板**：DOM 事件 → `store.setState(patch)` → 訂閱回呼 → `render()` 重繪受影響區塊。無虛擬 DOM，重繪範圍以模組卡為單位。
+- 儀表板：`Store` 持有模組資料；渲染後 `subscribe` 負責「資料變了就重畫」。
+- 總司令台：載入即抓同源 `sw.js` 讀 `CACHE_VERSION`；再打 `api.github.com/.../actions/runs?per_page=1` 取最新 run；`online/offline` 事件同步連線格。任何失敗降級 `n/a`，不擋主頁。
+- 對話：使用者訊息進 `history` → 依端點序打 API → 成功渲染回覆；失敗分級（badkey／ratelimit／notfound／network／cors）並移除最後一筆使用者訊息，避免污染上下文。
 
-**對話**：送出 → 追加使用者訊息到 `history` → 立即持久化並顯示 → `POST {base}/chat/completions`（Bearer 金鑰、`messages` 帶最近 20 輪）→ 解析 `choices[0].message.content` → 追加回覆。錯誤依狀態碼分級（401/403 金鑰、429 限流、404 端點、≥500 上游、TypeError/CORS 連線），不把上游 HTML 原文倒給使用者。## 端點與代理
+## 端點與代理
 
-- 預設端點：`https://cloud.nanomuse.cn/v1`，請求路徑 `/chat/completions`。
-- 該端點不保證回 CORS，瀏覽器直連會失敗。解法是 `tools/proxy.py`：以 `http://127.0.0.1:8080` 同時供靜態檔並把 `POST /api/chat/completions` 轉發上游；把對話設定端點改成 `http://127.0.0.1:8080/api`（金鑰照填）即成同源。
-- 代理金鑰可放環境變數 `NANOMUSE_API_KEY`，前端請求帶的 `Authorization` 優先。
+對話依序嘗試：`location` 為 localhost／127.0.0.1 時先打同源 `/api/chat/completions`，否則（或 404）再打設定端點。`tools/proxy.py` 只綁 `127.0.0.1:8080`，把 `/api/chat/completions` 轉發到 `cloud.nanomuse.cn` 並補 CORS 標頭；金鑰不落盤。
 
 ## 快取與版本
 
-- `sw.js` 預快取清單：`./`、兩頁 HTML、三支 JS、`css/styles.css`、`manifest.json`、兩個圖示。
-- 導航請求「網路優先、失敗回落快取、再回落 `./index.html`」；靜態資源「快取優先、背景更新」。
-- `CACHE_VERSION` = 8 碼雜湊（`css`＋`app`＋`utils`＋`chat`＋兩張 HTML 去 `?v=`＋`sw.js` 去版本行＋`manifest.json`）。任何一項改動都會換版，`activate` 清掉舊 cache。
-- 改檔後的固定流程：`sh tools/release.sh` → `python3 tools/check.py`（已內建）→ `git push origin gh-pages`；CI 會擋掉未重算雜湊或引用斷鏈的提交。
+- `release.sh` 依 css／app／utils／chat／index／ai-chat（去 `?v=`）／sw（抹版本行）／manifest 算 8 碼雜湊，寫回 HTML 的 `?v=` 與 `sw.js` 的 `CACHE_VERSION`；冪等可重跑。
+- SW：導航 network-first，失敗時依請求路徑回 `ai-chat.html` 或 `index.html`；靜態資產 stale-while-revalidate；預快取 10 筆。
+- 換版後舊 cache 於 `activate` 清除。
+
+## 測試與守門
+
+- `python3 tools/check.py`：manifest 欄位與圖示、HTML 本地引用、`?v=` 與 SW 版本一致、預快取路徑、JS/Python 語法（7 項）。
+- `node tools/test-chat.mjs`：假上游驗送出→解析→渲染與 404 回退。
+- `node tools/test-status.mjs`：假 SW／假 GitHub API 驗三格；`CASE=fail` 驗斷網降級且不拋錯。
+- `npm run verify` 一次跑完；`.githooks/pre-push` 推送前跑版本冪等＋上列全部；CI `check` 於 push 覆核。
 
 ## 部署
 
-GitHub Pages，來源分支 `gh-pages`。推送後 15–60 秒生效；`?v=` 對不上就代表 CDN 仍供舊頁，等一輪即可。## 擴充點
+gh-pages 分支即站台根；push 後 Pages 自動部署。版本一致性以線上 `sw.js` 的 `CACHE_VERSION` 為準。
 
-- **新增模組卡**：在 `index.html` 的卡片容器加一節（沿用既有 `data-*` 結構），於 `app.js` 的資料表與 `render()` 各補一筆。
-- **換模型**：對話頁右上 ⚙ 的「模型」欄，或 `chat.js` 的 `DEFAULT_CONFIG.model`。
-- **換端點**：同上設定框；持久化在 `localStorage`，換機不帶走。
+## 擴充點
+
+- 新模組：`js/app.js` 的模組資料表＋卡片模板；跑 release 與自檢。
+- 新工具：`tools/` 加腳本，納入 `check.py` 語法檢查與 `verify`。
 
 ## 已知限制
 
-- 金鑰只存在單一瀏覽器，無帳號、無跨裝置同步。
-- 沒有後端，訊息歷史不會上雲；換瀏覽器即從零開始。
-- 代理需自己起（`python3 tools/proxy.py`），Pages 上沒有代理端點。
-- SW 只在 https 或 `localhost` 生效；`file://` 預覽不會有離線能力。
-- 版本雜湊只涵蓋被引用的資源；新增檔案記得同步 `sw.js` 預快取與 `check.py`。
+- 純靜態無後端：Pages 上對話必被 CORS 擋，只能靠同源代理（本機）。
+- GitHub API 匿名每小時 60 次，超過時 CI 格顯示 `n/a`。
+- 儀表板模組指標為展示樣本，非真實監控數據。
+- iSH 的 `/var/minis` 掛載不認 chmod：鉤子需複製到可執行路徑（如 `/root/jk-hooks`）。
