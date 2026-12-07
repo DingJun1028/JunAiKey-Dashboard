@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 
 const repo = process.cwd();
-const REPLY = 'MOCK_OK 測試回覆';
+const REPLY = '**MOCK** 回覆 `code`\n```\n<script>window.PWNED=1</script>\n```';
 const hits = { proxy: 0, direct: 0 };
 const server = http.createServer((req, res) => {
   let body = '';
@@ -50,7 +50,9 @@ $('chat-input').value = 'ping';
 $('send-btn').dispatchEvent(new window.Event('click'));
 await new Promise(r => setTimeout(r, 4000));
 const text = ($('messages').textContent || '');
-const firstOk = text.includes(REPLY) && hits.direct >= 1;
+const msgs = $('messages');
+const xss = !!msgs.querySelector('script') || window.PWNED !== undefined;
+const firstOk = text.includes('MOCK') && hits.direct >= 1 && !!msgs.querySelector('strong') && !!msgs.querySelector('pre > code') && !xss;
 
 // 失敗場景：401 後應把訊息放回輸入框、移除氣泡、提示金鑰錯誤
 $('chat-input').value = 'FAILME';
@@ -71,5 +73,5 @@ try {
 
 server.close();
 const pass = firstOk && restored && hintOk && bubbleGone && opened && (escOk === true || escOk === 'skip');
-console.log(`${pass ? 'PASS' : 'FAIL'} — reply=${text.includes(REPLY)} direct=${hits.direct} proxy404=${hits.proxy} restore=${restored} hint=${hintOk} bubbleGone=${bubbleGone} esc=${escOk}`);
+console.log(`${pass ? 'PASS' : 'FAIL'} — reply=${text.includes('MOCK')} md=${!!msgs.querySelector('strong')} pre=${!!msgs.querySelector('pre')} xss=${xss} direct=${hits.direct} proxy404=${hits.proxy} restore=${restored} hint=${hintOk} bubbleGone=${bubbleGone} esc=${escOk}`);
 process.exit(pass ? 0 : 1);

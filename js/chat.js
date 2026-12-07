@@ -94,14 +94,30 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+function renderMarkdown(src) {
+  const blocks = [];
+  let s = String(src).replace(/```([a-z0-9+\-]*)\n?([\s\S]*?)```/gi, (m, lang, code) => {
+    blocks.push(code.replace(/\n$/, ''));
+    return `\u0000${blocks.length - 1}\u0000`;
+  });
+  s = esc(s);
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/^[*-] (.+)$/gm, '• $1');
+  s = s.replace(/\n/g, '<br>');
+  s = s.replace(/\u0000(\d+)\u0000/g, (m, i) => `<pre><code>${esc(blocks[+i])}</code></pre>`);
+  return s;
+}
+
 function bubble(role, text) {
   const wrap = document.createElement('div');
   wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
   const box = document.createElement('div');
   box.className = role === 'user'
     ? 'max-w-[85%] sm:max-w-[75%] bg-primary text-white rounded-lg rounded-br-sm px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm'
-    : 'max-w-[85%] sm:max-w-[75%] bg-bg border border-border text-text rounded-lg rounded-bl-sm px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm';
-  box.textContent = text;
+    : 'md-body max-w-[85%] sm:max-w-[75%] bg-bg border border-border text-text rounded-lg rounded-bl-sm px-4 py-2.5 text-sm leading-relaxed break-words shadow-sm';
+  if (role === 'user') box.textContent = text;
+  else box.innerHTML = renderMarkdown(text);
   wrap.appendChild(box);
   return { wrap, box };
 }
@@ -189,7 +205,7 @@ async function send(text) {
       throw new Error((ERR_HINTS[key] || ERR_HINTS.server) + (detail ? (detail.startsWith('｜') ? detail : '｜' + detail) : ''));
     }
     const reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
-    typing.firstChild.textContent = reply || '（沒有回覆內容）';
+    typing.firstChild.innerHTML = renderMarkdown(reply || '（沒有回覆內容）');
     if (reply) {
       chatHistory.push({ role: 'assistant', content: reply });
       saveHistory();
