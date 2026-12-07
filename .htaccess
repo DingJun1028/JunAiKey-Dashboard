@@ -1,0 +1,21 @@
+# Security Headers for GitHub Pages
+# Note: GitHub Pages doesn't support custom .htaccess
+# These headers should be set via GitHub Actions or external CDN
+
+# Content Security Policy
+# Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com;"
+
+# XSS Protection
+# Header always set X-XSS-Protection "1; mode=block"
+
+# Content Type Sniffing Prevention
+# Header always set X-Content-Type-Options "nosniff"
+
+# Referrer Policy
+# Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+# Frame Options
+# Header always set X-Frame-Options "SAMEORIGIN"
+
+# Permissions Policy
+# Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
