@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node tools/test-chat.mjs",
-    "verify": "python3 tools/check.py && node tools/test-chat.mjs && node tools/test-status.mjs"
+    "verify": "python3 tools/check.py && node tools/test-chat.mjs && node tools/test-status.mjs && CASE=fail node tools/test-status.mjs"
   },
   "devDependencies": {
     "linkedom": "^0.18.15"

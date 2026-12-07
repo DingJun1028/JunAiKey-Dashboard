@@ -158,12 +158,11 @@ body {
 
 /* 系統狀態條（總司令台） */
 .status-strip { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
-.status-item { display: flex; gap: .5rem; align-items: baseline; background: #fff; border: 1px solid #e5e7eb; border-radius: .5rem; padding: .4rem .7rem; font-size: .8125rem; }
-.status-label { color: #6b7280; }
-.status-value { font-weight: 600; font-variant-numeric: tabular-nums; color: #111827; text-decoration: none; }
+.status-item { display: flex; gap: .5rem; align-items: baseline; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: .4rem .7rem; font-size: .8125rem; }
+.status-label { color: var(--color-text-secondary); }
+.status-value { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text); text-decoration: none; }
 a.status-value:hover { text-decoration: underline; }
-.status-value[data-state="success"] { color: #15803d; }
-.status-value[data-state="pending"] { color: #b45309; }
-.status-value[data-state="warning"], .status-value[data-state="failure"] { color: #b91c1c; }
-[data-theme="dark"] .status-item { background: #1f2937; border-color: #374151; }
-[data-theme="dark"] .status-value { color: #f9fafb; }
+a.status-value:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.status-value[data-state="success"] { color: var(--color-success); }
+.status-value[data-state="pending"] { color: var(--color-warning); }
+.status-value[data-state="warning"], .status-value[data-state="failure"] { color: var(--color-danger); }
