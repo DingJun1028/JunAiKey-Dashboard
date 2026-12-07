@@ -55,7 +55,7 @@
   </script>
   
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/styles.css?v=792f6bb0">
+  <link rel="stylesheet" href="css/styles.css?v=f3631ce9">
   
   <!-- Security: Content Security Policy -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https:;">
@@ -82,14 +82,14 @@
   </header>
 <main class="max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-4 flex flex-col" style="height: calc(100dvh - 4rem); min-height: 24rem;">
     <section class="flex-1 min-h-0 bg-surface border border-border rounded-lg shadow-sm flex flex-col overflow-hidden" aria-label="對話">
-      <div id="messages" class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
+      <div id="messages" class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4" role="log" aria-live="polite" aria-relevant="additions">
       </div><div class="border-t border-border p-3 sm:p-4">
         <div class="flex items-end gap-2">
-          <textarea id="chat-input" rows="1" placeholder="輸入訊息，Enter 送出、Shift+Enter 換行"
+          <textarea id="chat-input" rows="1" aria-label="訊息輸入" placeholder="輸入訊息，Enter 送出、Shift+Enter 換行"
             class="flex-1 max-h-40 resize-none bg-bg border border-border rounded-lg px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>
           <button id="send-btn" class="bg-primary text-white rounded-lg px-4 py-2 text-sm font-semibold hover:opacity-90 transition-opacity shrink-0 disabled:opacity-50">送出</button>
         </div>
-        <p id="chat-hint" class="text-[11px] text-text-secondary mt-2"></p>
+        <p id="chat-hint" class="text-[11px] text-text-secondary mt-2" aria-live="polite"></p>
       </div>
     </section>
   </main>
@@ -111,6 +111,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="js/chat.js?v=792f6bb0"></script>
+  <script type="module" src="js/chat.js?v=f3631ce9"></script>
 </body>
 </html>

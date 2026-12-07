@@ -148,3 +148,10 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 對話框：以 .hidden 控制顯示，避免 hidden/flex 類別次序不確定 */
+#key-dialog:not(.hidden) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
