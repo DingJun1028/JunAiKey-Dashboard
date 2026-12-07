@@ -119,15 +119,18 @@ function setHint(msg, kind) {
 
 const ERR_HINTS = {
   nokey: '請先按右上角 ⚙️ 填入 API 金鑰（只存在這台裝置的 localStorage）。',
-  cors: '這個端點沒有開放跨源（CORS），瀏覽器直接呼叫會被擋。請改用同源代理：在 iSH 執行 python3 tools/proxy.py，再開 http://127.0.0.1:8080/ai-chat.html。',
+  cors: '連線失敗：可能是端點沒有開放跨源（CORS），也可能是網路不通。瀏覽器直呼外部端點會被擋；改用同源代理：在 iSH 執行 python3 tools/proxy.py，再開 http://127.0.0.1:8080/ai-chat.html。',
   badkey: '金鑰無效或已過期（401）。按 ⚙️ 重新貼上。',
   ratelimit: '請求太頻繁（429），稍等再試。',
+  notfound: '端點不存在（404）：確認端點是否 /chat/completions，代理是否有掛 /api。',
+  server: '伺服端錯誤',
   network: '連不到伺服器：檢查網路，或端點設定是否正確。',
 };
 
 function explain(status, bodyText) {
   if (status === 401 || status === 403) return 'badkey';
   if (status === 429) return 'ratelimit';
+  if (status === 404) return 'notfound';
   if (status >= 500) return 'network';
   if (!status) return 'network';
   return 'server';
@@ -160,8 +163,9 @@ async function send(text) {
     try { data = JSON.parse(raw); } catch {}
     if (!res.ok) {
       const key = explain(res.status);
-      const detail = data && data.error ? (data.error.message || data.error.code || '') : raw.slice(0, 120);
-      throw new Error((ERR_HINTS[key] || '伺服端錯誤') + (detail ? '｜' + detail : ''));
+      const clean = raw && !/^\s*</.test(raw) ? '｜' + raw.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
+      const detail = data && data.error ? (data.error.message || data.error.code || '') : clean;
+      throw new Error((ERR_HINTS[key] || ERR_HINTS.server) + (detail ? (detail.startsWith('｜') ? detail : '｜' + detail) : ''));
     }
     const reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
     typing.firstChild.textContent = reply || '（沒有回覆內容）';
@@ -172,8 +176,8 @@ async function send(text) {
     setHint('');
   } catch (err) {
     typing.remove();
-    const isTypeError = err && err.name === 'TypeError';
-    setHint(isTypeError ? ERR_HINTS.cors : (err && err.message ? err.message : String(err)), 'error');
+    const net = (err && err.name === 'TypeError') || /fetch failed|ECONNREFUSED|NetworkError|Load failed/i.test(String(err && err.message));
+    setHint(net ? ERR_HINTS.cors : (err && err.message ? err.message : ERR_HINTS.server), 'error');
     chatHistory.pop();
     saveHistory();
   } finally {
