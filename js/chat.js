@@ -53,6 +53,7 @@ function saveSettings() {
   config.apiKey = els.apiKey.value.trim();
   config.base = els.baseUrl.value.trim() || DEFAULT_CONFIG.base;
   config.model = els.model.value.trim() || DEFAULT_CONFIG.model;
+  els.modelChip.textContent = config.model;
   persistConfig();
   closeDialog();
   if (config.apiKey) setHint('設定已儲存，可以開始對話。');
@@ -117,9 +118,9 @@ function setHint(msg, kind) {
 }
 
 const ERR_HINTS = {
-  nokey: '請先按右上角 🔑 填入 API 金鑰（只存在這台裝置的 localStorage）。',
+  nokey: '請先按右上角 ⚙️ 填入 API 金鑰（只存在這台裝置的 localStorage）。',
   cors: '這個端點沒有開放跨源（CORS），瀏覽器直接呼叫會被擋。請改用同源代理：在 iSH 執行 python3 tools/proxy.py，再開 http://127.0.0.1:8080/ai-chat.html。',
-  badkey: '金鑰無效或已過期（401）。按 🔑 重新貼上。',
+  badkey: '金鑰無效或已過期（401）。按 ⚙️ 重新貼上。',
   ratelimit: '請求太頻繁（429），稍等再試。',
   network: '連不到伺服器：檢查網路，或端點設定是否正確。',
 };
@@ -231,6 +232,7 @@ function boot() {
   });
   config.theme = localStorage.getItem(THEME_KEY) || config.theme || 'light';
   applyTheme(config.theme);
+  els.modelChip.textContent = config.model;
   if (!config.apiKey) setHint(ERR_HINTS.nokey, 'error');
   autoGrow();
   if ('serviceWorker' in navigator) {
