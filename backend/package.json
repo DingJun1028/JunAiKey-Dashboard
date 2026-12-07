@@ -1,0 +1,13 @@
+{
+  "name": "junaikey-dashboard-backend",
+  "version": "1.0.0",
+  "description": "JunAiKey Dashboard WebSocket Backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["dashboard", "websocket", "real-time"],
+  "author": "DingJun",
+  "license": "MIT"
+}
