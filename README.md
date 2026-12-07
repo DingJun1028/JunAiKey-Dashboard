@@ -19,7 +19,8 @@
 | `sw.js` | Service Worker：預快取、離線回退、版本化快取 |
 | `tools/proxy.py` | 本機同源代理 + 靜態伺服器（`127.0.0.1:8080`） |
 | `tools/release.sh` | 發佈前處理：內容雜湊、更新 `?v=` 與 SW `CACHE_VERSION` |
-| `tools/check.py` | 系統自檢：manifest 欄位、引用檔案、版本一致、SW 預快取、JS 語法 |
+| `tools/check.py` | 系統自檢：manifest 欄位、引用檔案、版本一致、SW 預快取、JS/Python 語法 |
+| `tools/test-chat.mjs` | 對話頁回歸測試：假上游 ＋ linkedom，驗證送出→解析→回覆渲染 |
 | `404.html` | Pages 自訂 404，導回儀表板／對話頁 |
 | `.nojekyll` | 停用 Jekyll 處理，確保原樣輸出 |
 | `docs/ARCHITECTURE.md` | 分層、啟動順序、資料流、快取與版本機制 |
@@ -61,6 +62,7 @@ python3 tools/proxy.py            # 127.0.0.1:8080：靜態伺服 + /api/* 代�
 node --check js/app.js js/chat.js js/utils.js   # 語法檢查
 python3 tools/check.py                         # 系統自檢（發佈前必跑）
 python3 -m http.server 8895                     # 快速預覽
+npm i && node tools/test-chat.mjs                # 對話頁回歸（假上游，需從專案根跑）
 sh tools/release.sh                             # 重算雜湊、更新 ?v= 與 CACHE_VERSION（收尾內建自檢）
 git push origin gh-pages                        # 推 gh-pages，Pages 約 15–60 秒部署
 ```

@@ -1,0 +1,7 @@
+{
+  "name": "junaikey-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node tools/test-chat.mjs" },
+  "devDependencies": { "linkedom": "^0.18.15" }
+}
