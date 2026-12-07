@@ -62,6 +62,8 @@ git push origin gh-pages                        # 推 gh-pages，Pages 約 15–
 
 `release.sh` 會把 `css/styles.css`、`js/app.js`、`js/utils.js`、`js/chat.js`、`manifest.json`、`sw.js`（結構）與兩張 HTML 的雜湊合成單一版本號，並印出更新後的引用行供核對；自檢不過即中止。
 
+CI：`.github/workflows/check.yml` 於 push／PR 跑同一套自檢，並驗證 `release.sh` 冪等（重跑不得產生未提交變動）。
+
 ## 已知限制
 
 - `browser_use` 無人模式不能按鈕互動；對話功能以 `linkedom` 模擬 DOM 實跑驗證（非專案內）
