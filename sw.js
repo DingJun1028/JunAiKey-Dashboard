@@ -1,24 +1,26 @@
 /**
  * JunAiKey Dashboard — Service Worker
  * 策略：
- *  - 導覽請求（HTML）：network-first，離線時回快取
- *  - 靜態資源（CSS/JS/圖片）：stale-while-revalidate（先快、背景更新）
- *  - 絕不無聲回舊版：快取名稱帶版本，部署新版時同步 bump CACHE_VERSION
+ *  - 導覽請求（HTML）：network-first，離線回快取
+ *  - 靜態資源：stale-while-revalidate（先快、背景更新）
+ *  - 絕不無聲回舊版：取取名稱帶版本，改版時由 tools/release.sh 同步 bump
  */
 
-const CACHE_VERSION = '451cc9aa';
+const CACHE_VERSION = '8e6c7fd7';
 const CACHE_NAME = `junaikey-${CACHE_VERSION}`;
 
-// 相對於 SW 作用範圍的路徑，才能在 GitHub Pages 子目錄（/JunAiKey-Dashboard/）正確解析
+// 相對路徑才能在 GitHub Pages 子目錄（/JunAiKey-Dashboard/）正確解析
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './ai-chat.html',
   './css/styles.css',
   './js/app.js',
   './js/utils.js',
   './js/chat.js',
-  './ai-chat.html',
-  './manifest.json'
+  './manifest.json',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -42,18 +44,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-
   if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // 導覽請求：network-first
+  // 導覽請求：network-first，失敗回 index.html
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           return response;
         })
         .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')))

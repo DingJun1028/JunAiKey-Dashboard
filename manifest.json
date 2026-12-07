@@ -1,13 +1,18 @@
 {
+  "id": "/JunAiKey-Dashboard/",
   "name": "JunAiKey 萬能系統儀表板",
   "short_name": "JunAiKey",
-  "description": "整合 AI 感知、認知、行動、學習等核心能力的監控平台",
+  "description": "整合 AI 感知、認知、行動、學習等核心能力的監控與對話平台",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "background_color": "#F3F4F6",
   "theme_color": "#4F46E5",
   "orientation": "any",
-  "scope": "./",
+  "lang": "zh-Hant",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities"],
   "icons": [
     {
       "src": "assets/icons/icon-192.png",
@@ -22,7 +27,20 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["productivity", "utilities"],
-  "lang": "zh-Hant",
-  "dir": "ltr"
+  "shortcuts": [
+    {
+      "name": "AI 對話",
+      "short_name": "對話",
+      "description": "開啟多模型對話頁",
+      "url": "./ai-chat.html",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "系統儀表板",
+      "short_name": "儀表板",
+      "description": "開啟 KPI 與模組總覽",
+      "url": "./index.html",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
 }
