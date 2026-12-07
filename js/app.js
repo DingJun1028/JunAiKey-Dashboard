@@ -133,7 +133,7 @@ function createModuleCard(module) {
   };
 
   return `
-    <article class="module-card bg-surface rounded-lg shadow-md p-6 hover:shadow-lg transition-all cursor-pointer transform hover:-translate-y-1" 
+    <article class="module-card bg-surface rounded-lg shadow-md p-6 hover:shadow-lg transition-all cursor-pointer transform hover:-translate-y-1 flex flex-col h-full" 
              data-module-id="${module.id}"
              tabindex="0"
              role="button"
@@ -147,41 +147,41 @@ function createModuleCard(module) {
             <p class="text-sm text-text-secondary">${module.cnName}</p>
           </div>
         </div>
-        <span class="${statusColors[module.status]} text-white text-xs px-2 py-1 rounded-full" role="status">
+        <span data-field="status" class="${statusColors[module.status]} text-white text-xs px-2 py-1 rounded-full whitespace-nowrap shrink-0" role="status">
           ${statusLabels[module.status]}
         </span>
       </div>
       
       <p id="module-desc-${module.id}" class="text-sm text-text-secondary mb-4">${module.desc}</p>
       
-      <div class="space-y-2 mb-4">
+      <div class="space-y-2 mb-4 min-h-[3.25rem]">
         ${module.services.map(service => `
           <span class="inline-block bg-bg text-text-secondary text-xs px-2 py-1 rounded mr-2 mb-1">${service}</span>
         `).join('')}
       </div>
       
-      <div class="mb-3">
+      <div class="mt-auto mb-3">
         <div class="flex justify-between text-xs mb-1">
           <span class="text-text-secondary">系統負載</span>
-          <span class="text-text">${module.load}%</span>
+          <span class="text-text" data-field="load">${module.load}%</span>
         </div>
-        <div class="w-full bg-bg rounded-full h-2 overflow-hidden" role="progressbar" aria-valuenow="${module.load}" aria-valuemin="0" aria-valuemax="100">
-          <div class="h-full rounded-full transition-all duration-500 ${getLoadColor(module.load)}" style="width: ${module.load}%"></div>
+        <div class="w-full bg-bg rounded-full h-2 overflow-hidden" role="progressbar" data-field="bar" aria-valuenow="${module.load}" aria-valuemin="0" aria-valuemax="100">
+          <div data-field="bar-fill" class="h-full rounded-full transition-all duration-500 ${getLoadColor(module.load)}" style="width: ${module.load}%"></div>
         </div>
       </div>
       
       <div class="grid grid-cols-3 gap-2 pt-3 border-t border-border">
         <div class="text-center">
           <p class="text-xs text-text-secondary">任務數</p>
-          <p class="text-sm font-semibold text-text">${module.metrics.tasks}</p>
+          <p class="text-sm font-semibold text-text" data-field="tasks">${module.metrics.tasks}</p>
         </div>
         <div class="text-center">
           <p class="text-xs text-text-secondary">成功率</p>
-          <p class="text-sm font-semibold text-success">${module.metrics.success}%</p>
+          <p class="text-sm font-semibold text-success" data-field="success">${module.metrics.success}%</p>
         </div>
         <div class="text-center">
           <p class="text-xs text-text-secondary">回應時間</p>
-          <p class="text-sm font-semibold text-text">${module.metrics.avgTime}</p>
+          <p class="text-sm font-semibold text-text" data-field="avgTime">${module.metrics.avgTime}</p>
         </div>
       </div>
     </article>
@@ -211,21 +211,73 @@ function renderModules(modules) {
   const moduleGrid = document.getElementById('module-grid');
   if (!moduleGrid) return;
 
-  moduleGrid.innerHTML = modules.map(createModuleCard).join('');
-  
-  // 綁定事件
-  moduleGrid.querySelectorAll('.module-card').forEach(card => {
-    card.addEventListener('click', handleModuleClick);
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        handleModuleClick.call(card);
-      }
+  // 首次（或模組數量變動）才整格重建；其餘就地更新，避免焦點與動畫被重置
+  const needsRebuild = moduleGrid.children.length !== modules.length;
+  if (needsRebuild) {
+    moduleGrid.innerHTML = modules.map(createModuleCard).join('');
+    moduleGrid.querySelectorAll('.module-card').forEach(card => {
+      card.addEventListener('click', handleModuleClick);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleModuleClick.call(card);
+        }
+      });
     });
-  });
+  } else {
+    modules.forEach(module => patchModuleCard(module));
+  }
+
+  // 更新模組計數與更新時間
+  const countEl = document.getElementById('module-count');
+  if (countEl) countEl.textContent = `共 ${modules.length} 個模組`;
+  updateTimestamp();
+}
+
+// 就地更新單張卡片的動態欄位
+function patchModuleCard(module) {
+  const card = document.querySelector(`.module-card[data-module-id="${module.id}"]`);
+  if (!card) return;
+
+  const statusEl = card.querySelector('[data-field="status"]');
+  if (statusEl) {
+    statusEl.textContent = statusLabels[module.status].trim();
+    Object.values(statusColors).forEach(c => statusEl.classList.remove(c));
+    statusEl.classList.add(statusColors[module.status]);
+  }
+
+  const loadEl = card.querySelector('[data-field="load"]');
+  if (loadEl) loadEl.textContent = `${module.load}%`;
+
+  const bar = card.querySelector('[data-field="bar"]');
+  if (bar) bar.setAttribute('aria-valuenow', module.load);
+
+  const fill = card.querySelector('[data-field="bar-fill"]');
+  if (fill) {
+    fill.style.width = `${module.load}%`;
+    ['bg-success', 'bg-warning', 'bg-danger'].forEach(c => fill.classList.remove(c));
+    fill.classList.add(getLoadColor(module.load));
+  }
+
+  const set = (field, value) => {
+    const el = card.querySelector(`[data-field="${field}"]`);
+    if (el) el.textContent = value;
+  };
+  set('tasks', module.metrics.tasks);
+  set('success', module.metrics.success + '%');
+  set('avgTime', module.metrics.avgTime);
 }
 
 // ==================== 事件處理器 ====================
+function updateTimestamp() {
+  const el = document.getElementById('last-update');
+  if (!el) return;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  el.textContent = `更新時間：${hh}:${mm}`;
+}
+
 function handleModuleClick() {
   const moduleId = this.dataset.moduleId;
   announceToScreenReader(`已選擇模組：${moduleId}`);

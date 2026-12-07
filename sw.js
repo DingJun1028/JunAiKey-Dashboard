@@ -1,85 +1,77 @@
 /**
- * Service Worker for JunAiKey Dashboard
- * Implements caching strategy for offline support
+ * JunAiKey Dashboard — Service Worker
+ * 策略：
+ *  - 導覽請求（HTML）：network-first，離線時回快取
+ *  - 靜態資源（CSS/JS/圖片）：stale-while-revalidate（先快、背景更新）
+ *  - 絕不無聲回舊版：快取名稱帶版本，部署新版時同步 bump CACHE_VERSION
  */
 
-const CACHE_NAME = 'junaikey-v1';
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/css/styles.css',
-  '/js/app.js',
-  '/js/utils.js',
-  '/manifest.json'
+const CACHE_VERSION = 'v2';
+const CACHE_NAME = `junaikey-${CACHE_VERSION}`;
+
+// 相對於 SW 作用範圍的路徑，才能在 GitHub Pages 子目錄（/JunAiKey-Dashboard/）正確解析
+const PRECACHE_URLS = [
+  './',
+  './index.html',
+  './css/styles.css',
+  './js/app.js',
+  './js/utils.js',
+  './manifest.json'
 ];
 
-// Install: Cache static assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[SW] Caching static assets');
-      return cache.addAll(STATIC_ASSETS);
-    }).catch((err) => {
-      console.error('[SW] Cache install error:', err);
-    })
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .catch((err) => console.error('[SW] Precache error:', err))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
-// Activate: Clean old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
+    caches.keys()
+      .then((names) => Promise.all(
+        names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // 導覽請求：network-first
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          return response;
+        })
+        .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // 靜態資源：stale-while-revalidate
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      const network = fetch(request)
+        .then((response) => {
+          if (response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => cached);
+      return cached || network;
     })
   );
-  self.clients.claim();
 });
-
-// Fetch: Network first, fallback to cache
-self.addEventListener('fetch', (event) => {
-  // Skip non-GET requests
-  if (event.request.method !== 'GET') return;
-
-  // Skip cross-origin requests
-  if (!event.request.url.startsWith(self.location.origin)) return;
-
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Clone response for cache
-        const responseClone = response.clone();
-        
-        // Cache successful responses
-        if (response.status === 200) {
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
-        }
-        
-        return response;
-      })
-      .catch(() => {
-        // Network failed, try cache
-        return caches.match(event.request).then((cachedResponse) => {
-          return cachedResponse || caches.match('/index.html');
-        });
-      })
-  );
-});
-
-// Background sync for data updates (optional)
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-dashboard-data') {
-    event.waitUntil(syncData());
-  }
-});
-
-async function syncData() {
-  // Implement data synchronization logic here
-  console.log('[SW] Syncing dashboard data...');
-}
