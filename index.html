@@ -55,7 +55,7 @@
   </script>
   
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/styles.css?v=3ea712a3">
+  <link rel="stylesheet" href="css/styles.css?v=450c2bcd">
   
   <!-- Security: Content Security Policy -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com;">
@@ -221,18 +221,11 @@
 
   <!-- Application Scripts (ES Modules) -->
   <script>
-    // 診斷用：把未捕獲錯誤寫進 DOM，便於遠端檢視
-    window.__diag = [];
-    function __recordDiag(kind, msg) {
-      window.__diag.push(kind + ': ' + msg);
-      const el = document.getElementById('diag-output');
-      if (el) el.textContent = window.__diag.join(' | ');
-    }
-    window.addEventListener('error', (e) => __recordDiag('error', (e.message || '') + ' @ ' + (e.filename || '') + ':' + (e.lineno || '')));
-    window.addEventListener('unhandledrejection', (e) => __recordDiag('rejection', String(e.reason && e.reason.message || e.reason)));
+    // 將未捕獲的錯誤集中記錄到 console，方便除錯（不影響 UI）
+    window.addEventListener('error', (e) => console.error('[uncaught]', e.message, e.filename, e.lineno));
+    window.addEventListener('unhandledrejection', (e) => console.error('[unhandled promise]', e.reason));
   </script>
-  <script type="module" src="js/app.js?v=3ea712a3"></script>
-  <p id="diag-output" class="hidden"></p>
+  <script type="module" src="js/app.js?v=450c2bcd"></script>
 
   <!-- Inline Scripts (minimal, accessibility) -->
   <script>

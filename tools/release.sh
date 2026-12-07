@@ -14,9 +14,11 @@ hash_of() {
 CSS_HASH=$(hash_of css/styles.css)
 JS_HASH=$(hash_of js/app.js)
 UTILS_HASH=$(hash_of js/utils.js)
-COMBINED=$(printf '%s%s%s' "$CSS_HASH" "$JS_HASH" "$UTILS_HASH" | sha256sum | cut -c1-8)
+# index.html 先去除版本查詢參數再算，避免雜湊自我遞迴
+HTML_HASH=$(sed -E 's/\?v=[0-9a-f]+//g' index.html | sha256sum | cut -c1-8)
+COMBINED=$(printf '%s%s%s%s' "$CSS_HASH" "$JS_HASH" "$UTILS_HASH" "$HTML_HASH" | sha256sum | cut -c1-8)
 
-echo "asset hash: $COMBINED (css=$CSS_HASH js=$JS_HASH utils=$UTILS_HASH)"
+echo "asset hash: $COMBINED (css=$CSS_HASH js=$JS_HASH utils=$UTILS_HASH html=$HTML_HASH)"
 
 # 1. 更新 HTML 中的資源版本（app.js 會間接載入 utils.js，故用合併雜湊）
 sed -i "s|css/styles.css?v=[0-9a-f]*|css/styles.css?v=$COMBINED|g" index.html ai-chat.html 2>/dev/null || true
