@@ -26,3 +26,4 @@ jobs:
 
       - name: 系統自檢
         run: python3 tools/check.py
+# 觸發通道檢測
