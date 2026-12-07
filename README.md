@@ -40,7 +40,7 @@
 靜態頁直接呼叫 `cloud.nanomuse.cn` 會被 CORS 擋下（端點不回 `Access-Control-Allow-Origin`）。要能用，需同源或允許 CORS 的代理：
 
 ```sh
-python3 tools/proxy.py            # 127.0.0.1:8080：靜態伺服 + /api/* 代理
+python3 tools/proxy.py            # 127.0.0.1:8080：靜態伺服 + /api/* 代理（需常駐）
 ```
 
 本機使用：開 <http://127.0.0.1:8080/ai-chat.html>。`chat.js` 在 `localhost`／`127.0.0.1` 會優先把請求送到同源 `/api/chat/completions`（即代理），失敗才退回設定的端點；代理未起時會明確提示 404。端點欄因此可留預設。
