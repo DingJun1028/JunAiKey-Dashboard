@@ -86,7 +86,7 @@ def check_precache():
 
 
 def check_js():
-    for f in ("js/app.js", "js/chat.js", "js/utils.js", "sw.js", "tools/test-chat.mjs"):
+    for f in ("js/app.js", "js/chat.js", "js/utils.js", "sw.js", "tools/test-chat.mjs", "tools/test-status.mjs"):
         r = subprocess.run(["node", "--check", str(ROOT / f)],
                            capture_output=True, text=True)
         if r.returncode != 0:

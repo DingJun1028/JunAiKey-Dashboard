@@ -117,21 +117,22 @@ function createKPICard(title, value, icon, trend = null) {
   `;
 }
 
+// 模組狀態的標籤與顏色（渲染與就地更新共用）
+const statusColors = {
+  active: 'bg-success',
+  beta: 'bg-warning',
+  maintenance: 'bg-danger',
+  offline: 'bg-text-secondary'
+};
+
+const statusLabels = {
+  active: '運行中',
+  beta: '測試中',
+  maintenance: '維護中',
+  offline: '離線'
+};
+
 function createModuleCard(module) {
-  const statusColors = {
-    active: 'bg-success',
-    beta: 'bg-warning',
-    maintenance: 'bg-danger',
-    offline: 'bg-text-secondary'
-  };
-
-  const statusLabels = {
-    active: '運行中',
-    beta: '測試中',
-    maintenance: '維護中',
-    offline: '離線'
-  };
-
   return `
     <article class="module-card bg-surface rounded-lg shadow-md p-6 hover:shadow-lg transition-all cursor-pointer transform hover:-translate-y-1 flex flex-col h-full" 
              data-module-id="${module.id}"

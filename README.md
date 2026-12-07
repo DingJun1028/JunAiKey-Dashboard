@@ -63,6 +63,7 @@ node --check js/app.js js/chat.js js/utils.js   # 語法檢查
 python3 tools/check.py                         # 系統自檢（發佈前必跑）
 python3 -m http.server 8895                     # 快速預覽
 npm i && node tools/test-chat.mjs                # 對話頁回歸（假上游，需從專案根跑）
+node tools/test-status.mjs                       # 儀表板狀態條回歸（假 SW／假 CI）
 git config core.hooksPath .githooks && chmod +x .githooks/pre-push   # 啟用推送前守門
 sh tools/release.sh                             # 重算雜湊、更新 ?v= 與 CACHE_VERSION（收尾內建自檢）
 git push origin gh-pages                        # 推 gh-pages，Pages 約 15–60 秒部署
