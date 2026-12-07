@@ -28,10 +28,10 @@
   <link rel="manifest" href="manifest.json">
   
   <!-- Tailwind（本地建置；指令見 README） -->
-  <link rel="stylesheet" href="css/tailwind.css?v=db3614ca">
+  <link rel="stylesheet" href="css/tailwind.css?v=a6a5e76a">
   
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/styles.css?v=db3614ca">
+  <link rel="stylesheet" href="css/styles.css?v=a6a5e76a">
   
   <!-- Security: Content Security Policy -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'self';">
@@ -121,6 +121,7 @@
         <div class="flex items-center justify-between mb-6">
           <h2 id="modules-heading" class="text-2xl font-bold text-text">萬能模組</h2>
           <span class="text-sm text-text-secondary" id="module-count">共 0 個模組</span>
+          <span class="sample-chip" title="模組負載、任務數與成功率為每次載入隨機生成的示意樣本，非真實營運指標">樣本數據</span>
         </div>
         
         <div id="module-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6" role="list">
@@ -199,7 +200,7 @@
     window.addEventListener('error', (e) => console.error('[uncaught]', e.message, e.filename, e.lineno));
     window.addEventListener('unhandledrejection', (e) => console.error('[unhandled promise]', e.reason));
   </script>
-  <script type="module" src="js/app.js?v=db3614ca"></script>
+  <script type="module" src="js/app.js?v=a6a5e76a"></script>
 
   <!-- Inline Scripts (minimal, accessibility) -->
   <script>

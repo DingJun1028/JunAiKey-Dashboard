@@ -22,6 +22,7 @@ let els = {
   hint: document.getElementById('chat-hint'),
   modelChip: document.getElementById('model-chip'),
   keyBtn: document.getElementById('key-btn'),
+  newChatBtn: document.getElementById('new-chat'),
   themeBtn: document.getElementById('theme-toggle'),
   clearBtn: document.getElementById('dialog-clear'),
   dialog: document.getElementById('key-dialog'),
@@ -261,6 +262,16 @@ function boot() {
   });
   document.getElementById('key-btn').addEventListener('click', openDialog);
   document.getElementById('dialog-cancel').addEventListener('click', closeDialog);
+  els.newChatBtn?.addEventListener('click', () => {
+    if (chatHistory.length && typeof confirm === 'function' && !confirm('開新對話？目前對話會清除。')) return;
+    chatHistory = [];
+    saveHistory();
+    els.messages.innerHTML = '';
+    pushMsg('assistant', '新對話已開始，請輸入訊息。');
+    if (config.apiKey) setHint('');
+    else setHint(ERR_HINTS.nokey, 'error');
+    els.input.focus();
+  });
   document.getElementById('dialog-save').addEventListener('click', saveSettings);
   els.clearBtn.addEventListener('click', () => {
     if (!confirm('清除本機對話紀錄？')) return;

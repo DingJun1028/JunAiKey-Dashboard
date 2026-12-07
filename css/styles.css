@@ -172,3 +172,7 @@ a.status-value:focus-visible { outline: 2px solid var(--color-primary); outline-
 .md-body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82em; background: rgb(148 163 184 / .18); padding: .1em .3em; border-radius: .25rem; }
 .md-body pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
 .md-body strong { font-weight: 700; }
+
+/* 示意樣本標記 */
+.sample-chip { display: inline-flex; align-items: center; font-size: .68rem; font-weight: 600; line-height: 1; padding: .3rem .5rem; border-radius: 9999px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; white-space: nowrap; }
+[data-theme="dark"] .sample-chip { background: #422006; color: #fcd34d; border-color: #713f12; }

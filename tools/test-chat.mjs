@@ -52,7 +52,8 @@ await new Promise(r => setTimeout(r, 4000));
 const text = ($('messages').textContent || '');
 const msgs = $('messages');
 const xss = !!msgs.querySelector('script') || window.PWNED !== undefined;
-const firstOk = text.includes('MOCK') && hits.direct >= 1 && !!msgs.querySelector('strong') && !!msgs.querySelector('pre > code') && !xss;
+const md = !!msgs.querySelector('strong'), pre = !!msgs.querySelector('pre > code');
+const firstOk = text.includes('MOCK') && hits.direct >= 1 && md && pre && !xss;
 
 // 失敗場景：401 後應把訊息放回輸入框、移除氣泡、提示金鑰錯誤
 $('chat-input').value = 'FAILME';
@@ -61,6 +62,15 @@ await new Promise(r => setTimeout(r, 2000));
 const restored = $('chat-input').value === 'FAILME';
 const hintOk = ($('chat-hint').textContent || '').includes('金鑰');
 const bubbleGone = !($('messages').textContent || '').includes('FAILME');
+
+// 新對話：取消不動、確認後清空並回招呼
+globalThis.confirm = () => false;
+$('new-chat').dispatchEvent(new window.Event('click'));
+const kept = ($('messages').textContent || '').includes('MOCK');
+globalThis.confirm = () => true;
+$('new-chat').dispatchEvent(new window.Event('click'));
+await new Promise(r => setTimeout(r, 50));
+const fresh = ($('messages').textContent || '').includes('新對話已開始') && !($('messages').textContent || '').includes('MOCK');
 
 // Esc 關閉設定對話框
 $('key-btn').dispatchEvent(new window.Event('click'));
@@ -72,6 +82,6 @@ try {
 } catch (e) { escOk = 'skip'; }
 
 server.close();
-const pass = firstOk && restored && hintOk && bubbleGone && opened && (escOk === true || escOk === 'skip');
-console.log(`${pass ? 'PASS' : 'FAIL'} — reply=${text.includes('MOCK')} md=${!!msgs.querySelector('strong')} pre=${!!msgs.querySelector('pre')} xss=${xss} direct=${hits.direct} proxy404=${hits.proxy} restore=${restored} hint=${hintOk} bubbleGone=${bubbleGone} esc=${escOk}`);
+const pass = firstOk && restored && hintOk && bubbleGone && kept && fresh && opened && (escOk === true || escOk === 'skip');
+console.log(`${pass ? 'PASS' : 'FAIL'} — reply=${text.includes('MOCK')} md=${md} pre=${pre} xss=${xss} direct=${hits.direct} proxy404=${hits.proxy} restore=${restored} hint=${hintOk} bubbleGone=${bubbleGone} kept=${kept} fresh=${fresh} esc=${escOk}`);
 process.exit(pass ? 0 : 1);
