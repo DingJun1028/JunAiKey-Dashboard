@@ -37,6 +37,31 @@ const initialState = {
 // ==================== 全域狀態存儲 ====================
 export const dashboardStore = new Store(initialState);
 
+// 訂閱狀態變化並更新 DOM
+dashboardStore.subscribe((state) => {
+  const loadingState = document.getElementById('loading-state');
+  const errorState = document.getElementById('error-state');
+  const dashboardContent = document.getElementById('dashboard-content');
+  
+  if (loadingState) {
+    state.isLoading ? loadingState.classList.remove('hidden') : loadingState.classList.add('hidden');
+  }
+  
+  if (errorState) {
+    if (state.error) {
+      errorState.classList.remove('hidden');
+      const errorMsgEl = errorState.querySelector('.error-message');
+      if (errorMsgEl) errorMsgEl.textContent = state.error;
+    } else {
+      errorState.classList.add('hidden');
+    }
+  }
+  
+  if (dashboardContent) {
+    state.isLoading || state.error ? dashboardContent.classList.add('hidden') : dashboardContent.classList.remove('hidden');
+  }
+});
+
 // ==================== 模組數據模擬 ====================
 function generateModuleData() {
   return [
