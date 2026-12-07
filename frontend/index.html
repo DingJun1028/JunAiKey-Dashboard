@@ -372,7 +372,8 @@
       { id: 'adapt', name: 'OmniAdapt', cnName: '萬能適應', emoji: '🔄', status: 'active', load: 23, desc: '動態環境適應', services: ['上下文切換', '偏好學習', '界面自適應'], metrics: { tasks: 203, success: 98.8, avgTime: '145ms' } },
       { id: 'create', name: 'OmniCreate', cnName: '萬能創造', emoji: '✨', status: 'active', load: 48, desc: '創意內容生成', services: ['文案寫作', '圖像生成', '程式碼生成'], metrics: { tasks: 267, success: 96.7, avgTime: '892ms' } },
       { id: 'govern', name: 'OmniGovern', cnName: '萬能治理', emoji: '⚖️', status: 'active', load: 61, desc: '治理與合規', services: ['倫理檢查', '審計追蹤', '風險評估'], metrics: { tasks: 134, success: 99.5, avgTime: '201ms' } },
-      { id: 'evolve', name: 'OmniEvolve', cnName: '萬能進化', emoji: '🦋', status: 'offline', load: 0, desc: '自我進化機制', services: ['架構升級', '技能獲取', '生態協同'], metrics: { tasks: 0, success: 0, avgTime: '-' } }
+      { id: 'evolve', name: 'OmniEvolve', cnName: '萬能進化', emoji: '🦋', status: 'offline', load: 0, desc: '自我進化機制', services: ['架構升級', '技能獲取', '生態協同'], metrics: { tasks: 0, success: 0, avgTime: '-' } },
+      { id: 'aichat', name: 'OmniAIChat', cnName: 'AI 對話測試', emoji: '🤖', status: 'active', load: 12, desc: '直接調用真實 AI API', services: ['OpenAI GPT-4', 'Anthropic Claude', 'Google Gemini'], metrics: { tasks: 89, success: 99.2, avgTime: '1.2s' } }
     ];
 
     const activityLogs = [
@@ -714,6 +715,12 @@
     }
 
     function showModuleDetail(moduleId) {
+      // 特殊處理：AI Chat 模組直接跳轉到對話頁面
+      if (moduleId === 'aichat') {
+        window.location.href = 'ai-chat.html';
+        return;
+      }
+      
       const module = modules.find(m => m.id === moduleId);
       if(!module) return;
 
