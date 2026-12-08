@@ -53,7 +53,11 @@ def check_html(path):
     for ref in refs:
         if ref.startswith(("http://", "https://", "data:", "mailto:")):
             continue
-        if not (ROOT / ref).is_file():
+        target = ROOT / ref
+        if ref.endswith("/"):
+            if not (target / "index.html").is_file():
+                fail(f"{path} 目錄引用缺首頁：{ref}")
+        elif not target.is_file():
             fail(f"{path} 引用缺檔：{ref}")
     ok(f"{path} 本地引用 {len(refs)} 筆皆存在")
 
