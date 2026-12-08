@@ -5,6 +5,7 @@
 - 線上：<https://dingjun1028.github.io/JunAiKey-Dashboard/>
 - 對話頁：`ai-chat.html`
 - 開發聖典頁：`canon.html`（唯讀正典 PDF 入口）
+- 角色與動作集：`character/`（萬能代理視覺設定、14 式動作卡；線上 <https://dingjun1028.github.io/JunAiKey-Dashboard/character/>）
 
 ## 頁面與檔案
 
@@ -13,6 +14,7 @@
 | `index.html` | 儀表板：KPI、模組卡、活動記錄；可進入對話頁 |
 | `ai-chat.html` | 對話頁：設定端點／模型／金鑰；金鑰只存本機 `localStorage` |
 | `canon.html` | 開發聖典：AIOS MECE v5.0 與開發者聖典 v3.1 入口、摘要、雜湊與下載 |
+| `character/index.html` | 角色與動作集：兩相、14 式動作卡、表情、動態原則、提示詞；由 `tools/deploy.sh` 發佈（來源在 `/var/minis/shared/character`） |
 | `css/styles.css` | 全域樣式（含對話框置中、深色主題、手機排版） |
 | `js/app.js` | 儀表板主程式：狀態管理、渲染、錯誤分級、無障礙播報 |
 | `js/chat.js` | 對話程式：設定持久化、歷史、錯誤提示分級 |
