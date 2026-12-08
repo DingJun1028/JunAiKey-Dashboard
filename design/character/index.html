@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-form="silver">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>萬能代理 · 角色與動作集 | Universal Proxy</title>
+  <meta name="description" content="萬能代理 Universal Proxy 的角色設定與動作集：白銀／琥珀兩相、表情、十四式動作、動態規格與生成提示。">
+  <meta name="theme-color" content="#f4efe3">
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ESG SUNSHINE">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="萬能代理 · 角色與動作集">
+  <meta property="og:description" content="白銀／琥珀兩相、八種表情、十四式動作，附動態規格與生成提示。">
+  <meta property="og:image" content="assets/brand/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="萬能代理白銀相肖像，與角色集標題版式">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="萬能代理 · 角色與動作集">
+  <meta name="twitter:description" content="白銀／琥珀兩相、八種表情、十四式動作，附動態規格與生成提示。">
+  <meta name="twitter:image" content="assets/brand/og-card.jpg">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="styles.css?v=20261208">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+
+<div class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#top" aria-label="萬能代理，回到首頁">
+      <span class="monogram" aria-hidden="true">UP</span>
+      <span><b>萬能代理</b><small>UNIVERSAL PROXY</small></span>
+    </a>
+    <nav class="nav-links" aria-label="章節">
+      <a href="#dossier">角色</a>
+      <a href="#forms">兩相</a>
+      <a href="#faces">表情</a>
+      <a href="#actions">動作</a>
+      <a href="#motion">動態</a>
+      <a href="#spec">規格</a>
+      <a href="#prompts">提示詞</a>
+    </nav>
+    <div class="form-switch" role="group" aria-label="切換派遣相">
+      <button type="button" data-form="silver" aria-pressed="true">白銀</button>
+      <button type="button" data-form="amber" aria-pressed="false">琥珀</button>
+    </div>
+  </div>
+</div>
+
+<main id="main" class="wrap">
+  <header id="top" class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">ESG SUNSHINE · CHARACTER &amp; ACTION COMPENDIUM</p>
+      <h1>萬能代理</h1>
+      <p class="latin">UNIVERSAL PROXY</p>
+      <p class="stars" aria-label="五星評級">★ ★ ★ ★ ★</p>
+      <p class="lede">把不可能拆成步驟，<br>再把<strong>步驟走完</strong>。</p>
+      <div class="tagrow" aria-label="特性">
+        <span class="tag">萬能適配</span>
+        <span class="tag">永續之流</span>
+        <span class="tag">委託執行體</span>
+        <span class="tag">善向永續</span>
+      </div>
+    </div>
+    <figure class="hero-figure">
+      <span class="orbit-dot" aria-hidden="true"></span>
+      <div class="portrait-ring">
+        <img id="hero-img" src="assets/portraits/silver-01-chin-smile.jpg" alt="萬能代理白銀相，托頷問候的半身像" width="512" height="512">
+      </div>
+      <figcaption class="figcaption">
+        <span id="hero-form-label"><b>白銀相</b> · SILVER</span>
+        <span>預設派遣體 / 光</span>
+      </figcaption>
+      <span class="credential" aria-hidden="true">
+        <img src="assets/sheets/card-universal-proxy.jpg" alt="">
+        <span>OMNI-AGENT · 5★</span>
+      </span>
+    </figure>
+  </header>
+
+  <section id="dossier" class="section reveal" aria-labelledby="dossier-h">
+    <div class="section-head">
+      <span class="sec-no">01</span>
+      <h2 id="dossier-h">角色卡</h2>
+      <p class="sub">「不是一個人，是一份可被派遣的職能。」</p>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="dossier">
+          <dl>
+            <dt>本名</dt><dd>無 <small>委託人可暫時命名；任務結束後收回</small></dd>
+            <dt>代號</dt><dd>萬能代理 / Universal Proxy · UP</dd>
+            <dt>派遣體</dt><dd>赫耳墨斯 / HERMES <small>同一意識的不同終端</small></dd>
+            <dt>相</dt><dd>白銀（光）／ 琥珀（土）</dd>
+            <dt>定位</dt><dd>委託執行、核證、交涉、簡報</dd>
+            <dt>評級</dt><dd>★★★★★ <small>OMNI-AGENT / CHARACTER CARD</small></dd>
+            <dt>來源</dt><dd>ESG SUNSHINE 善向永續 <small>永續價值的可執行介面</small></dd>
+          </dl>
+        </div>
+        <blockquote class="quote">
+          「代理沒有自己的名字。名字是委託人給的——所以每一次，都值得走完。」
+          <cite>— 卡面側記 / 可調整文案</cite>
+        </blockquote>
+      </div>
+      <figure class="card-frame">
+        <span class="card-badge" aria-hidden="true">5★<br>OMNI<br>AGENT</span>
+        <img src="assets/sheets/card-universal-proxy.jpg" alt="萬能代理角色卡：白兜帽、金焰紋面罩，五顆星，標註 ESG SUNSHINE 善向永續" width="341" height="512">
+        <figcaption class="card-meta">
+          <span>UNIVERSAL PROXY</span>
+          <span class="card-stars" aria-label="五顆星">★★★★★</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="forms" class="section reveal" aria-labelledby="forms-h">
+    <div class="section-head">
+      <span class="sec-no">02</span>
+      <h2 id="forms-h">兩相</h2>
+      <p class="sub">同一意識，兩種抵達世界的方式</p>
+    </div>
+
+    <article class="form-panel" data-panel="silver" data-active="true">
+      <figure>
+        <img src="assets/body/silver-model-01-staff.jpg" alt="白銀相立繪：白大衣、深青領、金月桂刺繡、金雙蛇杖" width="510" height="704" loading="lazy">
+      </figure>
+      <div>
+        <h3>白銀相 · 光</h3>
+        <p class="en">SILVER · LIGHT</p>
+        <p>處理「資訊如何被抵達」。適用終端對話、核證、簡報與時限任務；行動快、語氣收斂，像一道被校正過的光。</p>
+        <ul>
+          <li>主場：對話終端、決策室、記者會、時限任務</li>
+          <li>配杖：金雙蛇杖，杖尖可投影全息終端</li>
+          <li>翼靴：黃銅飛翼，起跑前 0.2s 抖翼</li>
+          <li>訊號色：深青 #15565E ／ 霧金 #AD8748 ／ 象牙 #F4EFE3</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="form-panel" data-panel="amber" data-active="false">
+      <figure>
+        <img src="assets/body/amber-model-01-staff.jpg" alt="琥珀相立繪：棕髮、褐色風衣、金月桂、皮革手套與雙蛇傘" width="470" height="768" loading="lazy">
+      </figure>
+      <div>
+        <h3>琥珀相 · 土</h3>
+        <p class="en">AMBER · EARTH</p>
+        <p>處理「事情如何被落地」。適用現地踏查、利害關係人交涉、物資與長期陪伴；腳步穩、語速慢半拍。</p>
+        <ul>
+          <li>主場：現地查核、社區、供應鏈、長期專案</li>
+          <li>配杖：雙蛇杖可化紳士傘，傘面即簡報幕</li>
+          <li>配件：特製飛翼皮靴、感應卡與通行證、皮革文件箱</li>
+          <li>訊號色：琥珀 #7A5533 ／ 黃銅 #C08E4A ／ 亞麻 #E6DECB</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section id="faces" class="section reveal" aria-labelledby="faces-h">
+    <div class="section-head">
+      <span class="sec-no">03</span>
+      <h2 id="faces-h">表情集</h2>
+      <p class="sub">八個工作面，沒有一張是為了討喜</p>
+    </div>
+    <div class="face-grid">
+      <figure class="face">
+        <img src="assets/portraits/silver-01-chin-smile.jpg" alt="托頷微笑，眼神直視" loading="lazy">
+        <figcaption><span>問候・托頷</span><span class="id">GREET</span></figcaption>
+      </figure>
+      <figure class="face">
+        <img src="assets/portraits/silver-02-temple-think.jpg" alt="食指抵太陽穴，垂眼思考" loading="lazy">
+        <figcaption><span>思考・抵穴</span><span class="id">THINK</span></figcaption>
+      </figure>
+      <figure class="face">
+        <img src="assets/portraits/silver-03-glasses.jpg" alt="推眼鏡、側望" loading="lazy">
+        <figcaption><span>整鏡・側望</span><span class="id">ADJUST</span></figcaption>
+      </figure>
+      <figure class="face">
+        <img src="assets/portraits/silver-04-envelope.jpg" alt="回眸遞出翼紋信封" loading="lazy">
+        <figcaption><span>回眸・遞封</span><span class="id">HANDOFF</span></figcaption>
+      </figure>
+      <figure class="face">
+        <img src="assets/headshots/silver-01-front-smile.jpg" alt="正面半身，輕微笑意" loading="lazy">
+        <figcaption><span>正面・待命</span><span class="id">FRONT</span></figcaption>
+      </figure>
+      <figure class="face">
+        <img src="assets/headshots/silver-02-adjust-glasses.jpg" alt="調整金絲眼鏡的工作特寫" loading="lazy">
+        <figcaption><span>整鏡・工作面</span><span class="id">ADJUST</span></figcaption>
+      </figure>
+      <figure class="face">
+        <img src="assets/headshots/silver-03-profile.jpg" alt="側望，翼耳與金挑染" loading="lazy">
+        <figcaption><span>側望・監看</span><span class="id">PROFILE</span></figcaption>
+      </figure>
+      <figure class="face">
+        <img src="assets/headshots/silver-04-holo-eyes.jpg" alt="全息面板映照雙眼" loading="lazy">
+        <figcaption><span>全息・掃描</span><span class="id">SCAN</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="actions" class="section reveal" aria-labelledby="actions-h">
+    <div class="section-head">
+      <span class="sec-no">04</span>
+      <h2 id="actions-h">動作集</h2>
+      <p class="sub">十四式；點開看動態要點</p>
+    </div>
+    <div class="filters" role="group" aria-label="動作分類篩選"></div>
+    <div class="action-grid" id="action-grid"></div>
+  </section>
+
+  <dialog class="action-dialog" id="action-dialog" aria-labelledby="action-dialog-title">
+    <button class="dialog-close" type="button" id="dialog-close" aria-label="關閉">×</button>
+    <div class="dialog-grid">
+      <div class="dialog-media"><img id="dialog-img" src="" alt=""></div>
+      <div class="dialog-content">
+        <span class="cat" id="dialog-cat"></span>
+        <h3 id="action-dialog-title"></h3>
+        <span class="en" id="dialog-en"></span>
+        <dl>
+          <dt>節奏</dt><dd id="dialog-cycle"></dd>
+          <dt>觸發</dt><dd id="dialog-trigger"></dd>
+          <dt>相</dt><dd id="dialog-form"></dd>
+          <dt>素材</dt><dd id="dialog-source"></dd>
+        </dl>
+        <p id="dialog-notice" style="font-size:13px;color:var(--ink-soft);margin:0 0 6px;"></p>
+        <div class="dialog-nav">
+          <button type="button" id="dialog-prev" aria-label="上一個動作">← 上一式</button>
+          <button type="button" id="dialog-next" aria-label="下一個動作">下一式 →</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <section id="motion" class="section reveal" aria-labelledby="motion-h">
+    <div class="section-head">
+      <span class="sec-no">05</span>
+      <h2 id="motion-h">動態規格</h2>
+      <p class="sub">動作之間怎麼接，比單張姿勢更重要</p>
+    </div>
+    <div class="flow">
+      <div class="flow-row">
+        <span class="flow-label">待命</span>
+        <div class="flow-track">
+          <span class="node">待機・杖立 <em>idle_guard</em></span><span class="arrow">→</span>
+          <span class="node">問候・托頷 <em>idle_greet</em></span><span class="arrow">→</span>
+          <span class="node">思考・抵穴 <em>think</em></span>
+          <span class="loopmark">↺ 4.0s / 2.4s</span>
+        </div>
+      </div>
+      <div class="flow-row">
+        <span class="flow-label">資訊</span>
+        <div class="flow-track">
+          <span class="node">掃描・全息 <em>scan</em></span><span class="arrow">↔</span>
+          <span class="node">通訊・觸耳 <em>listen</em></span><span class="arrow">→</span>
+          <span class="node">簡報・全息板 <em>report</em></span><span class="arrow">→</span>
+          <span class="node">查核・看板 <em>audit</em></span>
+        </div>
+      </div>
+      <div class="flow-row">
+        <span class="flow-label">交涉</span>
+        <div class="flow-track">
+          <span class="node">出示・通行證 <em>present</em></span><span class="arrow">→</span>
+          <span class="node">交涉・展證 <em>negotiate</em></span><span class="arrow">→</span>
+          <span class="node">交付・遞封 <em>handoff</em></span>
+        </div>
+      </div>
+      <div class="flow-row">
+        <span class="flow-label">移動</span>
+        <div class="flow-track">
+          <span class="node">疾行・提箱 <em>stride</em></span><span class="arrow">→</span>
+          <span class="node">起飛・張翼 <em>sprint</em></span><span class="arrow">→</span>
+          <span class="node">離場・回眸 <em>depart</em></span>
+          <span class="loopmark">0.9s → 0.7s</span>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">動作節奏與觸發條件一覽</caption>
+        <thead><tr><th scope="col">ID</th><th scope="col">動作</th><th scope="col">類</th><th scope="col">循環</th><th scope="col">觸發</th></tr></thead>
+        <tbody id="action-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="spec" class="section reveal" aria-labelledby="spec-h">
+    <div class="section-head">
+      <span class="sec-no">06</span>
+      <h2 id="spec-h">動態三律</h2>
+      <p class="sub">做減法，讓每個動作都像在縮短路徑</p>
+    </div>
+    <div class="principles">
+      <div class="principle">
+        <b>重心</b>
+        <span>預設後坐 6:4，不急著前傾；移動前傾 12°，起飛前 0.2s 抖翼。落地要輕，讓衣襬收尾。</span>
+      </div>
+      <div class="principle">
+        <b>節奏</b>
+        <span>待機 4.0s、思考 2.4s、移動 0.9s；轉場一律 160ms ease-out。先眼後頭，頭部延遲 80ms。</span>
+      </div>
+      <div class="principle">
+        <b>禁忌</b>
+        <span>不嘻笑露齒、不癱坐、不甩披風耍帥。杖不離手（出示證件時交左手），一切以縮短委託路徑為準。</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="prompts" class="section reveal" aria-labelledby="prompts-h">
+    <div class="section-head">
+      <span class="sec-no">07</span>
+      <h2 id="prompts-h">生成提示詞</h2>
+      <p class="sub">固定風格鎖，只換動作；一次生一式</p>
+    </div>
+    <div class="prompt-box">
+      <div class="prompt-head">
+        <h3>STYLE LOCK · HERMES</h3>
+        <button type="button" class="copy-btn" id="copy-prompt">複製提示詞</button>
+      </div>
+      <pre id="prompt-text">STYLE LOCK — UNIVERSAL PROXY / HERMES
+Adult male field agent, late 20s–early 30s. Silver-white short wavy hair (ends above the jaw) with pale-gold streaks, round gold wire glasses, pale teal eyes, winged gold ear cuff on the right ear. White military tailcoat with deep-teal collar and cuffs, gold laurel embroidery, teal tie, white gloves, white trousers, wing-tipped boots with brass feathers, gold caduceus staff. Cinematic anime illustration, restrained elegance, clean linework, ivory paper background, full body, consistent character sheet. No text.
+
+ACTION — &lt;ACTION_ID&gt;
+&lt;replace with one pose line from data/actions.json&gt;
+
+CONSISTENCY — same face, same coat cut, same hair silhouette, same staff.
+NEGATIVE — extra fingers, asymmetrical coat, armor, guns, exaggerated smile, chibi, extra limbs, watermark, text, redesigned hair or outfit.</pre>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <div>
+      <div class="mark">萬能代理 <span style="font-family:var(--serif);font-size:12px;letter-spacing:.2em;color:var(--gold);">UP</span></div>
+      <div class="tagline">ESG SUNSHINE · 善向永續</div>
+    </div>
+    <p>
+      角色設定與動作集 v1.0。圖像素材取自委託人提供之角色設定圖，經切輯與標註；本頁為設定與動態規格，非最終量產動畫。
+      所有文案、數值與關係設定均可調整。
+    </p>
+  </div>
+</footer>
+
+<script id="action-data" type="application/json">{
+  "character": "萬能代理 Universal Proxy",
+  "version": "1.0",
+  "actions": [
+    {
+      "id": "idle_guard",
+      "name": "待機・杖立",
+      "en": "IDLE / STAFF",
+      "cat": "基本",
+      "form": "both",
+      "trigger": "預設待機、等待委託",
+      "loop": true,
+      "cycle": "4.0s 循環",
+      "source": "assets/body/silver-model-01-staff.jpg",
+      "fit": "contain",
+      "notice": "杖尖點地、重心後坐 6:4；呼吸只動胸廓與衣襬，翼耳每 1.6s 微光一次。"
+    },
+    {
+      "id": "idle_greet",
+      "name": "問候・托頷",
+      "en": "GREET / CHIN",
+      "cat": "基本",
+      "form": "silver",
+      "trigger": "初次見面、回應招呼",
+      "loop": false,
+      "cycle": "1.6s 單次",
+      "source": "assets/portraits/silver-01-chin-smile.jpg",
+      "fit": "cover",
+      "notice": "先直視再托頷，頭部延遲 80ms；嘴角只抬 3mm，不露齒。"
+    },
+    {
+      "id": "think",
+      "name": "思考・抵穴",
+      "en": "THINK / TEMPLE",
+      "cat": "資訊",
+      "form": "silver",
+      "trigger": "等待回覆、拆解問題",
+      "loop": true,
+      "cycle": "2.4s 循環",
+      "source": "assets/portraits/silver-02-temple-think.jpg",
+      "fit": "cover",
+      "notice": "食指指腹抵右太陽穴，視線下垂 15°；每循環一次極輕的眉間收緊。"
+    },
+    {
+      "id": "adjust",
+      "name": "整鏡・推橋",
+      "en": "ADJUST / GLASSES",
+      "cat": "基本",
+      "form": "silver",
+      "trigger": "開場、轉換視角",
+      "loop": false,
+      "cycle": "1.2s 單次",
+      "source": "assets/headshots/silver-02-adjust-glasses.jpg",
+      "fit": "cover",
+      "notice": "中指推鏡橋、頭微側；推完停半拍才開口，不用甩頭。"
+    },
+    {
+      "id": "scan",
+      "name": "掃描・全息",
+      "en": "SCAN / HOLO",
+      "cat": "資訊",
+      "form": "silver",
+      "trigger": "查驗資料、讀取終端",
+      "loop": true,
+      "cycle": "2.0s 循環",
+      "source": "assets/headshots/silver-04-holo-eyes.jpg",
+      "fit": "cover",
+      "notice": "鏡片掠過一道青藍反光，瞳孔先動、頭再跟；反光不刺眼。"
+    },
+    {
+      "id": "listen",
+      "name": "通訊・觸耳",
+      "en": "COMM / EAR",
+      "cat": "資訊",
+      "form": "amber",
+      "trigger": "接收指令、遠端通訊",
+      "loop": true,
+      "cycle": "2.4s 循環",
+      "source": "assets/body/amber-face-comm.jpg",
+      "fit": "cover",
+      "notice": "指腹輕觸右耳翼下緣，不按壓；頭向聲源傾 6°，眼神保持前方。"
+    },
+    {
+      "id": "present",
+      "name": "出示・通行證",
+      "en": "PRESENT / CREDENTIAL",
+      "cat": "交涉",
+      "form": "silver",
+      "trigger": "核身、啟動委託",
+      "loop": false,
+      "cycle": "1.4s 單次",
+      "source": "assets/body/silver-model-02-brief-badge.jpg",
+      "fit": "contain",
+      "notice": "杖交左手，右手持證於胸口高度；證件正面朝對方，不晃動。"
+    },
+    {
+      "id": "negotiate",
+      "name": "交涉・展證",
+      "en": "NEGOTIATE / BRIEF",
+      "cat": "交涉",
+      "form": "amber",
+      "trigger": "委託解析、條件協商",
+      "loop": true,
+      "cycle": "2.8s 循環",
+      "source": "assets/body/amber-board-negotiate.jpg",
+      "fit": "contain",
+      "notice": "手勢開而不張；每句話結尾手勢收勢收攏，傘／杖始终拄地，不揮舞。"
+    },
+    {
+      "id": "handoff",
+      "name": "交付・遞封",
+      "en": "HANDOFF / ENVELOPE",
+      "cat": "交涉",
+      "form": "silver",
+      "trigger": "任務完成、移交成果",
+      "loop": false,
+      "cycle": "1.8s 單次",
+      "source": "assets/portraits/silver-04-envelope.jpg",
+      "fit": "cover",
+      "notice": "回眸 3/4、翼紋封口朝上；遞出後手停留半拍，等對方接穩才收。"
+    },
+    {
+      "id": "report",
+      "name": "簡報・全息板",
+      "en": "REPORT / TABLET",
+      "cat": "資訊",
+      "form": "silver",
+      "trigger": "匯報、展示方案",
+      "loop": true,
+      "cycle": "3.0s 循環",
+      "source": "assets/body/silver-action-03-stand-tablet.jpg",
+      "fit": "contain",
+      "notice": "板面略朝外 20°，另一手垂放；翻頁以指尖滑動，不用手腕甩。"
+    },
+    {
+      "id": "stride",
+      "name": "疾行・提箱",
+      "en": "STRIDE / CASE",
+      "cat": "移動",
+      "form": "both",
+      "trigger": "前往現場",
+      "loop": true,
+      "cycle": "0.9s 循環",
+      "source": "assets/body/silver-action-02-run-case.jpg",
+      "fit": "contain",
+      "notice": "上身前傾 12°、步幅收窄；箱不撞腿，衣襬與靴翼後曳，落地聲輕。"
+    },
+    {
+      "id": "sprint",
+      "name": "起飛・張翼",
+      "en": "SPRINT / WINGS",
+      "cat": "移動",
+      "form": "silver",
+      "trigger": "趕赴、撤離、時限壓力",
+      "loop": true,
+      "cycle": "0.7s 循環",
+      "source": "assets/body/silver-action-01-sprint-wings.jpg",
+      "fit": "contain",
+      "notice": "起跑前 0.2s 翼靴抖翼；離地時翼展最大，手護杖不離身；不做英雄式滯空。"
+    },
+    {
+      "id": "audit",
+      "name": "查核・看板",
+      "en": "AUDIT / CLIPBOARD",
+      "cat": "資訊",
+      "form": "amber",
+      "trigger": "現地查核、逐項比對",
+      "loop": true,
+      "cycle": "2.6s 循環",
+      "source": "assets/body/amber-model-03-clipboard.jpg",
+      "fit": "contain",
+      "notice": "板夾貼胸、頭低 20°；以筆尖點行，不遮住受查者的視線。"
+    },
+    {
+      "id": "depart",
+      "name": "離場・回眸",
+      "en": "DEPART / OVER SHOULDER",
+      "cat": "離場",
+      "form": "both",
+      "trigger": "任務結束、退場",
+      "loop": false,
+      "cycle": "2.0s 單次",
+      "source": "assets/body/silver-model-03-back.jpg",
+      "fit": "contain",
+      "notice": "先轉身再回眸，翼徽與髮尾最後離開畫面；不擺手、不道別台詞。"
+    }
+  ]
+}
+</script>
+<script src="app.js?v=20261208"></script>
+</body>
+</html>
