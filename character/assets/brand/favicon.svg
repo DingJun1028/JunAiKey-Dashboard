@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="萬能代理">
+  <rect width="64" height="64" rx="14" fill="#15565e"/>
+  <rect x="5.5" y="5.5" width="53" height="53" rx="10" fill="none" stroke="#d9bd83" stroke-width="1.2" opacity=".85"/>
+  <g fill="none" stroke="#d9bd83" stroke-width="3" stroke-linecap="round">
+    <circle cx="32" cy="23" r="8"/>
+    <path d="M32 31v19M32 43h8M32 50h6"/>
+  </g>
+</svg>
