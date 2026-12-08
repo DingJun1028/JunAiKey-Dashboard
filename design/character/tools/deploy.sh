@@ -23,3 +23,13 @@ print('meta rewritten:', u)
 PY
 
 echo "staged -> $DEST"
+# 來源快照回寫（若倉庫有 design/character）
+REPO=${DEST%/character}
+SNAP="$REPO/design/character"
+if [ -d "$SNAP" ]; then
+  cp "$SRC/README.md" "$SRC/index.html" "$SRC/app.js" "$SRC/styles.css" "$SNAP/"
+  mkdir -p "$SNAP/data" "$SNAP/tools"
+  cp "$SRC/data/actions.json" "$SNAP/data/"
+  cp "$SRC/tools/"*.py "$SRC/tools/deploy.sh" "$SNAP/tools/"
+  echo "source snapshot -> $SNAP（記得 commit）"
+fi
