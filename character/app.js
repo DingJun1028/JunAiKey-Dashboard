@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const ASSET_V = '?v=20261211';
 
   const data = JSON.parse(document.getElementById('action-data').textContent);
   const actions = data.actions;
@@ -8,7 +9,7 @@
 
   const HERO = {
     silver: {
-      img: 'assets/portraits/silver-01-chin-smile.jpg',
+      img: 'assets/portraits/silver-01-chin-smile.jpg?v=20261211',
       label: '<b>白銀相</b> · SILVER',
       note: '預設派遣體 / 光',
       alt: '萬能代理白銀相，托頷問候的半身像',
@@ -72,7 +73,7 @@
       const media = document.createElement('span');
       media.className = 'action-media';
       const img = document.createElement('img');
-      img.src = a.source;
+      img.src = a.source + ASSET_V;
       img.alt = `${a.name}：${a.notice}`;
       img.loading = 'lazy';
       img.decoding = 'async';
@@ -111,7 +112,7 @@
   function openAt(i) {
     current = (i + visible.length) % visible.length;
     const a = visible[current];
-    img.src = a.source;
+    img.src = a.source + ASSET_V;
     img.alt = `${a.name}，${a.notice}`;
     img.className = a.fit === 'contain' ? 'fit-contain' : '';
     $('#dialog-cat').textContent = `${a.cat} · ${a.en}`;
