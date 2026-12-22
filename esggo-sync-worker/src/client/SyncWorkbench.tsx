@@ -6,6 +6,7 @@ import { evaluateOmniSprite } from './omniSprite';
 import { OmniSpriteOrb } from './OmniSpriteOrb';
 import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
+import { t, setLocale, type Locale } from './i18n';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
 // Chart.js is lazy-loaded to reduce initial bundle size
 let ChartModule: typeof import('chart.js') | null = null;
@@ -49,6 +50,7 @@ export function SyncWorkbench() {
   const [isLocked, setIsLocked] = useState(false);
   const [truthHash, setTruthHash] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
+  const [locale, setLocaleState] = useState<Locale>('zh-TW');
 
   useEffect(() => {
     const errs = [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error];
@@ -329,14 +331,14 @@ export function SyncWorkbench() {
       {conflictMsg && (
         <div role="alert" aria-live="assertive" className="p-3 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-sm flex items-center justify-between">
           <span>⚠️ {conflictMsg}</span>
-          <button onClick={() => setConflictMsg(null)} aria-label="關閉衝突提示" className="text-amber-300 hover:text-amber-100">✕</button>
+          <button onClick={() => setConflictMsg(null)} aria-label={t('conflict.close')} className="text-amber-300 hover:text-amber-100">✕</button>
         </div>
       )}
       {/* 頂部狀態列與 Merkle Checksum 觸發 */}
       <header className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/5 backdrop-blur-md border border-white/10">
         <div>
           <h1 className="text-lg font-semibold text-amber-400">
-            omniesggo_master 同步工作台
+            {t('app.title')}
           </h1>
           <p className="text-xs text-slate-400">
             TypeBox AOT · neverthrow · Cloudflare Workers
@@ -360,7 +362,17 @@ export function SyncWorkbench() {
             disabled={verifying}
             className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium transition disabled:opacity-50"
           >
-            {verifying ? '計算中…' : '校驗 Merkle Root'}
+            {verifying ? t('merkle.calculating') : t('merkle.verify')}
+          </button>
+          <button
+            onClick={() => {
+              const next: Locale = locale === 'zh-TW' ? 'en' : 'zh-TW';
+              setLocale(next);
+              setLocaleState(next);
+            }}
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"
+          >
+            {t('locale.toggle')}
           </button>
         </div>
       </header>

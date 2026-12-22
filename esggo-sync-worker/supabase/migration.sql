@@ -89,3 +89,43 @@ CREATE POLICY "Allow authenticated read on omniesggo-assets"
   FOR SELECT
   TO authenticated
   USING (bucket_id = 'omniesggo-assets');
+
+-- 8. 原子衝突檢查 upsert（避免 read-then-write 競態）
+CREATE OR REPLACE FUNCTION public.upsert_omniesggo_if_newer(
+  p_id text,
+  p_entity_type text,
+  p_origin jsonb,
+  p_timestamp bigint,
+  p_meta jsonb
+) RETURNS text
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_old bigint;
+BEGIN
+  SELECT timestamp INTO v_old
+  FROM public.omniesggo_master
+  WHERE id = p_id
+  FOR UPDATE;
+
+  IF FOUND AND v_old > p_timestamp THEN
+    RETURN 'CONFLICT';
+  END IF;
+
+  INSERT INTO public.omniesggo_master (id, entity_type, origin, timestamp, meta, updated_at)
+  VALUES (p_id, p_entity_type, p_origin, p_timestamp, p_meta, now())
+  ON CONFLICT (id) DO UPDATE SET
+    entity_type = EXCLUDED.entity_type,
+    origin = EXCLUDED.origin,
+    timestamp = EXCLUDED.timestamp,
+    meta = EXCLUDED.meta,
+    updated_at = now()
+  WHERE omniesggo_master.timestamp <= EXCLUDED.timestamp;
+
+  IF NOT FOUND THEN
+    RETURN 'CONFLICT';
+  END IF;
+
+  RETURN 'OK';
+END;
+$$;

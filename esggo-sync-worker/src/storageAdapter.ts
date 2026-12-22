@@ -37,7 +37,38 @@ export function createSupabaseStorage(config: SupabaseStorageConfig): SyncStorag
       record: Immutable<EntityEnvelopeMap[K]>
     ): Promise<Result<void, DomainError>> {
       try {
-        // 衝突偵測：若既有紀錄時間戳更新，回傳 CONFLICT
+        // 原子衝突檢查：優先使用 DB RPC，失敗時退回條件式更新
+        const { data: rpcRes, error: rpcErr } = await supabase.rpc('upsert_omniesggo_if_newer', {
+          p_id: record.id as string,
+          p_entity_type: record.entityType,
+          p_origin: record.origin,
+          p_timestamp: record.timestamp as number,
+          p_meta: record.meta,
+        });
+
+        if (!rpcErr) {
+          if (rpcRes === 'CONFLICT') {
+            return err({ code: 'CONFLICT', message: 'Record was modified by another client' } as DomainError);
+          }
+          return ok(undefined);
+        }
+
+        // Fallback：條件式更新 + 插入
+        const { data: updated } = await supabase
+          .from(table)
+          .update({
+            entity_type: record.entityType,
+            origin: record.origin,
+            timestamp: record.timestamp as number,
+            meta: record.meta,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', record.id as string)
+          .lte('timestamp', record.timestamp as number)
+          .select('id');
+
+        if (updated && updated.length > 0) return ok(undefined);
+
         const { data: existing } = await supabase
           .from(table)
           .select('timestamp')
@@ -47,17 +78,14 @@ export function createSupabaseStorage(config: SupabaseStorageConfig): SyncStorag
           return err({ code: 'CONFLICT', message: 'Record was modified by another client' } as DomainError);
         }
 
-        const { error } = await supabase.from(table).upsert(
-          {
+        const { error } = await supabase.from(table).insert({
             id: record.id as string,
             entity_type: record.entityType,
             origin: record.origin,
             timestamp: record.timestamp as number,
             meta: record.meta,
             updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'id' }
-        );
+          });
 
         if (error) {
           return err({
