@@ -57,26 +57,78 @@ export function SyncWorkbench() {
   useSupabaseRealtime('omni_evolution', () => void evolutions.refresh());
   const [verifying, setVerifying] = useState(false);
 
-  // 精力濾鏡：依 valence 過濾任務與卡牌
+  // 收件匣：episodic 記憶
+  const inboxItems = useMemo(() => memories.items.filter((m) => m.meta.kind === 'episodic'), [memories.items]);
+
+  // 精力濾鏡模式：依當前 valence 滑桿動態決定推薦任務與卡牌
+  const energyMode = useMemo(() => {
+    if (valence >= 0.4) return { label: 'PEAK 高能衝刺', tier: 'PEAK', color: 'text-amber-300' };
+    if (valence <= -0.2) return { label: 'ROOT 低耗整理', tier: 'ROOT', color: 'text-emerald-300' };
+    return { label: 'CORE 穩定推進', tier: 'CORE', color: 'text-cyan-300' };
+  }, [valence]);
+
+  // 依當前精力模式排序並推薦最合適的卡牌
+  const recommendedCards = useMemo(() => {
+    const matched = cards.items.filter((c) => c.meta.tier === energyMode.tier);
+    const rest = cards.items.filter((c) => c.meta.tier !== energyMode.tier);
+    return [...matched, ...rest];
+  }, [cards.items, energyMode.tier]);
+
+  // 精力濾鏡：依 valence 過濾任務
   const filteredTasks = useMemo(() => {
     if (valence <= -0.2) {
-      // 低能量：隱藏高負荷任務，只顯示 todo 狀態的整理類任務
       return tasks.items.filter((t) => t.meta.status === 'todo');
     }
     return tasks.items;
   }, [tasks.items, valence]);
 
-  const filteredCards = useMemo(() => {
-    if (valence >= 0.4) {
-      // 高能量：高亮 PEAK 級別
-      return cards.items.filter((c) => c.meta.tier === 'PEAK' || c.meta.tier === 'CORE');
-    }
-    if (valence <= -0.2) {
-      // 低能量：推薦 ROOT 原則卡
-      return cards.items.filter((c) => c.meta.tier === 'ROOT');
-    }
-    return cards.items;
-  }, [cards.items, valence]);
+  // --- 熵減煉金爐三大操作 ---
+
+  // A. 收件匣一鍵轉為任務 (omni_memory -> task)
+  const handlePromoteToTask = async (mem: (typeof inboxItems)[number]) => {
+    const title = (mem.meta.content as string).slice(0, 24);
+    await tasks.upsert(`task-${Date.now()}`, {
+      title,
+      status: 'todo',
+    });
+    await auditLogs.upsert(`audit-${Date.now()}`, {
+      action: 'UPDATE',
+      targetEntityId: mem.id,
+      actorId: 'personal-workbench',
+      sourceOrigin: 'entropy-alchemy-forge',
+      summary: `收件匣轉任務：${title}`,
+    });
+  };
+
+  // B. 收件匣一鍵昇華為知識卡牌 (omni_memory -> tcg_card)
+  const handlePromoteToCard = async (mem: (typeof inboxItems)[number]) => {
+    const title = (mem.meta.content as string).slice(0, 20);
+    await cards.upsert(`card-${Date.now()}`, {
+      cardName: title,
+      tier: energyMode.tier as 'ROOT' | 'CORE' | 'PEAK',
+      elementIndex: 0,
+      cost: energyMode.tier === 'PEAK' ? 3 : energyMode.tier === 'CORE' ? 2 : 1,
+    });
+    await auditLogs.upsert(`audit-${Date.now()}`, {
+      action: 'CREATE',
+      targetEntityId: mem.id,
+      actorId: 'personal-workbench',
+      sourceOrigin: 'entropy-alchemy-forge',
+      summary: `煉金晉升為 ${energyMode.tier} 卡牌：${title}`,
+    });
+  };
+
+  // C. 熵減歸檔（寫入不可竄改的 esg_audit_log 留痕）
+  const handleArchiveMemory = async (mem: (typeof inboxItems)[number]) => {
+    const title = (mem.meta.content as string).slice(0, 30);
+    await auditLogs.upsert(`audit-${Date.now()}`, {
+      action: 'DELETE',
+      targetEntityId: mem.id,
+      actorId: 'personal-workbench',
+      sourceOrigin: 'entropy-alchemy-forge',
+      summary: `熵減歸檔：${title}`,
+    });
+  };
 
   // 清理 BroadcastChannel 資源（無漏真智）
   useEffect(() => {
@@ -175,8 +227,8 @@ export function SyncWorkbench() {
             <i className="fa-solid fa-bolt mr-2 text-amber-400"></i>
             精力濾鏡 (valence: {valence.toFixed(2)})
           </h2>
-          <span className="text-xs text-slate-400">
-            {valence >= 0.4 ? '高能量 — 推薦 PEAK/CORE' : valence <= -0.2 ? '低能量 — 推薦 ROOT' : '中等能量'}
+          <span className={`text-xs font-medium ${energyMode.color}`}>
+            共振：{energyMode.label}
           </span>
         </div>
         <input
@@ -208,44 +260,37 @@ export function SyncWorkbench() {
           熵減煉金爐 — 收件匣 ({memories.items.filter((m) => m.meta.kind === 'episodic').length})
         </h2>
         <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-          {memories.items
-            .filter((m) => m.meta.kind === 'episodic')
-            .map((m) => (
-              <li key={m.id} className="flex justify-between items-center p-2 rounded bg-black/20 gap-2">
-                <span className="flex-1 truncate">{m.meta.content?.toString().slice(0, 50)}</span>
-                <div className="flex gap-1 shrink-0">
-                  <button
-                    onClick={() =>
-                      void auditLogs.upsert(`audit-archive-${Date.now()}`, {
-                        action: 'DELETE',
-                        targetEntityId: m.id,
-                        actorId: 'workbench-user',
-                        sourceOrigin: 'entropy-reduction',
-                        summary: `歸檔 episodic 記憶: ${m.meta.content?.toString().slice(0, 30)}`,
-                      })
-                    }
-                    className="px-1.5 py-0.5 text-xs rounded bg-red-600/80 hover:bg-red-500"
-                    title="熵減歸檔"
-                  >
-                    歸檔
-                  </button>
-                  <button
-                    onClick={() =>
-                      void cards.upsert(`card-promoted-${Date.now()}`, {
-                        cardName: m.meta.content?.toString().slice(0, 20) ?? '晉升卡牌',
-                        tier: 'ROOT',
-                        elementIndex: 0,
-                        cost: 0,
-                      })
-                    }
-                    className="px-1.5 py-0.5 text-xs rounded bg-amber-600/80 hover:bg-amber-500"
-                    title="煉金晉升"
-                  >
-                    晉升
-                  </button>
-                </div>
-              </li>
-            ))}
+          {inboxItems.map((m) => (
+            <li
+              key={m.id}
+              className="p-2 rounded bg-black/20 flex items-center justify-between gap-2"
+            >
+              <span className="truncate flex-1">{m.meta.content as string}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  onClick={() => void handlePromoteToTask(m)}
+                  title="轉為任務"
+                  className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40"
+                >
+                  轉任務
+                </button>
+                <button
+                  onClick={() => void handlePromoteToCard(m)}
+                  title="昇華為知識卡牌"
+                  className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/40"
+                >
+                  煉金
+                </button>
+                <button
+                  onClick={() => void handleArchiveMemory(m)}
+                  title="熵減歸檔留痕"
+                  className="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400 hover:bg-slate-500/40"
+                >
+                  歸檔
+                </button>
+              </div>
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -349,34 +394,48 @@ export function SyncWorkbench() {
         {/* 4. tcg_card */}
         <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-cyan-300">
-              tcg_card ({filteredCards.length}/{cards.items.length})
+            <h2 className="font-medium text-sm text-[#D4AF37]">
+              知識與技能卡牌 ({cards.items.length})
             </h2>
-            <button
-              onClick={() =>
-                void cards.upsert(`card-${Date.now()}`, {
-                  cardName: '萬能元鑰·核心',
-                  tier: 'CORE',
-                  elementIndex: 5,
-                  cost: 2,
-                })
-              }
-              className="px-2 py-1 text-xs rounded bg-cyan-600/80 hover:bg-cyan-500"
-            >
-              + 新增
-            </button>
+            <span className={`text-[11px] font-medium ${energyMode.color}`}>
+              共振：{energyMode.label}
+            </span>
           </div>
+          <button
+            onClick={() =>
+              void cards.upsert(`card-${Date.now()}`, {
+                cardName: '萬能元鑰·核心',
+                tier: 'CORE',
+                elementIndex: 5,
+                cost: 2,
+              })
+            }
+            className="px-2 py-1 text-xs rounded bg-cyan-600/80 hover:bg-cyan-500"
+          >
+            + 新增
+          </button>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {filteredCards.map((c) => (
-              <li key={c.id} className="flex justify-between p-2 rounded bg-black/20">
-                <span>
-                  [{c.meta.tier}] {c.meta.cardName}
-                </span>
-                <span className="text-cyan-400">
-                  元素 #{c.meta.elementIndex} · Cost {c.meta.cost}
-                </span>
-              </li>
-            ))}
+            {recommendedCards.map((c) => {
+              const isMatched = c.meta.tier === energyMode.tier;
+              return (
+                <li
+                  key={c.id}
+                  className={`flex justify-between p-2 rounded border transition ${
+                    isMatched
+                      ? 'bg-amber-500/10 border-[#D4AF37]/40'
+                      : 'bg-black/20 border-transparent opacity-70'
+                  }`}
+                >
+                  <span>
+                    <span className="text-[#D4AF37] font-medium">[{c.meta.tier}]</span>{' '}
+                    {c.meta.cardName}
+                  </span>
+                  <span className="text-slate-400">
+                    {isMatched ? '推薦' : `元素 #${c.meta.elementIndex}`}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </section>
 
