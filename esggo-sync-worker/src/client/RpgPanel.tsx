@@ -11,7 +11,9 @@ const TAB_TO_KEY: Record<string, string> = {
 const API_BASE = 'https://sync.esggo.co';
 
 async function getToken(): Promise<string | null> {
-  const { data } = await getSupabaseBrowserClient().auth.getSession();
+  const client = getSupabaseBrowserClient();
+  if (!client) return null;
+  const { data } = await client.auth.getSession();
   return data.session?.access_token ?? null;
 }
 

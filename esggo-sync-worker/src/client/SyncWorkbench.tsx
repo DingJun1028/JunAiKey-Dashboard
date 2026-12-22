@@ -28,6 +28,7 @@ export function SyncWorkbench() {
         nodeId: 'browser-workbench-01',
         getAccessToken: async () => {
           const supabase = getSupabaseBrowserClient();
+          if (!supabase) return null;
           const { data } = await supabase.auth.getSession();
           return data.session?.access_token ?? null;
         },
@@ -83,6 +84,24 @@ export function SyncWorkbench() {
     () => evaluateOmniSprite(memories.items, tasks.items, valence),
     [memories.items, tasks.items, valence]
   );
+
+  // 計算當前全表 Merkle Checksum（需在 handleSpriteAutoOrganize 之前定義，避免 TDZ）
+  const handleVerifyMerkle = useCallback(async () => {
+    setVerifying(true);
+    const allRecords = [
+      ...tasks.items,
+      ...metrics.items,
+      ...templates.items,
+      ...cards.items,
+      ...auditLogs.items,
+      ...memories.items,
+      ...comms.items,
+      ...evolutions.items,
+    ] as Immutable<EntityEnvelopeMap[EntityType]>[];
+    const snap = await buildMerkleSnapshot<EntityType>(allRecords);
+    setSnapshot(snap);
+    setVerifying(false);
+  }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
 
   const handleSpriteAutoOrganize = useCallback(async () => {
     // (a) 批次歸檔過期碎片
@@ -311,23 +330,6 @@ export function SyncWorkbench() {
     };
   }, [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length, memories.items.length, comms.items.length, evolutions.items.length]);
 
-  // 計算當前全表 Merkle Checksum
-  const handleVerifyMerkle = useCallback(async () => {
-    setVerifying(true);
-    const allRecords = [
-      ...tasks.items,
-      ...metrics.items,
-      ...templates.items,
-      ...cards.items,
-      ...auditLogs.items,
-      ...memories.items,
-      ...comms.items,
-      ...evolutions.items,
-    ] as Immutable<EntityEnvelopeMap[EntityType]>[];
-    const snap = await buildMerkleSnapshot<EntityType>(allRecords);
-    setSnapshot(snap);
-    setVerifying(false);
-  }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
 
   const handleExport = async () => {
     if (exportFormat === 'png') {

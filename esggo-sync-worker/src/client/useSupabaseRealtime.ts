@@ -14,9 +14,10 @@ function getBrowserSupabaseConfig(): { url: string; anonKey: string } {
 
 let browserClient: SupabaseClient | null = null;
 
-export function getSupabaseBrowserClient(): SupabaseClient {
+export function getSupabaseBrowserClient(): SupabaseClient | null {
   if (browserClient) return browserClient;
   const { url, anonKey } = getBrowserSupabaseConfig();
+  if (!anonKey) return null;
   browserClient = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -29,6 +30,7 @@ export function useSupabaseRealtime(
 ): void {
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
     const channelName = `omniesggo_master:${entityType}`;
 
     const channel: RealtimeChannel = supabase
