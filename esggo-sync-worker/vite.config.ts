@@ -9,6 +9,11 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: 'src/client/main.tsx',
+      output: {
+        entryFileNames: 'assets/main.js',
+        chunkFileNames: 'assets/[name].js',
+        assetFileNames: 'assets/[name].[ext]',
+      },
     },
   },
   base: './',
