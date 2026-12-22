@@ -25,7 +25,15 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   handleReset = (): void => {
-    // 完整重新載入頁面，避免沿用快取的舊 bundle
+    // 清除可能的舊快取與 Service Worker，再完整重新載入
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
+      }
+      if (typeof caches !== 'undefined') {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      }
+    } catch {}
     window.location.reload();
   };
 
