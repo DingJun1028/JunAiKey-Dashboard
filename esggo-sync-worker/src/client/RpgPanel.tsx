@@ -21,7 +21,7 @@ async function api(path: string, init?: RequestInit) {
   return res.json();
 }
 
-const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號'] as const;
+const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑'] as const;
 type Tab = (typeof TABS)[number];
 
 export function RpgPanel() {
@@ -39,10 +39,11 @@ export function RpgPanel() {
   const [buildings, setBuildings] = useState<any[]>([]);
   const [badges, setBadges] = useState<any[]>([]);
   const [titles, setTitles] = useState<any[]>([]);
+  const [milestones, setMilestones] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl] = await Promise.all([
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms] = await Promise.all([
       api('/api/rpg/character'),
       api('/api/rpg/tasks'),
       api('/api/rpg/habits'),
@@ -56,6 +57,7 @@ export function RpgPanel() {
       api('/api/rpg/buildings'),
       api('/api/rpg/badges'),
       api('/api/rpg/titles'),
+      api('/api/rpg/milestones'),
     ]);
     if (ch?.character) setCharacter(ch.character);
     setTasks(tk?.tasks ?? []);
@@ -70,6 +72,7 @@ export function RpgPanel() {
     setBuildings(bd?.buildings ?? []);
     setBadges(bg?.badges ?? []);
     setTitles(tl?.titles ?? []);
+    setMilestones(ms?.milestones ?? []);
   }, []);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
@@ -144,6 +147,11 @@ export function RpgPanel() {
 
   const equipTitle = async (code: string) => {
     await api('/api/rpg/titles', { method: 'POST', body: JSON.stringify({ titleCode: code, equip: true }) });
+    await loadAll();
+  };
+
+  const toggleMilestone = async (code: string, completed: boolean) => {
+    await api('/api/rpg/milestones', { method: 'POST', body: JSON.stringify({ milestoneCode: code, completed }) });
     await loadAll();
   };
 
@@ -291,6 +299,17 @@ export function RpgPanel() {
               {!t.equipped && <button onClick={() => equipTitle(t.title_code)} className="text-xs text-emerald-300">裝備</button>}
             </div>
           ))}
+        </div>
+      )}
+      {tab === '里程碑' && (
+        <div className="space-y-2">
+          {milestones.map((m) => (
+            <div key={m.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
+              <span>{m.milestone_code} {m.completed ? '✅' : ''}</span>
+              <button onClick={() => toggleMilestone(m.milestone_code, !m.completed)} className="text-xs text-emerald-300">{m.completed ? '取消' : '完成'}</button>
+            </div>
+          ))}
+          {milestones.length === 0 && <div className="text-white/50 text-xs">尚無里程碑</div>}
         </div>
       )}
       {tab === '角色' && (

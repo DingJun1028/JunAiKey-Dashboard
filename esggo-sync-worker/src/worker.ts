@@ -474,6 +474,31 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     return c.json({ ok: true, title: data }, 200);
   });
 
+  // 里程碑
+  app.get('/api/rpg/milestones', async (c) => {
+    const userId = c.get('userId');
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_milestones').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, milestones: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/milestones', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const milestone_code = String(body?.milestoneCode ?? '').trim();
+    if (!milestone_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'milestoneCode required' } }, 400);
+    const sb = rpgClient(c);
+    const completed = body?.completed === true;
+    const { data, error } = await sb.from('rpg_milestones').upsert({
+      user_id: userId,
+      milestone_code,
+      completed,
+      completed_at: completed ? new Date().toISOString() : null,
+    }, { onConflict: 'user_id,milestone_code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, milestone: data }, 200);
+  });
+
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();
