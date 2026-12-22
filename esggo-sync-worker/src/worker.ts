@@ -499,6 +499,30 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     return c.json({ ok: true, milestone: data }, 200);
   });
 
+  // 承諾系統
+  app.get('/api/rpg/commitments', async (c) => {
+    const userId = c.get('userId');
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_commitments').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, commitments: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/commitments', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const title = String(body?.title ?? '').trim();
+    if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
+    const sb = rpgClient(c);
+    if (body?.id && body?.complete) {
+      const { data, error } = await sb.from('rpg_commitments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', body.id).eq('user_id', userId).select().maybeSingle();
+      if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+      return c.json({ ok: true, commitment: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_commitments').insert({ user_id: userId, title, description: body?.description ?? null, due_at: body?.dueAt ?? null }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, commitment: data }, 200);
+  });
+
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();

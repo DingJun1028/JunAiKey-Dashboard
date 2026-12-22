@@ -21,7 +21,7 @@ async function api(path: string, init?: RequestInit) {
   return res.json();
 }
 
-const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑'] as const;
+const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾'] as const;
 type Tab = (typeof TABS)[number];
 
 export function RpgPanel() {
@@ -40,10 +40,11 @@ export function RpgPanel() {
   const [badges, setBadges] = useState<any[]>([]);
   const [titles, setTitles] = useState<any[]>([]);
   const [milestones, setMilestones] = useState<any[]>([]);
+  const [commitments, setCommitments] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms] = await Promise.all([
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm] = await Promise.all([
       api('/api/rpg/character'),
       api('/api/rpg/tasks'),
       api('/api/rpg/habits'),
@@ -58,6 +59,7 @@ export function RpgPanel() {
       api('/api/rpg/badges'),
       api('/api/rpg/titles'),
       api('/api/rpg/milestones'),
+      api('/api/rpg/commitments'),
     ]);
     if (ch?.character) setCharacter(ch.character);
     setTasks(tk?.tasks ?? []);
@@ -73,6 +75,7 @@ export function RpgPanel() {
     setBadges(bg?.badges ?? []);
     setTitles(tl?.titles ?? []);
     setMilestones(ms?.milestones ?? []);
+    setCommitments(cm?.commitments ?? []);
   }, []);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
@@ -152,6 +155,18 @@ export function RpgPanel() {
 
   const toggleMilestone = async (code: string, completed: boolean) => {
     await api('/api/rpg/milestones', { method: 'POST', body: JSON.stringify({ milestoneCode: code, completed }) });
+    await loadAll();
+  };
+
+  const addCommitment = async () => {
+    const title = prompt('承諾標題');
+    if (!title) return;
+    await api('/api/rpg/commitments', { method: 'POST', body: JSON.stringify({ title }) });
+    await loadAll();
+  };
+
+  const completeCommitment = async (id: string) => {
+    await api('/api/rpg/commitments', { method: 'POST', body: JSON.stringify({ id, complete: true }) });
     await loadAll();
   };
 
@@ -310,6 +325,17 @@ export function RpgPanel() {
             </div>
           ))}
           {milestones.length === 0 && <div className="text-white/50 text-xs">尚無里程碑</div>}
+        </div>
+      )}
+      {tab === '承諾' && (
+        <div className="space-y-2">
+          <button onClick={addCommitment} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增承諾</button>
+          {commitments.map((cm) => (
+            <div key={cm.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
+              <span>{cm.title} ({cm.status})</span>
+              {cm.status !== 'completed' && <button onClick={() => completeCommitment(cm.id)} className="text-xs text-emerald-300">完成</button>}
+            </div>
+          ))}
         </div>
       )}
       {tab === '角色' && (
