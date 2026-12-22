@@ -8,6 +8,7 @@ export interface AuthEnv {
 
 export interface AuthVariables {
   readonly user: User;
+  readonly userId: string;
 }
 
 /**
@@ -66,5 +67,6 @@ export const supabaseAuthMiddleware = createMiddleware<{
 
   // 將已驗證的使用者物件凍結並注入 Hono Context（無染清淨）
   c.set('user', Object.freeze(data.user));
+  c.set('userId', data.user.id);
   await next();
 });
