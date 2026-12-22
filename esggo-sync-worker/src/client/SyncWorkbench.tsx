@@ -7,6 +7,7 @@ import { OmniSpriteOrb } from './OmniSpriteOrb';
 import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
 import { t, setLocale, getLocale, type Locale } from './i18n';
+import { RpgPanel } from './RpgPanel';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
 // Chart.js is lazy-loaded to reduce initial bundle size
 let ChartModule: typeof import('chart.js') | null = null;
@@ -52,6 +53,7 @@ export function SyncWorkbench() {
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
   const [locale, setLocaleState] = useState<Locale>(() => getLocale());
   const [exportFormat, setExportFormat] = useState<'json' | 'md' | 'csv' | 'png' | 'pdf'>('json');
+  const [view, setView] = useState<'sync' | 'rpg'>('sync');
 
   useEffect(() => {
     const errs = [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error];
@@ -351,6 +353,18 @@ export function SyncWorkbench() {
     URL.revokeObjectURL(url);
   };
 
+  if (view === 'rpg') {
+    return (
+      <div className="p-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-white">RPG 角色養成</h2>
+          <button onClick={() => setView('sync')} className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs">返回同步</button>
+        </div>
+        <RpgPanel />
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20" role="main" aria-label={t('app.title')}>
       {conflictMsg && (
@@ -401,6 +415,7 @@ export function SyncWorkbench() {
             <option value="png">PNG</option>
             <option value="pdf">PDF</option>
           </select>
+          <button onClick={() => setView('rpg')} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">RPG</button>
           <button
             onClick={() => void handleExport()}
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"

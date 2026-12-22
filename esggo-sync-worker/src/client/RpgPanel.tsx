@@ -1,0 +1,205 @@
+import { useCallback, useEffect, useState } from 'react';
+import { getSupabaseBrowserClient } from './useSupabaseRealtime';
+
+const API_BASE = 'https://sync.esggo.co';
+
+async function getToken(): Promise<string | null> {
+  const { data } = await getSupabaseBrowserClient().auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+async function api(path: string, init?: RequestInit) {
+  const token = await getToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  return res.json();
+}
+
+const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片'] as const;
+type Tab = (typeof TABS)[number];
+
+export function RpgPanel() {
+  const [tab, setTab] = useState<Tab>('角色');
+  const [character, setCharacter] = useState<any>(null);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [habits, setHabits] = useState<any[]>([]);
+  const [diary, setDiary] = useState<any[]>([]);
+  const [memories, setMemories] = useState<any[]>([]);
+  const [achievements, setAchievements] = useState<any[]>([]);
+  const [items, setItems] = useState<any[]>([]);
+  const [cards, setCards] = useState<any[]>([]);
+  const [fragments, setFragments] = useState<any[]>([]);
+  const [msg, setMsg] = useState('');
+
+  const loadAll = useCallback(async () => {
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr] = await Promise.all([
+      api('/api/rpg/character'),
+      api('/api/rpg/tasks'),
+      api('/api/rpg/habits'),
+      api('/api/rpg/diary'),
+      api('/api/rpg/memories'),
+      api('/api/rpg/achievements'),
+      api('/api/rpg/items'),
+      api('/api/rpg/cards'),
+      api('/api/rpg/fragments'),
+    ]);
+    if (ch?.character) setCharacter(ch.character);
+    setTasks(tk?.tasks ?? []);
+    setHabits(hb?.habits ?? []);
+    setDiary(dj?.entries ?? []);
+    setMemories(mem?.memories ?? []);
+    setAchievements(ach?.achievements ?? []);
+    setItems(it?.items ?? []);
+    setCards(cd?.cards ?? []);
+    setFragments(fr?.fragments ?? []);
+  }, []);
+
+  useEffect(() => { void loadAll(); }, [loadAll]);
+
+  const checkin = async () => {
+    const r = await api('/api/rpg/checkin', { method: 'POST' });
+    setMsg(r?.alreadyCheckedIn ? '今日已簽到' : `簽到成功 +${r?.reward} XP`);
+    await loadAll();
+  };
+
+  const addTask = async () => {
+    const title = prompt('任務標題');
+    if (!title) return;
+    await api('/api/rpg/tasks', { method: 'POST', body: JSON.stringify({ title, xpReward: 20 }) });
+    await loadAll();
+  };
+
+  const completeTask = async (id: string) => {
+    await api(`/api/rpg/tasks/${id}`, { method: 'PATCH', body: JSON.stringify({ completed: true }) });
+    await loadAll();
+  };
+
+  const addHabit = async () => {
+    const name = prompt('習慣名稱');
+    if (!name) return;
+    await api('/api/rpg/habits', { method: 'POST', body: JSON.stringify({ name }) });
+    await loadAll();
+  };
+
+  const habitCheckin = async (id: string) => {
+    await api(`/api/rpg/habits/${id}/checkin`, { method: 'POST' });
+    await loadAll();
+  };
+
+  const addDiary = async () => {
+    const content = prompt('日記內容');
+    if (!content) return;
+    await api('/api/rpg/diary', { method: 'POST', body: JSON.stringify({ content }) });
+    await loadAll();
+  };
+
+  const addMemory = async () => {
+    const title = prompt('回憶標題');
+    const content = prompt('回憶內容');
+    if (!title || !content) return;
+    await api('/api/rpg/memories', { method: 'POST', body: JSON.stringify({ title, content }) });
+    await loadAll();
+  };
+
+  return (
+    <div className="p-4 space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-white">RPG 角色養成</h2>
+        <button onClick={checkin} className="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs">每日簽到</button>
+      </div>
+      {msg && <div className="text-xs text-emerald-300">{msg}</div>}
+      {character && (
+        <div className="rounded-xl bg-white/5 p-3 text-white text-sm">
+          <div>等級 Lv.{character.level} · XP {character.xp}</div>
+          <div>萬能精靈 Lv.{character.sprite_level} · XP {character.sprite_xp}</div>
+          <div>累計使用 {character.total_time_minutes} 分鐘</div>
+        </div>
+      )}
+      <div className="flex gap-2 flex-wrap">
+        {TABS.map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`px-2 py-1 rounded text-xs ${tab === t ? 'bg-white/20 text-white' : 'bg-white/5 text-white/60'}`}>{t}</button>
+        ))}
+      </div>
+
+      {tab === '任務' && (
+        <div className="space-y-2">
+          <button onClick={addTask} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增任務</button>
+          {tasks.map((t) => (
+            <div key={t.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
+              <span>{t.title} ({t.status}) +{t.xp_reward}XP</span>
+              {t.status !== 'done' && <button onClick={() => completeTask(t.id)} className="text-xs text-emerald-300">完成</button>}
+            </div>
+          ))}
+        </div>
+      )}
+      {tab === '習慣' && (
+        <div className="space-y-2">
+          <button onClick={addHabit} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增習慣</button>
+          {habits.map((h) => (
+            <div key={h.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
+              <span>{h.name} 連續 {h.streak}</span>
+              <button onClick={() => habitCheckin(h.id)} className="text-xs text-emerald-300">打卡</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {tab === '日記' && (
+        <div className="space-y-2">
+          <button onClick={addDiary} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增日記</button>
+          {diary.map((d) => (
+            <div key={d.id} className="rounded bg-white/5 p-2 text-white text-sm">{d.content}</div>
+          ))}
+        </div>
+      )}
+      {tab === '回憶' && (
+        <div className="space-y-2">
+          <button onClick={addMemory} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增回憶</button>
+          {memories.map((m) => (
+            <div key={m.id} className="rounded bg-white/5 p-2 text-white text-sm">
+              <div className="font-bold">{m.title}</div>
+              <div>{m.content}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {tab === '成就' && (
+        <div className="space-y-2">
+          {achievements.map((a) => (
+            <div key={a.id} className="rounded bg-white/5 p-2 text-white text-sm">🏆 {a.code}</div>
+          ))}
+          {achievements.length === 0 && <div className="text-white/50 text-xs">尚無成就</div>}
+        </div>
+      )}
+      {tab === '物品' && (
+        <div className="space-y-2">
+          {items.map((i) => (
+            <div key={i.id} className="rounded bg-white/5 p-2 text-white text-sm">{i.item_code} x{i.quantity}</div>
+          ))}
+        </div>
+      )}
+      {tab === '卡牌' && (
+        <div className="space-y-2">
+          {cards.map((c) => (
+            <div key={c.id} className="rounded bg-white/5 p-2 text-white text-sm">{c.card_code} Lv.{c.level} x{c.count}</div>
+          ))}
+        </div>
+      )}
+      {tab === '碎片' && (
+        <div className="space-y-2">
+          {fragments.map((f) => (
+            <div key={f.id} className="rounded bg-white/5 p-2 text-white text-sm">{f.fragment_type} {f.element ?? ''} x{f.count}</div>
+          ))}
+        </div>
+      )}
+      {tab === '角色' && (
+        <div className="text-white/60 text-xs">使用上方簽到與各模組累積 XP 與碎片。</div>
+      )}
+    </div>
+  );
+}
