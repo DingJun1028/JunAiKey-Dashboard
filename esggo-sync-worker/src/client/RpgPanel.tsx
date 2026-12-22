@@ -21,7 +21,7 @@ async function api(path: string, init?: RequestInit) {
   return res.json();
 }
 
-const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾'] as const;
+const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾', '社群'] as const;
 type Tab = (typeof TABS)[number];
 
 export function RpgPanel() {
@@ -41,10 +41,11 @@ export function RpgPanel() {
   const [titles, setTitles] = useState<any[]>([]);
   const [milestones, setMilestones] = useState<any[]>([]);
   const [commitments, setCommitments] = useState<any[]>([]);
+  const [community, setCommunity] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm] = await Promise.all([
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm, co] = await Promise.all([
       api('/api/rpg/character'),
       api('/api/rpg/tasks'),
       api('/api/rpg/habits'),
@@ -60,6 +61,7 @@ export function RpgPanel() {
       api('/api/rpg/titles'),
       api('/api/rpg/milestones'),
       api('/api/rpg/commitments'),
+      api('/api/rpg/community'),
     ]);
     if (ch?.character) setCharacter(ch.character);
     setTasks(tk?.tasks ?? []);
@@ -76,6 +78,7 @@ export function RpgPanel() {
     setTitles(tl?.titles ?? []);
     setMilestones(ms?.milestones ?? []);
     setCommitments(cm?.commitments ?? []);
+    setCommunity(co?.posts ?? []);
   }, []);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
@@ -177,6 +180,11 @@ export function RpgPanel() {
 
   const completeCommitment = async (id: string) => {
     await api('/api/rpg/commitments', { method: 'POST', body: JSON.stringify({ id, complete: true }) });
+    await loadAll();
+  };
+
+  const shareCommitment = async (cm: any) => {
+    await api('/api/rpg/community/share', { method: 'POST', body: JSON.stringify({ commitmentId: cm.id, title: cm.title, type: cm.type, witnessName: cm.witness_name }) });
     await loadAll();
   };
 
@@ -346,6 +354,7 @@ export function RpgPanel() {
                 <span>{cm.title} ({cm.type}) {cm.status !== 'completed' ? '' : '✅'}</span>
                 <div className="flex gap-2">
                   <button onClick={() => addCommitmentTask(cm.id)} className="text-xs text-blue-300">+子任務</button>
+                  <button onClick={() => shareCommitment(cm)} className="text-xs text-purple-300">分享</button>
                   {cm.status !== 'completed' && <button onClick={() => completeCommitment(cm.id)} className="text-xs text-emerald-300">完成</button>}
                 </div>
               </div>
@@ -357,6 +366,17 @@ export function RpgPanel() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {tab === '社群' && (
+        <div className="space-y-2">
+          {community.map((p) => (
+            <div key={p.id} className="rounded bg-white/5 p-2 text-white text-sm">
+              <div className="font-bold">{p.title} ({p.type})</div>
+              {p.witness_name && <div className="text-xs text-white/50">見證人：{p.witness_name}</div>}
+            </div>
+          ))}
+          {community.length === 0 && <div className="text-white/50 text-xs">尚無公開承諾</div>}
         </div>
       )}
       {tab === '角色' && (

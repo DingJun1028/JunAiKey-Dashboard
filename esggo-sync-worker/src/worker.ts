@@ -532,6 +532,31 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     return c.json({ ok: true, commitment: data }, 200);
   });
 
+  // 社群公開（見證型承諾分享）
+  app.get('/api/rpg/community', async (c) => {
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_community_posts').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, posts: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/community/share', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const commitmentId = body?.commitmentId ?? null;
+    const title = String(body?.title ?? '').trim();
+    if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_community_posts').insert({
+      user_id: userId,
+      commitment_id: commitmentId,
+      title,
+      type: body?.type ?? 'public',
+      witness_name: body?.witnessName ?? null,
+    }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, post: data }, 200);
+  });
+
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();
