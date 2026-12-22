@@ -51,6 +51,7 @@ export function SyncWorkbench() {
   const [truthHash, setTruthHash] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
   const [locale, setLocaleState] = useState<Locale>(() => getLocale());
+  const [exportFormat, setExportFormat] = useState<'json' | 'md' | 'csv' | 'png' | 'pdf'>('json');
 
   useEffect(() => {
     const errs = [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error];
@@ -326,6 +327,30 @@ export function SyncWorkbench() {
     setVerifying(false);
   }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
 
+  const handleExport = async () => {
+    if (exportFormat === 'png') {
+      if (chartRef.current) {
+        const a = document.createElement('a');
+        a.href = chartRef.current.toDataURL('image/png');
+        a.download = 'junaikey-chart.png';
+        a.click();
+      }
+      return;
+    }
+    if (exportFormat === 'pdf') {
+      window.print();
+      return;
+    }
+    const res = await fetch(`/api/sync/export?format=${exportFormat}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `junaikey-export.${exportFormat}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20" role="main" aria-label={t('app.title')}>
       {conflictMsg && (
@@ -363,6 +388,24 @@ export function SyncWorkbench() {
             className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium transition disabled:opacity-50"
           >
             {verifying ? t('merkle.calculating') : t('merkle.verify')}
+          </button>
+          <select
+            value={exportFormat}
+            onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}
+            className="px-2 py-1.5 rounded-lg bg-white/10 text-white text-xs"
+            aria-label={t('export')}
+          >
+            <option value="json">JSON</option>
+            <option value="md">MD</option>
+            <option value="csv">CSV</option>
+            <option value="png">PNG</option>
+            <option value="pdf">PDF</option>
+          </select>
+          <button
+            onClick={() => void handleExport()}
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"
+          >
+            {t('export')}
           </button>
           <button
             onClick={() => {

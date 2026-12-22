@@ -130,8 +130,9 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     );
   });
 
-  // 全量資料匯出（資料可攜性）
+  // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
+    const format = (c.req.query('format') ?? 'json').toLowerCase();
     const service = new SyncService(storageFactory(c.env));
     const allTypes: EntityType[] = [
       'task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log',
@@ -145,8 +146,35 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
       }
       result[type] = r.value;
     }
+    const exportedAt = Date.now();
+    if (format === 'md') {
+      const lines: string[] = [`# JunAiKey Export (${new Date(exportedAt).toISOString()})`, ''];
+      for (const type of allTypes) {
+        lines.push(`## ${type} (${(result[type] as unknown[]).length})`, '');
+        for (const item of result[type] as Array<{ id: string }>) {
+          lines.push(`- ${JSON.stringify(item)}`);
+        }
+        lines.push('');
+      }
+      c.header('Content-Type', 'text/markdown; charset=utf-8');
+      c.header('Content-Disposition', 'attachment; filename="junaikey-export.md"');
+      c.header('Cache-Control', 'private, no-store');
+      return c.text(lines.join('\n'), 200);
+    }
+    if (format === 'csv') {
+      const rows: string[] = ['type,id'];
+      for (const type of allTypes) {
+        for (const item of result[type] as Array<{ id: string }>) {
+          rows.push(`${type},${item.id}`);
+        }
+      }
+      c.header('Content-Type', 'text/csv; charset=utf-8');
+      c.header('Content-Disposition', 'attachment; filename="junaikey-export.csv"');
+      c.header('Cache-Control', 'private, no-store');
+      return c.text(rows.join('\n'), 200);
+    }
     c.header('Cache-Control', 'private, no-store');
-    return c.json({ ok: true, exportedAt: Date.now(), data: result }, 200);
+    return c.json({ ok: true, exportedAt, data: result, format: 'json' }, 200);
   });
 
   // 語意向量檢索（pgvector）
