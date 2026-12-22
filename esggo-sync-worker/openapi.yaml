@@ -199,6 +199,48 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
 
+  /api/sync/export:
+    get:
+      summary: 全量資料匯出（資料可攜性）
+      operationId: exportAllData
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, md, csv]
+            default: json
+          description: 匯出格式（json/md/csv）
+      responses:
+        '200':
+          description: 匯出成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, exportedAt, data]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  exportedAt:
+                    type: number
+                  data:
+                    type: object
+            text/markdown:
+              schema:
+                type: string
+            text/csv:
+              schema:
+                type: string
+        '401':
+          description: 缺少或無效的 Supabase Auth JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/search:
     post:
       summary: pgvector 語意向量檢索

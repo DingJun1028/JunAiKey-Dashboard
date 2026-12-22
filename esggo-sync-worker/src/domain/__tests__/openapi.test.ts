@@ -19,4 +19,12 @@ describe('openapi contract', () => {
   it('uses 768-dim embedding', () => {
     expect(spec).toContain('minItems: 768');
   });
+
+  it('declares /api/sync/export with format and content types', () => {
+    expect(spec).toContain('/api/sync/export:');
+    expect(spec).toContain('enum: [json, md, csv]');
+    expect(spec).toContain('application/json:');
+    expect(spec).toContain('text/markdown:');
+    expect(spec).toContain('text/csv:');
+  });
 });
