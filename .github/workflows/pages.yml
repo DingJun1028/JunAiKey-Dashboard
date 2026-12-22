@@ -30,12 +30,16 @@ jobs:
       - name: Build Tailwind CSS
         working-directory: esggo-sync-worker
         run: npm run build:css
+      - name: Build React app
+        working-directory: esggo-sync-worker
+        run: npm run build:react
       - name: Prepare Pages artifact
         run: |
           mkdir -p _site
           cp -r frontend/* _site/
           mkdir -p _site/css
           cp esggo-sync-worker/public/output.css _site/css/tailwind.css
+          if [ -d frontend/dist ]; then cp -r frontend/dist/* _site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
