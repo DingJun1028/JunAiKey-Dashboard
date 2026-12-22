@@ -357,7 +357,7 @@ export function SyncWorkbench() {
     return (
       <div className="p-4 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-white">RPG 角色養成</h2>
+          <h2 className="text-xl font-bold text-white">萬能元鑰・始源</h2>
           <button onClick={() => setView('sync')} className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs">返回同步</button>
         </div>
         <RpgPanel />
@@ -415,7 +415,7 @@ export function SyncWorkbench() {
             <option value="png">PNG</option>
             <option value="pdf">PDF</option>
           </select>
-          <button onClick={() => setView('rpg')} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">RPG</button>
+          <button onClick={() => setView('rpg')} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">元鑰</button>
           <button
             onClick={() => void handleExport()}
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"

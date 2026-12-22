@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from './useSupabaseRealtime';
+import { WV } from './worldview';
 
 const API_BASE = 'https://sync.esggo.co';
 
@@ -22,6 +23,24 @@ async function api(path: string, init?: RequestInit) {
 }
 
 const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾', '社群'] as const;
+const TAB_LABEL: Record<string, string> = {
+  '角色': WV.character,
+  '任務': WV.task,
+  '習慣': WV.habit,
+  '日記': WV.diary,
+  '回憶': WV.memory,
+  '成就': WV.achievement,
+  '物品': WV.item,
+  '卡牌': WV.card,
+  '碎片': WV.fragment,
+  '技能': WV.skill,
+  '建設': WV.building,
+  '徽章': WV.badge,
+  '稱號': WV.title,
+  '里程碑': WV.milestone,
+  '承諾': WV.commitment,
+  '社群': WV.community,
+};
 type Tab = (typeof TABS)[number];
 
 export function RpgPanel() {
@@ -206,7 +225,7 @@ export function RpgPanel() {
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-white">RPG 角色養成</h2>
+        <h2 className="text-xl font-bold text-white">萬能元鑰・始源</h2>
         <button onClick={checkin} className="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs">每日簽到</button>
       </div>
       {msg && <div className="text-xs text-emerald-300">{msg}</div>}
@@ -219,7 +238,7 @@ export function RpgPanel() {
       )}
       <div className="flex gap-2 flex-wrap">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-2 py-1 rounded text-xs ${tab === t ? 'bg-white/20 text-white' : 'bg-white/5 text-white/60'}`}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} className={`px-2 py-1 rounded text-xs ${tab === t ? 'bg-white/20 text-white' : 'bg-white/5 text-white/60'}`}>{TAB_LABEL[t]}</button>
         ))}
       </div>
 
