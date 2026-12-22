@@ -200,6 +200,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
       description: body?.description ?? null,
       xp_reward: Number(body?.xpReward ?? 10),
       due_at: body?.dueAt ?? null,
+      commitment_id: body?.commitmentId ?? null,
     }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, task: data }, 200);
@@ -518,7 +519,15 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
       if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
       return c.json({ ok: true, commitment: data }, 200);
     }
-    const { data, error } = await sb.from('rpg_commitments').insert({ user_id: userId, title, description: body?.description ?? null, due_at: body?.dueAt ?? null }).select().single();
+    const { data, error } = await sb.from('rpg_commitments').insert({
+      user_id: userId,
+      title,
+      description: body?.description ?? null,
+      due_at: body?.dueAt ?? null,
+      type: body?.type ?? 'personal',
+      witness_name: body?.witnessName ?? null,
+      witness_email: body?.witnessEmail ?? null,
+    }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, commitment: data }, 200);
   });

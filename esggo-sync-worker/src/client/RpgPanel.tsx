@@ -161,7 +161,17 @@ export function RpgPanel() {
   const addCommitment = async () => {
     const title = prompt('承諾標題');
     if (!title) return;
-    await api('/api/rpg/commitments', { method: 'POST', body: JSON.stringify({ title }) });
+    const type = prompt('承諾類型 (personal/team/public)', 'personal') ?? 'personal';
+    const witnessName = prompt('見證人姓名 (可空)') ?? '';
+    const witnessEmail = prompt('見證人 Email (可空)') ?? '';
+    await api('/api/rpg/commitments', { method: 'POST', body: JSON.stringify({ title, type, witnessName, witnessEmail }) });
+    await loadAll();
+  };
+
+  const addCommitmentTask = async (commitmentId: string) => {
+    const title = prompt('子任務標題');
+    if (!title) return;
+    await api('/api/rpg/tasks', { method: 'POST', body: JSON.stringify({ title, commitmentId, xpReward: 10 }) });
     await loadAll();
   };
 
@@ -331,9 +341,20 @@ export function RpgPanel() {
         <div className="space-y-2">
           <button onClick={addCommitment} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增承諾</button>
           {commitments.map((cm) => (
-            <div key={cm.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
-              <span>{cm.title} ({cm.status})</span>
-              {cm.status !== 'completed' && <button onClick={() => completeCommitment(cm.id)} className="text-xs text-emerald-300">完成</button>}
+            <div key={cm.id} className="rounded bg-white/5 p-2 text-white text-sm space-y-1">
+              <div className="flex justify-between">
+                <span>{cm.title} ({cm.type}) {cm.status !== 'completed' ? '' : '✅'}</span>
+                <div className="flex gap-2">
+                  <button onClick={() => addCommitmentTask(cm.id)} className="text-xs text-blue-300">+子任務</button>
+                  {cm.status !== 'completed' && <button onClick={() => completeCommitment(cm.id)} className="text-xs text-emerald-300">完成</button>}
+                </div>
+              </div>
+              {cm.witness_name && <div className="text-xs text-white/50">見證人：{cm.witness_name} {cm.witness_email}</div>}
+              <div className="pl-3 space-y-1">
+                {tasks.filter((t) => t.commitment_id === cm.id).map((t) => (
+                  <div key={t.id} className="text-xs text-white/70">- {t.title} ({t.status})</div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
