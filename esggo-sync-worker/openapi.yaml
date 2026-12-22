@@ -139,6 +139,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /api/sync/{entityType}:
     get:
@@ -190,6 +194,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /api/search:
     post:
@@ -241,7 +249,92 @@ paths:
         '500':
           description: 搜尋失敗
 
+  /api/sprite/think:
+    post:
+      summary: 萬能精靈（OmniSprite）邊緣 AI 推理
+      description: 透過 Cloudflare Workers AI 綁定 (`env.AI`) 結合使用者當前精力效價 (`valence`) 與待辦狀態，回傳個人化的繁體中文行動建議。
+      operationId: omniSpriteThink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpriteThinkRequest'
+            example:
+              prompt: 我現在有點累，該先做哪件事？
+              valence: -0.3
+              pendingTaskCount: 3
+              staleInboxCount: 4
+      responses:
+        '200':
+          description: AI 推理成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpriteThinkResponse'
+        '400':
+          description: TypeBox AOT 驗證失敗（例如 valence 超出 [-1, 1]）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 缺少或無效的 Supabase Auth JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Cloudflare Workers AI 推理失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
 components:
+  responses:
+    PayloadTooLarge:
+      description: 請求 Payload 超過 128 KB 硬上限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            error:
+              code: PAYLOAD_TOO_LARGE
+              message: Payload exceeds 128KB limit
+
+    RateLimited:
+      description: 請求過於頻繁（/api/sync* 為 60 次/分；/api/sprite/* 為 10 次/分）
+      headers:
+        Retry-After:
+          description: 建議重試前等待的秒數
+          schema:
+            type: integer
+            example: 42
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+            example: 10
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+            example: 0
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            error:
+              code: RATE_LIMITED
+              message: 請求過於頻繁，請於 42 秒後再試
+
   securitySchemes:
     SupabaseBearerAuth:
       type: http
@@ -471,6 +564,40 @@ components:
           const: false
         error:
           $ref: '#/components/schemas/DomainError'
+
+    SpriteThinkRequest:
+      type: object
+      required: [prompt, valence, pendingTaskCount, staleInboxCount]
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        valence:
+          type: number
+          minimum: -1
+          maximum: 1
+        pendingTaskCount:
+          type: integer
+          minimum: 0
+        staleInboxCount:
+          type: integer
+          minimum: 0
+
+    SpriteThinkResponse:
+      type: object
+      required: [ok, reply, model, timestamp]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        reply:
+          type: string
+        model:
+          type: string
+          example: '@cf/meta/llama-3.2-3b-instruct'
+        timestamp:
+          type: number
 
     VectorMatch:
       type: object
