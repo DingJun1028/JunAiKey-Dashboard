@@ -523,6 +523,19 @@ paths:
       summary: 記錄體悟並演進世界觀
       operationId: realizeRpgSprite
 
+  /api/rpg/catalog:
+    get:
+      summary: 取得維度檔案庫目錄
+      operationId: getRpgCatalog
+      parameters:
+        - in: query
+          name: theme
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 目錄列表
+
 components:
   responses:
     PayloadTooLarge:

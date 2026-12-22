@@ -1,0 +1,59 @@
+{
+  "world_meta": {
+    "id": "magic_academy_default",
+    "name": "星輝魔法學院：秘法紀元",
+    "theme_style": "哥德式城堡 × 星光魔法",
+    "core_tension": "秩序 (Order) vs 混沌 (Chaos)",
+    "base_name": "星塔 (Star Tower)",
+    "debuff_name": "咒縛 (Curse, 費用 +2，連續 2 回合後第 3 回合免疫)",
+    "resource_name": "魔力 / 星塵",
+    "artifact_core": "星核法典 (STAR-CODEX-01)"
+  },
+  "companion": {
+    "default_name": "露娜・星靈精靈",
+    "personality_tags": ["#理性數據派", "#嚴謹", "#冷靜分析", "#策略陪伴"],
+    "dialogues": {
+      "check_in": "早安，學員。星塔魔力已校準，今日的第一道咒文準備好了嗎？",
+      "task_done": "咒文完成！此項秘法已成功釋放。",
+      "sealed_comfort": "別擔心，咒縛只會拖慢施法，不會取消成功。休息一下，第三回合見。",
+      "journal_prompt": "今日的魔法研究進入結算，要將體悟封存進星塔日誌嗎？"
+    }
+  },
+  "roles_and_stances": {
+    "title": "魔法學徒",
+    "forms": [
+      { "tag": "#一般施法", "mode": "日常執行與清單清理", "color": "#7E57C2" },
+      { "tag": "#深度冥想", "mode": "深度專注 / 番茄鐘勿擾", "color": "#546E7A" },
+      { "tag": "#公開演示", "mode": "公開發表 / 會議與決策", "color": "#FFD54F" },
+      { "tag": "#探索研究", "mode": "學習探索 / 復盤與休憩", "color": "#26A69A" }
+    ]
+  },
+  "productivity_mapping": {
+    "xp": "魔力值 (XP)",
+    "daily_checkin": "星塔校準",
+    "habits": "咒文連鎖",
+    "tasks": "秘法任務",
+    "activities": "魔法遠征",
+    "commitments": "誓約 (Devotion)",
+    "events": "魔法異象",
+    "milestones": "晉升儀式",
+    "journal": "星塔日誌",
+    "memories": "秘史名冊",
+    "achievements": "秘法印記"
+  },
+  "collection_system": {
+    "item_categories": ["#魔杖", "#魔藥", "#卷軸", "#消耗星塵"],
+    "card_pools": ["mage124 (魔法學徒)", "arcane68 (秘法軌)"],
+    "rarities": ["C", "R", "SR", "SSR", "UR", "SEC"],
+    "shard_name": "星輝碎片",
+    "starter_items": [
+      { "name": "初階魔杖", "effect": "每日首次完成 3 項任務時，額外獲得 +10% 魔力值" },
+      { "name": "淨化藥劑", "effect": "校準獲得，可立即消除當日 1 次咒縛懲罰" }
+    ]
+  },
+  "event_and_lore": {
+    "positive_events": ["靈感閃現", "星象加護", "秘法發現"],
+    "negative_events": ["咒縛降臨", "魔力紊亂", "黑暗侵蝕"],
+    "achievement_titles": ["初級學徒", "中級法師", "高級巫師", "大魔導師", "星輝賢者"]
+  }
+}

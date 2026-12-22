@@ -16,16 +16,21 @@ async function getToken(): Promise<string | null> {
 }
 
 async function api(path: string, init?: RequestInit) {
-  const token = await getToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-  return res.json();
+  try {
+    const token = await getToken();
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+    if (!res.ok) return { ok: false, error: { code: 'HTTP_ERROR', message: `HTTP ${res.status}` } };
+    return await res.json();
+  } catch (e) {
+    return { ok: false, error: { code: 'NETWORK_ERROR', message: String(e) } };
+  }
 }
 
 const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾', '社群', '世界觀', '體悟'] as const;
@@ -59,6 +64,7 @@ export function RpgPanel() {
   const [achievements, setAchievements] = useState<any[]>([]);
   const [items, setItems] = useState<any[]>([]);
   const [cards, setCards] = useState<any[]>([]);
+  const [catalog, setCatalog] = useState<any[]>([]);
   const [fragments, setFragments] = useState<any[]>([]);
   const [skills, setSkills] = useState<any[]>([]);
   const [buildings, setBuildings] = useState<any[]>([]);
@@ -72,7 +78,7 @@ export function RpgPanel() {
   const [msg, setMsg] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm, co, wv, ins] = await Promise.all([
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm, co, wv, ins, cat] = await Promise.all([
       api('/api/rpg/character'),
       api('/api/rpg/tasks'),
       api('/api/rpg/habits'),
@@ -91,6 +97,7 @@ export function RpgPanel() {
       api('/api/rpg/community'),
       api('/api/rpg/worldviews'),
       api('/api/rpg/sprite/insights'),
+      api('/api/rpg/catalog'),
     ]);
     if (ch?.character) setCharacter(ch.character);
     setTasks(tk?.tasks ?? []);
@@ -100,6 +107,7 @@ export function RpgPanel() {
     setAchievements(ach?.achievements ?? []);
     setItems(it?.items ?? []);
     setCards(cd?.cards ?? []);
+    setCatalog(cat?.items ?? []);
     setFragments(fr?.fragments ?? []);
     setSkills(sk?.skills ?? []);
     setBuildings(bd?.buildings ?? []);
@@ -348,6 +356,10 @@ export function RpgPanel() {
         <div className="space-y-2">
           {cards.map((c) => (
             <div key={c.id} className="rounded bg-white/5 p-2 text-white text-sm">{c.card_code} Lv.{c.level} x{c.count}</div>
+          ))}
+          <div className="text-xs text-white/60 mt-2">目錄 ({catalog.length})</div>
+          {catalog.map((c) => (
+            <div key={c.item_id} className="rounded bg-white/5 p-2 text-white text-sm">{c.name} [{c.rarity}]</div>
           ))}
         </div>
       )}

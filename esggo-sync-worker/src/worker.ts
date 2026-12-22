@@ -37,7 +37,7 @@ export function createWorkerApp(
   storageFactory: (env: Env) => SyncStorage,
   rpgClientFactory?: (c: any) => any
 ) {
-  const makeRpgClient = rpgClientFactory ?? ((c: any) => makeRpgClient(c));
+  const makeRpgClient = rpgClientFactory ?? rpgClient;
   const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
   // 結構化請求日誌（所有 /api/*）
@@ -630,6 +630,15 @@ export function createWorkerApp(
     vocab.realizations = realizations;
     await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name: wv?.name ?? '萬能元鑰・始源', vocab }, { onConflict: 'user_id,code' });
     return c.json({ ok: true, insight }, 200);
+  });
+
+  // 維度檔案庫目錄（collections_catalog）
+  app.get('/api/rpg/catalog', async (c) => {
+    const theme = c.req.query('theme') ?? 'omni_origin_default';
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('collections_catalog').select('*').eq('theme_id', theme);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, items: data ?? [] }, 200);
   });
 
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv

@@ -1,0 +1,184 @@
+[
+  {
+    "item_id": "omni:OMNI-CORE-01",
+    "theme_id": "omni_origin_default",
+    "category": "card",
+    "name": "萬能元鑰核心",
+    "rarity": "SEC",
+    "metadata_json": {
+      "card_type": "母牌 / JunAiKey",
+      "faction": "創世中樞",
+      "mana_cost": 4,
+      "theme_style": "Auric_Gold",
+      "keywords": ["奉獻", "神器喚醒"],
+      "rules_text": "鑰匙形象母牌。透過現實生活中的【奉獻契約 (Devotion)】換取稀有神器與覺醒權限。",
+      "flavor_text": "萬法歸一，送達者方可開啟。"
+    }
+  },
+  {
+    "item_id": "courier:DC01-001",
+    "theme_id": "omni_origin_default",
+    "category": "card",
+    "name": "標準特派·荷米斯",
+    "rarity": "SSR",
+    "metadata_json": {
+      "card_type": "隨從·神使",
+      "faction": "光輝陣營",
+      "mana_cost": 3,
+      "attack": 3,
+      "health": 3,
+      "theme_style": "Platinum_Teal",
+      "keywords": ["速攻", "先攻"],
+      "rules_text": "進場時，使對手手牌中費用最高的 1 張牌獲得【封緘 1】（下回合費用 +2）。",
+      "flavor_text": "只要這座城市還有人等待真相，特快專遞就永遠不會打烊。"
+    }
+  },
+  {
+    "item_id": "courier:DC01-002",
+    "theme_id": "omni_origin_default",
+    "category": "card",
+    "name": "零度潛行·白銀荷米斯",
+    "rarity": "SEC",
+    "metadata_json": {
+      "card_type": "隨從·刺客",
+      "faction": "光輝陣營",
+      "mana_cost": 5,
+      "attack": 5,
+      "health": 3,
+      "theme_style": "Silver_Mono",
+      "keywords": ["隱匿", "穿透"],
+      "rules_text": "攻擊時無視護甲與反擊。此卡在場時，敵方無法觸發【陷阱卡】。",
+      "flavor_text": "在信號歸零的真空地帶，連影子都無法追上銀色刺針的軌跡。"
+    }
+  },
+  {
+    "item_id": "courier:DC01-003",
+    "theme_id": "omni_origin_default",
+    "category": "card",
+    "name": "耀金神官·使徒荷米斯",
+    "rarity": "UR",
+    "metadata_json": {
+      "card_type": "隨從·仲裁",
+      "faction": "光輝陣營",
+      "mana_cost": 6,
+      "attack": 3,
+      "health": 7,
+      "theme_style": "Auric_Gold",
+      "keywords": [],
+      "rules_text": "進場：將敵方所有費用 ≤ 2 的隨從洗回牌庫，我方手牌法術費用 -1。回合結束：抽 2 張牌。",
+      "flavor_text": "金線編織的不是裝飾，而是整座奧林匹斯網絡的底層律法。"
+    }
+  },
+  {
+    "item_id": "courier:DC01-004",
+    "theme_id": "omni_origin_default",
+    "category": "card",
+    "name": "便服巡行·調查員荷米斯",
+    "rarity": "SR",
+    "metadata_json": {
+      "card_type": "隨從·密探",
+      "faction": "光輝陣營",
+      "mana_cost": 4,
+      "attack": 4,
+      "health": 4,
+      "theme_style": "Urban_Green",
+      "keywords": [],
+      "rules_text": "進場：檢視對手手牌，複製其中 1 張法術加入手牌。每回合首次受到非致命傷時免疫並橫移 1 格。",
+      "flavor_text": "第七裝甲連封鎖了運河大橋，但他們永遠查不到早班電車的乘客名單。"
+    }
+  },
+  {
+    "item_id": "courier:DC01-011",
+    "theme_id": "omni_origin_default",
+    "category": "card",
+    "name": "智略神盾·雅典娜",
+    "rarity": "SSR",
+    "metadata_json": {
+      "card_type": "隨從·指揮官",
+      "faction": "秩序陣營",
+      "mana_cost": 5,
+      "attack": 2,
+      "health": 8,
+      "theme_style": "Aegis_Indigo",
+      "keywords": ["嘲諷", "光學偏折"],
+      "rules_text": "友方同排隨從受到的所有傷害 -2。每當敵方攻擊此卡後，對攻擊者造成等同於此卡當前護甲值的反傷。",
+      "flavor_text": "戰術的最高境界，是在敵人扣下扳機前就已經算盡所有彈道。"
+    }
+  },
+  {
+    "item_id": "courier:DC01-017",
+    "theme_id": "omni_origin_default",
+    "category": "card",
+    "name": "輝耀狙擊·阿波羅",
+    "rarity": "SSR",
+    "metadata_json": {
+      "card_type": "隨從·射手",
+      "faction": "日光陣營",
+      "mana_cost": 4,
+      "attack": 6,
+      "health": 2,
+      "theme_style": "Solar_Amber",
+      "keywords": ["遠程", "無傷反擊"],
+      "rules_text": "攻擊時不受反擊傷害，並對目標相鄰格位造成 2 點灼燒傷害。",
+      "flavor_text": "只要信標亮起，三公里外的鐘樓頂端就是我的最佳狙擊點。"
+    }
+  },
+  {
+    "item_id": "item:DC01-006",
+    "theme_id": "omni_origin_default",
+    "category": "artifact",
+    "name": "機密公事包：原初協議",
+    "rarity": "SSR",
+    "metadata_json": {
+      "slot": "專屬寶具",
+      "productivity_buff": "每日首次完成 3 項加密特急件時，額外獲得 +10% XP 與 10 原初數據碎片。",
+      "flavor_text": "箱蓋彈開的瞬間，整座城市的警報屏由赤紅轉為純青。"
+    }
+  },
+  {
+    "item_id": "item:DC01-007",
+    "theme_id": "omni_origin_default",
+    "category": "weapon",
+    "name": "純銀羽翼刺針手杖",
+    "rarity": "SEC",
+    "metadata_json": {
+      "slot": "專屬武器",
+      "productivity_buff": "每週可使用 1 次：立即解除單一拖延任務的【封緘】狀態並回復基礎 XP 獎勵。",
+      "flavor_text": "沒有破空聲，也沒有火花；等警報響起時，切口早已凍結。"
+    }
+  },
+  {
+    "item_id": "item:DC05-003",
+    "theme_id": "omni_origin_default",
+    "category": "artifact",
+    "name": "永恆聖火提燈",
+    "rarity": "SSR",
+    "metadata_json": {
+      "slot": "專屬聖物",
+      "productivity_buff": "中斷保護：當習慣連擊中斷 1 天時，自動消耗提燈充能維持【姿態連鎖】不歸零。",
+      "flavor_text": "溫暖的光芒驅散了深海的寒意與暗網的陰霾，指引著迷途者的歸途。"
+    }
+  },
+  {
+    "item_id": "ach:SEAL-BREAKER-01",
+    "theme_id": "omni_origin_default",
+    "category": "achievement",
+    "name": "破緘先驅",
+    "rarity": "SR",
+    "metadata_json": {
+      "condition": "累計完成 10 次從「冥河登記處」重新啟動並送達的逾期任務。",
+      "reward": "稱號【無聲簽收者】 + 150 原初數據碎片"
+    }
+  },
+  {
+    "item_id": "ach:CENTURY-COURIER-01",
+    "theme_id": "omni_origin_default",
+    "category": "achievement",
+    "name": "百封特急件",
+    "rarity": "UR",
+    "metadata_json": {
+      "condition": "累計送達 100 項現實生產力任務。",
+      "reward": "解鎖荷米斯【耀金神官】動態頭像框 + 1 張必出 SSR 卡包券"
+    }
+  }
+]

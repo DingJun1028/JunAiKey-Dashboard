@@ -1,0 +1,59 @@
+{
+  "world_meta": {
+    "id": "cultivation_default",
+    "name": "太虛修仙錄：逆天成道",
+    "theme_style": "水墨山水 × 仙俠玄幻",
+    "core_tension": "順天 (Compliance) vs 逆天 (Defiance)",
+    "base_name": "洞府 (Cave Abode)",
+    "debuff_name": "心魔 (Mental Demon, 費用 +2，連續 2 回合後第 3 回合免疫)",
+    "resource_name": "靈氣 / 靈石",
+    "artifact_core": "太虛道種 (TAIXU-SEED-01)"
+  },
+  "companion": {
+    "default_name": "青鸞・靈鶴精靈",
+    "personality_tags": ["#溫柔鼓勵", "#仙風道骨", "#耐心引導", "#平靜陪伴"],
+    "dialogues": {
+      "check_in": "道友早安，洞府靈氣已校準，今日的第一道功課準備開始了嗎？",
+      "task_done": "功成！此番修行已圓滿達成。",
+      "sealed_comfort": "莫急，心魔只會拖慢修行，不會斷絕道途。休息片刻，第三回合再戰。",
+      "journal_prompt": "今日修行進入結算，要將體悟封存進洞府日誌嗎？"
+    }
+  },
+  "roles_and_stances": {
+    "title": "修仙者",
+    "forms": [
+      { "tag": "#日常修行", "mode": "日常執行與清單清理", "color": "#4CAF50" },
+      { "tag": "#閉關潛修", "mode": "深度專注 / 番茄鐘勿擾", "color": "#9E9E9E" },
+      { "tag": "#論道講法", "mode": "公開發表 / 會議與決策", "color": "#FFC107" },
+      { "tag": "#雲遊探索", "mode": "學習探索 / 復盤與休憩", "color": "#03A9F4" }
+    ]
+  },
+  "productivity_mapping": {
+    "xp": "道行 (XP)",
+    "daily_checkin": "洞府校準",
+    "habits": "功法連鎖",
+    "tasks": "修行任務",
+    "activities": "歷練遠征",
+    "commitments": "誓約 (Devotion)",
+    "events": "天機異象",
+    "milestones": "境界突破",
+    "journal": "洞府日誌",
+    "memories": "輪迴名冊",
+    "achievements": "道果印記"
+  },
+  "collection_system": {
+    "item_categories": ["#法器", "#丹藥", "#符籙", "#消耗靈石"],
+    "card_pools": ["cultivator124 (修仙者)", "dao124 (道軌)"],
+    "rarities": ["C", "R", "SR", "SSR", "UR", "SEC"],
+    "shard_name": "先天道韻碎片",
+    "starter_items": [
+      { "name": "聚靈葫蘆", "effect": "每日首次完成 3 項任務時，額外獲得 +10% 道行" },
+      { "name": "靜心符", "effect": "校準獲得，可立即消除當日 1 次心魔懲罰" }
+    ]
+  },
+  "event_and_lore": {
+    "positive_events": ["靈感頓悟", "福緣降臨", "天材地寶"],
+    "negative_events": ["心魔滋生", "天劫干擾", "走火入魔"],
+    "achievement_titles": ["初窺門徑", "築基成功", "金丹大成", "元嬰出竅", "化神通天"]
+  }
+}

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>萬能元鑰・始源 — 維度信使 RPG 生產力原型</title>
+  <style>
+    :root {
+      --accent: #00A8C6;
+      --bg: #0F172A;
+      --card-bg: #1E293B;
+      --border: #334155;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --gold: #D4AF37;
+      --danger: #F59E0B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    header {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      transition: border-color 0.3s;
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .title h1 { font-size: 1.25rem; color: var(--accent); }
+    .title p { font-size: 0.85rem; color: var(--muted); }
+    .stats { display: flex; gap: 16px; font-size: 0.9rem; font-weight: bold; }
+    .stats span { background: #0F172A; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); }
+    .xp-bar { width: 100%; height: 8px; background: #0F172A; border-radius: 4px; margin-top: 12px; overflow: hidden; }
+    .xp-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s, background 0.3s; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 720px) { .grid { grid-template-columns: 1.2fr 0.8fr; } }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 { font-size: 1.05rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .spirit-box {
+      background: #0F172A;
+      border-left: 4px solid var(--accent);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    .forms { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #0F172A;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #0F172A; font-weight: bold; border-color: var(--accent); }
+    button.active { background: var(--accent); color: #0F172A; font-weight: bold; }
+    button.warn { border-color: var(--danger); color: var(--danger); }
+
+    .task-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    .task-form input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0F172A;
+      color: var(--text);
+    }
+    .quest-item {
+      background: #0F172A;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .quest-item.sealed { border-color: var(--danger); }
+    .quest-item.done { opacity: 0.55; text-decoration: line-through; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      background: var(--border);
+    }
+    .badge.seal { background: rgba(245, 158, 11, 0.2); color: var(--danger); }
+    .badge.immune { background: rgba(0, 168, 198, 0.2); color: #38BDF8; }
+
+    .gacha-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+    .card-tile {
+      background: #0F172A;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.82rem;
+    }
+    .card-tile.SSR { border-color: #38BDF8; }
+    .card-tile.UR { border-color: var(--gold); }
+    .card-tile.SEC { border-color: #A855F7; box-shadow: 0 0 8px rgba(168, 85, 247, 0.4); }
+    .log-area { font-size: 0.8rem; color: var(--muted); max-height: 140px; overflow-y: auto; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <header id="header">
+    <div class="top-bar">
+      <div class="title">
+        <h1>萬能元鑰・始源｜主堡中樞</h1>
+        <p id="formLabel">當前形態：標準特派（日常執行與清單清理）</p>
+      </div>
+      <div class="stats">
+        <span>Lv. <b id="lv">1</b></span>
+        <span>XP: <b id="xp">0</b> / <b id="xpNext">100</b></span>
+        <span>碎片: <b id="shards">120</b></span>
+        <span>簽到: <b id="streak">0</b> 天</span>
+      </div>
+    </div>
+    <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+  </header>
+
+  <div class="grid">
+    <!-- 左欄：精靈與任務 -->
+    <div class="panel">
+      <h2>
+        <span>荷米斯・萬能精靈</span>
+        <button class="primary" onclick="checkIn()">每日燈塔校準（簽到）</button>
+      </h2>
+      <div class="spirit-box" id="spiritMsg">
+        早安，冒險者。主堡燈塔已校準，今天的第一封特急件準備好了嗎？
+      </div>
+      <div class="forms">
+        <button class="active" onclick="switchForm('標準特派', '#00A8C6', '日常執行與清單清理', this)">標準特派</button>
+        <button onclick="switchForm('零度潛行', '#9CA3AF', '深度專注 / 番茄鐘勿擾', this)">零度潛行</button>
+        <button onclick="switchForm('耀金神官', '#D4AF37', '公開發表 / 會議與決策', this)">耀金神官</button>
+        <button onclick="switchForm('便服調查員', '#10B981', '學習探索 / 復盤與休憩', this)">便服調查員</button>
+      </div>
+
+      <h2><span>加密特急件（任務板）</span></h2>
+      <div class="task-form">
+        <input type="text" id="newTaskTitle" placeholder="輸入新的特急件任務名稱..." />
+        <button class="primary" onclick="addTask()">新增</button>
+      </div>
+      <div id="questList"></div>
+
+      <div class="log-area" id="logArea"></div>
+    </div>
+
+    <!-- 右欄：抽卡與收藏 -->
+    <div class="panel">
+      <h2>
+        <span>維度檔案庫（抽卡台）</span>
+        <button class="primary" onclick="pullPack()">開啟卡包 (100 碎片)</button>
+      </h2>
+      <p style="font-size: 0.82rem; color: var(--muted);">
+        每包 3 張卡牌（機率：C/R 65%、SR 22%、SSR 10%、UR/SEC 3%）。<br/>
+        已收集：<b id="colCount">0</b> 種
+      </p>
+      <div class="gacha-results" id="gachaResults"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      lv: 1,
+      xp: 0,
+      shards: 120,
+      streak: 0,
+      checkedIn: false,
+      quests: [
+        { id: 1, title: "整理今日工作優先清單", type: "habit", xp: 15, shards: 5, seal: 0, done: false },
+        { id: 2, title: "完成核心專案文件草稿", type: "task", xp: 80, shards: 30, seal: 0, done: false },
+        { id: 3, title: "睡前填寫主堡日誌（日記）", type: "journal", xp: 50, shards: 20, seal: 0, done: false }
+      ],
+      collection: {}
+    };
+
+    const cardPool = [
+      { id: "courier:DC01-023", name: "水星引航員", rarity: "C" },
+      { id: "courier:DC01-009", name: "時空通關令：特急件", rarity: "R" },
+      { id: "courier:DC01-014", name: "機械貓頭鷹：戰術掃描", rarity: "R" },
+      { id: "courier:DC01-004", name: "便服巡行·調查員荷米斯", rarity: "SR" },
+      { id: "courier:DC01-008", name: "協議覆寫·四維同調", rarity: "SR" },
+      { id: "courier:DC01-001", name: "標準特派·荷米斯", rarity: "SSR" },
+      { id: "courier:DC01-011", name: "智略神盾·雅典娜", rarity: "SSR" },
+      { id: "courier:DC01-017", name: "輝耀狙擊·阿波羅", rarity: "SSR" },
+      { id: "courier:DC01-003", name: "耀金神官·使徒荷米斯", rarity: "UR" },
+      { id: "omni:OMNI-CORE-01", name: "萬能元鑰核心", rarity: "SEC" }
+    ];
+
+    function xpForNext(lv) { return Math.floor(100 * Math.pow(lv, 1.5)); }
+
+    function log(msg) {
+      const area = document.getElementById("logArea");
+      const time = new Date().toLocaleTimeString();
+      area.innerHTML = `<div>[${time}] ${msg}</div>` + area.innerHTML;
+    }
+
+    function setSpirit(msg) {
+      document.getElementById("spiritMsg").innerText = msg;
+    }
+
+    function gainReward(xp, shards) {
+      state.xp += xp;
+      state.shards += shards;
+      let next = xpForNext(state.lv);
+      while (state.xp >= next) {
+        state.xp -= next;
+        state.lv++;
+        next = xpForNext(state.lv);
+        log(`🎉 等級提升！成為 Lv.${state.lv} 維度信使`);
+        setSpirit(`恭喜升級到 Lv.${state.lv}！主堡燈塔更加明亮了。`);
+      }
+      render();
+    }
+
+    function checkIn() {
+      if (state.checkedIn) {
+        setSpirit("今天已經校準過燈塔囉，專心送達手邊的特急件吧！");
+        return;
+      }
+      state.checkedIn = true;
+      state.streak++;
+      gainReward(20, 15);
+      log("完成每日燈塔校準：+20 XP、+15 碎片");
+      setSpirit("燈塔校準完成！已為你補充今日的超頻代幣與 15 碎片。");
+    }
+
+    function switchForm(name, color, desc, btn) {
+      document.documentElement.style.setProperty("--accent", color);
+      document.getElementById("formLabel").innerText = `當前形態：${name}（${desc}）`;
+      document.querySelectorAll(".forms button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      setSpirit(`已切換至【${name}】形態——${desc}模式啟動。`);
+      log(`形態切換：${name}`);
+    }
+
+    function addTask() {
+      const input = document.getElementById("newTaskTitle");
+      const title = input.value.trim();
+      if (!title) return;
+      state.quests.unshift({ id: Date.now(), title, type: "task", xp: 30, shards: 10, seal: 0, done: false });
+      input.value = "";
+      log(`新增特急件：${title}`);
+      render();
+    }
+
+    function completeTask(id) {
+      const q = state.quests.find(item => item.id === id);
+      if (!q || q.done) return;
+      q.done = true;
+      gainReward(q.xp, q.shards);
+      log(`簽收完成【${q.title}】：+${q.xp} XP、+${q.shards} 碎片`);
+      setSpirit("簽收完畢！這份真相已準時送達主堡。");
+    }
+
+    function sealTask(id) {
+      const q = state.quests.find(item => item.id === id);
+      if (!q || q.done) return;
+      if (q.seal >= 2) {
+        q.seal = 0;
+        log(`【${q.title}】觸發遞減保護：第三回合自動獲得【免疫封緘】！`);
+        setSpirit("別擔心，連續兩次封緘後，第三回合會自動解除！休息一下再出發。");
+      } else {
+        q.seal++;
+        log(`【${q.title}】暫時延後，獲得【封緘 ${q.seal}】`);
+        setSpirit(`這封信先放著吧（封緘 ${q.seal}/2），記得我們隨時都能重新啟程。`);
+      }
+      render();
+    }
+
+    function pullPack() {
+      if (state.shards < 100) {
+        setSpirit("碎片不足 100！快去簽收幾封特急件再來吧。");
+        return;
+      }
+      state.shards -= 100;
+      const results = [];
+      for (let i = 0; i < 3; i++) {
+        const r = Math.random() * 100;
+        let rarityPool;
+        if (r < 3) rarityPool = cardPool.filter(c => c.rarity === "UR" || c.rarity === "SEC");
+        else if (r < 13) rarityPool = cardPool.filter(c => c.rarity === "SSR");
+        else if (r < 35) rarityPool = cardPool.filter(c => c.rarity === "SR");
+        else rarityPool = cardPool.filter(c => c.rarity === "C" || c.rarity === "R");
+        const picked = rarityPool[Math.floor(Math.random() * rarityPool.length)];
+        results.push(picked);
+        state.collection[picked.id] = (state.collection[picked.id] || 0) + 1;
+      }
+      const box = document.getElementById("gachaResults");
+      box.innerHTML = results.map(c =>
+        `<div class="card-tile ${c.rarity}">
+          <div><b>[${c.rarity}]</b></div>
+          <div>${c.name}</div>
+          <div style="color:#94A3B8;font-size:0.7rem;">${c.id}</div>
+        </div>`
+      ).join("");
+      log(`開啟標準卡包：獲得 ${results.map(c => c.name).join("、")}`);
+      setSpirit("卡包已開啟！快看看這次收錄了哪位維度信使的檔案。");
+      render();
+    }
+
+    function render() {
+      const next = xpForNext(state.lv);
+      document.getElementById("lv").innerText = state.lv;
+      document.getElementById("xp").innerText = state.xp;
+      document.getElementById("xpNext").innerText = next;
+      document.getElementById("shards").innerText = state.shards;
+      document.getElementById("streak").innerText = state.streak;
+      document.getElementById("xpFill").style.width = `${Math.min(100, (state.xp / next) * 100)}%`;
+      document.getElementById("colCount").innerText = Object.keys(state.collection).length;
+
+      const list = document.getElementById("questList");
+      list.innerHTML = state.quests.map(q => {
+        const sealBadge = q.seal > 0
+          ? `<span class="badge seal">封緘 ${q.seal}</span>`
+          : "";
+        return `<div class="quest-item ${q.done ? 'done' : ''} ${q.seal > 0 ? 'sealed' : ''}">
+          <div>
+            <b>${q.title}</b> ${sealBadge}
+            <div style="font-size:0.75rem;color:#94A3B8;">+${q.xp} XP / +${q.shards} 碎片</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${!q.done ? `<button class="warn" onclick="sealTask(${q.id})">延後</button>` : ''}
+            ${!q.done ? `<button class="primary" onclick="completeTask(${q.id})">簽收</button>` : '<span style="font-size:0.8rem;">已送達</span>'}
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
