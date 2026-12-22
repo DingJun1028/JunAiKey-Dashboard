@@ -139,6 +139,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /api/sync/{entityType}:
     get:
@@ -190,6 +194,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /api/search:
     post:
@@ -282,8 +290,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
 components:
+  responses:
+    PayloadTooLarge:
+      description: 請求 Payload 超過 128 KB 硬上限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            error:
+              code: PAYLOAD_TOO_LARGE
+              message: Payload exceeds 128KB limit
+
+    RateLimited:
+      description: 請求過於頻繁（/api/sync* 為 60 次/分；/api/sprite/* 為 10 次/分）
+      headers:
+        Retry-After:
+          description: 建議重試前等待的秒數
+          schema:
+            type: integer
+            example: 42
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+            example: 10
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+            example: 0
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            error:
+              code: RATE_LIMITED
+              message: 請求過於頻繁，請於 42 秒後再試
+
   securitySchemes:
     SupabaseBearerAuth:
       type: http
