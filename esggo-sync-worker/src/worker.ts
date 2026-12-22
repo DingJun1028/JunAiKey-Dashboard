@@ -123,12 +123,20 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const sb = rpgClient(c);
     const { data, error } = await sb.from('rpg_characters').select('*').eq('user_id', userId).maybeSingle();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
-    if (!data) {
-      const { data: created, error: cErr } = await sb.from('rpg_characters').insert({ user_id: userId }).select().single();
+    let character = data;
+    if (!character) {
+      const { data: created, error: cErr } = await sb.from('rpg_characters').insert({ user_id: userId, worldview: 'omnikey-origin' }).select().single();
       if (cErr) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: cErr.message } }, 500);
-      return c.json({ ok: true, character: created }, 200);
+      character = created;
     }
-    return c.json({ ok: true, character: data }, 200);
+    // 確保預設世界觀列存在
+    await sb.from('rpg_worldviews').upsert({
+      user_id: userId,
+      code: 'omnikey-origin',
+      name: '萬能元鑰・始源',
+      vocab: {},
+    }, { onConflict: 'user_id,code' });
+    return c.json({ ok: true, character }, 200);
   });
 
   // 增加 XP
