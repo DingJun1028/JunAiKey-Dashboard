@@ -349,7 +349,7 @@ export class JunAiKeyService {
         try {
           await (this.supabase as any).from('omniesggo_master').upsert({
             id,
-            entity_type: 'memory',
+            entity_type: 'omni_memory',
             origin: { region: 'worker', nodeId: 'junaikey' },
             timestamp: Date.now(),
             meta: { memoryType: data.memoryType, tags: data.tags, importance: data.importance, content: data.content },
@@ -380,7 +380,7 @@ export class JunAiKeyService {
     // 從 Supabase 載入持久化的記憶
     if (this.supabase) {
       try {
-        let query = (this.supabase as any).from('omniesggo_master').select('id, meta, timestamp').eq('entity_type', 'memory');
+        let query = (this.supabase as any).from('omniesggo_master').select('id, meta, timestamp').eq('entity_type', 'omni_memory');
         if (data.memoryTypes && data.memoryTypes.length > 0) {
           // Supabase 不支援 array contains 直接過濾，先載入再過濾
         }

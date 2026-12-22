@@ -36,6 +36,9 @@ export function SyncWorkbench() {
   const templates = useSyncByType(client, 'space_template');
   const cards = useSyncByType(client, 'tcg_card');
   const auditLogs = useSyncByType(client, 'esg_audit_log');
+  const memories = useSyncByType(client, 'omni_memory');
+  const comms = useSyncByType(client, 'omni_comm');
+  const evolutions = useSyncByType(client, 'omni_evolution');
 
   const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,6 +51,9 @@ export function SyncWorkbench() {
   useSupabaseRealtime('space_template', () => void templates.refresh());
   useSupabaseRealtime('tcg_card', () => void cards.refresh());
   useSupabaseRealtime('esg_audit_log', () => void auditLogs.refresh());
+  useSupabaseRealtime('omni_memory', () => void memories.refresh());
+  useSupabaseRealtime('omni_comm', () => void comms.refresh());
+  useSupabaseRealtime('omni_evolution', () => void evolutions.refresh());
   const [verifying, setVerifying] = useState(false);
 
   // 清理 BroadcastChannel 資源（無漏真智）
@@ -67,12 +73,12 @@ export function SyncWorkbench() {
       chartInstance.current = new mod.Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log'],
+          labels: ['task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log', 'omni_memory', 'omni_comm', 'omni_evolution'],
           datasets: [
             {
               label: '實體數量',
-              data: [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length],
-              backgroundColor: ['#38bdf8', '#34d399', '#fbbf24', '#22d3ee', '#2dd4bf'],
+              data: [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length, memories.items.length, comms.items.length, evolutions.items.length],
+              backgroundColor: ['#38bdf8', '#34d399', '#fbbf24', '#22d3ee', '#2dd4bf', '#a78bfa', '#fb7185', '#f97316'],
             },
           ],
         },
@@ -91,7 +97,7 @@ export function SyncWorkbench() {
         chartInstance.current = null;
       }
     };
-  }, [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length]);
+  }, [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length, memories.items.length, comms.items.length, evolutions.items.length]);
 
   // 計算當前全表 Merkle Checksum
   const handleVerifyMerkle = useCallback(async () => {
@@ -102,11 +108,14 @@ export function SyncWorkbench() {
       ...templates.items,
       ...cards.items,
       ...auditLogs.items,
+      ...memories.items,
+      ...comms.items,
+      ...evolutions.items,
     ] as Immutable<EntityEnvelopeMap[EntityType]>[];
     const snap = await buildMerkleSnapshot<EntityType>(allRecords);
     setSnapshot(snap);
     setVerifying(false);
-  }, [tasks.items, metrics.items, templates.items, cards.items]);
+  }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
 
   return (
     <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen">
@@ -308,6 +317,100 @@ export function SyncWorkbench() {
                   {log.meta.targetEntityId} — {log.meta.summary ?? '無備註'}
                 </span>
                 <span className="text-slate-400 shrink-0">{log.meta.sourceOrigin}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 6. omni_memory */}
+        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-violet-300">
+              omni_memory ({memories.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void memories.upsert(`mem-${Date.now()}`, {
+                  kind: 'episodic',
+                  content: '今日靈感：TypeBox AOT 驗證',
+                  tags: ['idea', 'typebox'],
+                  importance: 0.8,
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-violet-600/80 hover:bg-violet-500"
+            >
+              + 新增記憶
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {memories.items.map((m) => (
+              <li key={m.id} className="flex justify-between p-2 rounded bg-black/20">
+                <span>{m.meta.content?.toString().slice(0, 40)}</span>
+                <span className="text-violet-400">{m.meta.kind}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 7. omni_comm */}
+        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-rose-300">
+              omni_comm ({comms.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void comms.upsert(`comm-${Date.now()}`, {
+                  operation: 'outbound',
+                  content: '技術更新通知草稿',
+                  language: 'zh-TW',
+                  status: 'draft',
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-rose-600/80 hover:bg-rose-500"
+            >
+              + 新增溝通
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {comms.items.map((c) => (
+              <li key={c.id} className="flex justify-between p-2 rounded bg-black/20">
+                <span>{c.meta.content?.toString().slice(0, 40)}</span>
+                <span className="text-rose-400">{c.meta.status ?? c.meta.operation}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 8. omni_evolution */}
+        <section className="md:col-span-2 p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-orange-300">
+              omni_evolution ({evolutions.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void evolutions.upsert(`evo-${Date.now()}`, {
+                  period: '2026-W51',
+                  metrics: { tasksCompleted: 12, deepWorkHours: 18.5, knowledgeOutput: 3, apiCost: 0.42 },
+                  improvements: ['減少重複任務', '提升知識複利'],
+                  technicalDebt: 0.12,
+                  delta: 0.15,
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-orange-600/80 hover:bg-orange-500"
+            >
+              + 新增熵減報告
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {evolutions.items.map((e) => (
+              <li key={e.id} className="flex justify-between gap-2 p-2 rounded bg-black/20">
+                <span>
+                  <span className="text-orange-400 font-medium">[{e.meta.period}]</span>{' '}
+                  任務 {e.meta.metrics?.tasksCompleted} · 深度工作 {e.meta.metrics?.deepWorkHours}h
+                </span>
+                <span className="text-slate-400 shrink-0">debt: {e.meta.technicalDebt}</span>
               </li>
             ))}
           </ul>

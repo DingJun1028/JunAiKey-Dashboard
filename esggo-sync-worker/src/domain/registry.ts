@@ -82,6 +82,55 @@ export const EsgAuditLogMetaSchema = Type.Object({
 
 export type EsgAuditLogMeta = Static<typeof EsgAuditLogMetaSchema>;
 
+/** 實體 6：omni_memory（個人第二大腦） */
+export const OmniMemoryMetaSchema = Type.Object({
+  kind: Type.Union([
+    Type.Literal('episodic'),   // 會議逐字稿、靈感閃念、每日日誌
+    Type.Literal('semantic'),   // 技術筆記、書摘、架構決策
+    Type.Literal('emotion'),    // 專注度、疲勞度與情緒快照
+  ]),
+  content: Type.String({ minLength: 1 }),
+  tags: Type.Array(Type.String()),
+  importance: Type.Number({ minimum: 0, maximum: 1 }),
+  valence: Type.Optional(Type.Number({ minimum: -1, maximum: 1 })), // 情緒快照 valence
+});
+
+export type OmniMemoryMeta = Static<typeof OmniMemoryMetaSchema>;
+
+/** 實體 7：omni_comm（對外輸出與多語溝通） */
+export const OmniCommMetaSchema = Type.Object({
+  operation: Type.Union([
+    Type.Literal('inbound'),
+    Type.Literal('outbound'),
+  ]),
+  content: Type.String({ minLength: 1 }),
+  language: Type.Optional(Type.String()),
+  style: Type.Optional(Type.String()),
+  status: Type.Optional(Type.Union([
+    Type.Literal('draft'),
+    Type.Literal('sent'),
+    Type.Literal('archived'),
+  ])),
+});
+
+export type OmniCommMeta = Static<typeof OmniCommMetaSchema>;
+
+/** 實體 8：omni_evolution（每週熵減報告） */
+export const OmniEvolutionMetaSchema = Type.Object({
+  period: Type.String({ minLength: 1 }), // e.g., "2026-W51"
+  metrics: Type.Object({
+    tasksCompleted: Type.Integer({ minimum: 0 }),
+    deepWorkHours: Type.Number({ minimum: 0 }),
+    knowledgeOutput: Type.Integer({ minimum: 0 }),
+    apiCost: Type.Number({ minimum: 0 }),
+  }),
+  improvements: Type.Array(Type.String()),
+  technicalDebt: Type.Number({ minimum: 0, maximum: 1 }),
+  delta: Type.Optional(Type.Number()),
+});
+
+export type OmniEvolutionMeta = Static<typeof OmniEvolutionMetaSchema>;
+
 // ============================================================
 // 2. 泛型 Envelope 工廠（無相可執）
 // ============================================================
@@ -92,6 +141,9 @@ export const EntityTypeSchema = Type.Union([
   Type.Literal('space_template'),
   Type.Literal('tcg_card'),
   Type.Literal('esg_audit_log'),
+  Type.Literal('omni_memory'),
+  Type.Literal('omni_comm'),
+  Type.Literal('omni_evolution'),
 ]);
 
 export type EntityType = Static<typeof EntityTypeSchema>;
@@ -118,6 +170,9 @@ export const META_SCHEMAS = {
   space_template: SpaceTemplateMetaSchema,
   tcg_card: TcgCardMetaSchema,
   esg_audit_log: EsgAuditLogMetaSchema,
+  omni_memory: OmniMemoryMetaSchema,
+  omni_comm: OmniCommMetaSchema,
+  omni_evolution: OmniEvolutionMetaSchema,
 } as const;
 
 export const ENVELOPE_SCHEMAS = {
@@ -126,6 +181,9 @@ export const ENVELOPE_SCHEMAS = {
   space_template: createEnvelopeSchema('space_template', SpaceTemplateMetaSchema),
   tcg_card: createEnvelopeSchema('tcg_card', TcgCardMetaSchema),
   esg_audit_log: createEnvelopeSchema('esg_audit_log', EsgAuditLogMetaSchema),
+  omni_memory: createEnvelopeSchema('omni_memory', OmniMemoryMetaSchema),
+  omni_comm: createEnvelopeSchema('omni_comm', OmniCommMetaSchema),
+  omni_evolution: createEnvelopeSchema('omni_evolution', OmniEvolutionMetaSchema),
 } as const;
 
 export type EntityMetaMap = {
@@ -147,6 +205,9 @@ const COMPILED_VALIDATORS: {
   space_template: TypeCompiler.Compile(ENVELOPE_SCHEMAS.space_template),
   tcg_card: TypeCompiler.Compile(ENVELOPE_SCHEMAS.tcg_card),
   esg_audit_log: TypeCompiler.Compile(ENVELOPE_SCHEMAS.esg_audit_log),
+  omni_memory: TypeCompiler.Compile(ENVELOPE_SCHEMAS.omni_memory),
+  omni_comm: TypeCompiler.Compile(ENVELOPE_SCHEMAS.omni_comm),
+  omni_evolution: TypeCompiler.Compile(ENVELOPE_SCHEMAS.omni_evolution),
 };
 
 // ============================================================
@@ -193,7 +254,7 @@ export function routeIncomingSync(raw: unknown): Result<Immutable<AnyEntityEnvel
 
   const type = (raw as { entityType: string }).entityType;
 
-  if (type === 'task' || type === 'esg_metric' || type === 'space_template' || type === 'tcg_card' || type === 'esg_audit_log') {
+  if (type === 'task' || type === 'esg_metric' || type === 'space_template' || type === 'tcg_card' || type === 'esg_audit_log' || type === 'omni_memory' || type === 'omni_comm' || type === 'omni_evolution') {
     return validateWithMeta(type, raw);
   }
 
@@ -213,6 +274,9 @@ const COMPILED_META_VALIDATORS = {
   space_template: TypeCompiler.Compile(META_SCHEMAS.space_template),
   tcg_card: TypeCompiler.Compile(META_SCHEMAS.tcg_card),
   esg_audit_log: TypeCompiler.Compile(META_SCHEMAS.esg_audit_log),
+  omni_memory: TypeCompiler.Compile(META_SCHEMAS.omni_memory),
+  omni_comm: TypeCompiler.Compile(META_SCHEMAS.omni_comm),
+  omni_evolution: TypeCompiler.Compile(META_SCHEMAS.omni_evolution),
 } as const;
 
 export function validateEntityMeta(entityType: string, meta: unknown): string[] | null {

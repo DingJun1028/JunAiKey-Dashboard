@@ -108,6 +108,95 @@ describe('Entity Registry Meta Validators (All Types)', () => {
     }
   });
 
+  it('9. omni_memory 合法 meta 應通過', () => {
+    expect(
+      validateEntityMeta('omni_memory', {
+        kind: 'episodic',
+        content: '今日靈感：TypeBox AOT 驗證',
+        tags: ['idea', 'typebox'],
+        importance: 0.8,
+      })
+    ).toBeNull();
+
+    const errors = validateEntityMeta('omni_memory', {
+      kind: 'invalid',
+      content: '',
+      tags: 'not-array',
+      importance: 2,
+    });
+    expect(errors).not.toBeNull();
+  });
+
+  it('10. omni_comm 合法 meta 應通過', () => {
+    expect(
+      validateEntityMeta('omni_comm', {
+        operation: 'outbound',
+        content: '技術更新通知草稿',
+        language: 'zh-TW',
+        status: 'draft',
+      })
+    ).toBeNull();
+
+    const errors = validateEntityMeta('omni_comm', {
+      operation: 'invalid',
+      content: '',
+    });
+    expect(errors).not.toBeNull();
+  });
+
+  it('11. omni_evolution 合法 meta 應通過', () => {
+    expect(
+      validateEntityMeta('omni_evolution', {
+        period: '2026-W51',
+        metrics: { tasksCompleted: 12, deepWorkHours: 18.5, knowledgeOutput: 3, apiCost: 0.42 },
+        improvements: ['減少重複任務'],
+        technicalDebt: 0.12,
+      })
+    ).toBeNull();
+
+    const errors = validateEntityMeta('omni_evolution', {
+      period: '',
+      metrics: { tasksCompleted: -1, deepWorkHours: -1, knowledgeOutput: -1, apiCost: -1 },
+      improvements: 'not-array',
+      technicalDebt: 2,
+    });
+    expect(errors).not.toBeNull();
+  });
+
+  it('12. 新增 3 種 entityType envelope 驗證', () => {
+    const memEnvelope = {
+      id: 'mem-001',
+      entityType: 'omni_memory',
+      origin: { region: 'ap-east-1', nodeId: 'worker-01' },
+      timestamp: Date.now(),
+      meta: { kind: 'episodic', content: 'test', tags: [], importance: 0.5 },
+    };
+    expect(validateWithMeta('omni_memory', memEnvelope).isOk()).toBe(true);
+
+    const commEnvelope = {
+      id: 'comm-001',
+      entityType: 'omni_comm',
+      origin: { region: 'ap-east-1', nodeId: 'worker-01' },
+      timestamp: Date.now(),
+      meta: { operation: 'outbound', content: 'test' },
+    };
+    expect(validateWithMeta('omni_comm', commEnvelope).isOk()).toBe(true);
+
+    const evoEnvelope = {
+      id: 'evo-001',
+      entityType: 'omni_evolution',
+      origin: { region: 'ap-east-1', nodeId: 'worker-01' },
+      timestamp: Date.now(),
+      meta: { period: '2026-W51', metrics: { tasksCompleted: 0, deepWorkHours: 0, knowledgeOutput: 0, apiCost: 0 }, improvements: [], technicalDebt: 0 },
+    };
+    expect(validateWithMeta('omni_evolution', evoEnvelope).isOk()).toBe(true);
+  });
+
+  it('13. routeIncomingSync 路由新類型應成功', () => {
+    const result = routeIncomingSync({ entityType: 'omni_memory', id: 'mem-001', origin: { region: 'r', nodeId: 'n' }, timestamp: 1, meta: { kind: 'semantic', content: 'test', tags: [], importance: 0.5 } });
+    expect(result.isOk()).toBe(true);
+  });
+
   it('9. esg_audit_log 非法 action 應失敗', () => {
     const envelope = {
       id: 'audit-bad-001',
