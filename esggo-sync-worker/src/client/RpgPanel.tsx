@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from './useSupabaseRealtime';
 import { WV } from './worldview';
+const TAB_TO_KEY: Record<string, string> = {
+  '角色': 'character', '任務': 'task', '習慣': 'habit', '日記': 'diary', '回憶': 'memory',
+  '成就': 'achievement', '物品': 'item', '卡牌': 'card', '碎片': 'fragment', '技能': 'skill',
+  '建設': 'building', '徽章': 'badge', '稱號': 'title', '里程碑': 'milestone',
+  '承諾': 'commitment', '社群': 'community',
+};
 
 const API_BASE = 'https://sync.esggo.co';
 
@@ -22,7 +28,7 @@ async function api(path: string, init?: RequestInit) {
   return res.json();
 }
 
-const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾', '社群'] as const;
+const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾', '社群', '世界觀'] as const;
 const TAB_LABEL: Record<string, string> = {
   '角色': WV.character,
   '任務': WV.task,
@@ -61,10 +67,11 @@ export function RpgPanel() {
   const [milestones, setMilestones] = useState<any[]>([]);
   const [commitments, setCommitments] = useState<any[]>([]);
   const [community, setCommunity] = useState<any[]>([]);
+  const [worldviews, setWorldviews] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm, co] = await Promise.all([
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm, co, wv] = await Promise.all([
       api('/api/rpg/character'),
       api('/api/rpg/tasks'),
       api('/api/rpg/habits'),
@@ -81,6 +88,7 @@ export function RpgPanel() {
       api('/api/rpg/milestones'),
       api('/api/rpg/commitments'),
       api('/api/rpg/community'),
+      api('/api/rpg/worldviews'),
     ]);
     if (ch?.character) setCharacter(ch.character);
     setTasks(tk?.tasks ?? []);
@@ -98,6 +106,7 @@ export function RpgPanel() {
     setMilestones(ms?.milestones ?? []);
     setCommitments(cm?.commitments ?? []);
     setCommunity(co?.posts ?? []);
+    setWorldviews(wv?.worldviews ?? []);
   }, []);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
@@ -222,6 +231,33 @@ export function RpgPanel() {
     await loadAll();
   };
 
+  const activeCode = character?.worldview ?? 'omnikey-origin';
+  const activeWv = worldviews.find((w) => w.code === activeCode);
+  const vocab = (activeWv?.vocab && Object.keys(activeWv.vocab).length) ? activeWv.vocab : WV;
+  const tabLabel = (key: string) => {
+    const gk = TAB_TO_KEY[key];
+    if (gk && vocab[gk]) return vocab[gk];
+    return TAB_LABEL[key] ?? key;
+  };
+
+  const createWorldview = async () => {
+    const code = prompt('世界觀代碼');
+    if (!code) return;
+    const name = prompt('世界觀名稱');
+    if (!name) return;
+    const vocabJson = prompt('詞彙 JSON (例 {"character":"勇者"})', '{}');
+    let v = {};
+    try { v = vocabJson ? JSON.parse(vocabJson) : {}; } catch { v = {}; }
+    await api('/api/rpg/worldviews', { method: 'POST', body: JSON.stringify({ code, name, vocab: v }) });
+    await api('/api/rpg/character/worldview', { method: 'POST', body: JSON.stringify({ code }) });
+    await loadAll();
+  };
+
+  const selectWorldview = async (code: string) => {
+    await api('/api/rpg/character/worldview', { method: 'POST', body: JSON.stringify({ code }) });
+    await loadAll();
+  };
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
@@ -238,7 +274,7 @@ export function RpgPanel() {
       )}
       <div className="flex gap-2 flex-wrap">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-2 py-1 rounded text-xs ${tab === t ? 'bg-white/20 text-white' : 'bg-white/5 text-white/60'}`}>{TAB_LABEL[t]}</button>
+          <button key={t} onClick={() => setTab(t)} className={`px-2 py-1 rounded text-xs ${tab === t ? 'bg-white/20 text-white' : 'bg-white/5 text-white/60'}`}>{tabLabel(t)}</button>
         ))}
       </div>
 
@@ -396,6 +432,18 @@ export function RpgPanel() {
             </div>
           ))}
           {community.length === 0 && <div className="text-white/50 text-xs">尚無公開承諾</div>}
+        </div>
+      )}
+      {tab === '世界觀' && (
+        <div className="space-y-2">
+          <button onClick={createWorldview} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增世界觀</button>
+          <div className="text-xs text-white/60">目前：{activeCode}</div>
+          {worldviews.map((w) => (
+            <div key={w.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
+              <span>{w.name} ({w.code})</span>
+              <button onClick={() => selectWorldview(w.code)} className="text-xs text-emerald-300">套用</button>
+            </div>
+          ))}
         </div>
       )}
       {tab === '角色' && (

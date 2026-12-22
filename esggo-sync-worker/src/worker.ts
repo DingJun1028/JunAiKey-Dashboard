@@ -557,6 +557,40 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     return c.json({ ok: true, post: data }, 200);
   });
 
+  // 世界觀（使用者自訂）
+  app.get('/api/rpg/worldviews', async (c) => {
+    const userId = c.get('userId');
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_worldviews').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, worldviews: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/worldviews', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const code = String(body?.code ?? '').trim();
+    const name = String(body?.name ?? '').trim();
+    if (!code || !name) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code/name required' } }, 400);
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name, vocab: body?.vocab ?? {} }, { onConflict: 'user_id,code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, worldview: data }, 200);
+  });
+  app.post('/api/rpg/character/worldview', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const code = String(body?.code ?? '').trim();
+    if (!code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code required' } }, 400);
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_characters').update({ worldview: code, updated_at: new Date().toISOString() }).eq('user_id', userId).select().maybeSingle();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    if (!data) {
+      const { data: created } = await sb.from('rpg_characters').insert({ user_id: userId, worldview: code }).select().single();
+      return c.json({ ok: true, character: created }, 200);
+    }
+    return c.json({ ok: true, character: data }, 200);
+  });
+
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();
