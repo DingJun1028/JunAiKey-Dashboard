@@ -33,7 +33,11 @@ const SpriteThinkRequestSchema = Type.Object({
 });
 const validateSpriteThink = TypeCompiler.Compile(SpriteThinkRequestSchema);
 
-export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
+export function createWorkerApp(
+  storageFactory: (env: Env) => SyncStorage,
+  rpgClientFactory?: (c: any) => any
+) {
+  const makeRpgClient = rpgClientFactory ?? ((c: any) => makeRpgClient(c));
   const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
   // 結構化請求日誌（所有 /api/*）
@@ -120,7 +124,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 角色資料（取得或建立）
   app.get('/api/rpg/character', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_characters').select('*').eq('user_id', userId).maybeSingle();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     let character = data;
@@ -146,7 +150,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const amount = Number(body?.amount ?? 0);
     const reason = String(body?.reason ?? 'manual');
     if (!Number.isFinite(amount)) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'amount required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     await sb.from('rpg_xp_events').insert({ user_id: userId, amount, reason });
     const { data: ch } = await sb.from('rpg_characters').select('*').eq('user_id', userId).maybeSingle();
     if (!ch) {
@@ -163,7 +167,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   app.post('/api/rpg/checkin', async (c) => {
     const userId = c.get('userId');
     const today = new Date().toISOString().slice(0, 10);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_daily_checkins').select('*').eq('user_id', userId).eq('checkin_date', today).maybeSingle();
     if (existing) return c.json({ ok: true, alreadyCheckedIn: true }, 200);
     // streak
@@ -191,7 +195,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 任務 CRUD
   app.get('/api/rpg/tasks', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, tasks: data ?? [] }, 200);
@@ -201,7 +205,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const title = String(body?.title ?? '').trim();
     if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_tasks').insert({
       user_id: userId,
       title,
@@ -217,7 +221,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const userId = c.get('userId');
     const id = c.req.param('id');
     const body = await c.req.json().catch(() => null);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const updates: Record<string, unknown> = {};
     if (body?.title !== undefined) updates.title = body.title;
     if (body?.status !== undefined) updates.status = body.status;
@@ -233,7 +237,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 習慣
   app.get('/api/rpg/habits', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_habits').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, habits: data ?? [] }, 200);
@@ -243,7 +247,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const name = String(body?.name ?? '').trim();
     if (!name) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'name required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_habits').insert({ user_id: userId, name, frequency: body?.frequency ?? 'daily' }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, habit: data }, 200);
@@ -251,7 +255,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   app.post('/api/rpg/habits/:id/checkin', async (c) => {
     const userId = c.get('userId');
     const id = c.req.param('id');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     await sb.from('rpg_habit_logs').insert({ habit_id: id, user_id: userId });
     const { data: h } = await sb.from('rpg_habits').select('streak').eq('id', id).eq('user_id', userId).maybeSingle();
     const newStreak = (h?.streak ?? 0) + 1;
@@ -262,7 +266,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 日記
   app.get('/api/rpg/diary', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_diary').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, entries: data ?? [] }, 200);
@@ -272,7 +276,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const content = String(body?.content ?? '').trim();
     if (!content) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'content required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_diary').insert({ user_id: userId, content, mood: body?.mood ?? null }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, entry: data }, 200);
@@ -281,7 +285,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 回憶
   app.get('/api/rpg/memories', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_memories').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, memories: data ?? [] }, 200);
@@ -292,7 +296,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const title = String(body?.title ?? '').trim();
     const content = String(body?.content ?? '').trim();
     if (!title || !content) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title/content required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_memories').insert({ user_id: userId, title, content, tags: body?.tags ?? null }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, memory: data }, 200);
@@ -301,7 +305,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 成就
   app.get('/api/rpg/achievements', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_achievements').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, achievements: data ?? [] }, 200);
@@ -311,7 +315,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const code = String(body?.code ?? '').trim();
     if (!code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_achievements').upsert({ user_id: userId, code }, { onConflict: 'user_id,code' }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, achievement: data }, 200);
@@ -320,7 +324,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 物品
   app.get('/api/rpg/items', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_items').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, items: data ?? [] }, 200);
@@ -331,7 +335,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const item_code = String(body?.itemCode ?? '').trim();
     const quantity = Number(body?.quantity ?? 1);
     if (!item_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'itemCode required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_items').select('*').eq('user_id', userId).eq('item_code', item_code).maybeSingle();
     if (existing) {
       const { data } = await sb.from('rpg_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id).select().single();
@@ -345,7 +349,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 卡牌收集
   app.get('/api/rpg/cards', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_cards').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, cards: data ?? [] }, 200);
@@ -355,7 +359,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const card_code = String(body?.cardCode ?? '').trim();
     if (!card_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'cardCode required' } }, 200);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_cards').select('*').eq('user_id', userId).eq('card_code', card_code).maybeSingle();
     if (existing) {
       const { data } = await sb.from('rpg_cards').update({ count: existing.count + 1, level: body?.level ?? existing.level }).eq('id', existing.id).select().single();
@@ -369,7 +373,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 碎片（萬能精靈碎片 / 12大元素知識碎片）
   app.get('/api/rpg/fragments', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_fragments').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, fragments: data ?? [] }, 200);
@@ -381,7 +385,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const element = body?.element ?? null;
     const amount = Number(body?.amount ?? 1);
     if (!fragment_type) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'fragmentType required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_fragments').select('*').eq('user_id', userId).eq('fragment_type', fragment_type).eq('element', element).maybeSingle();
     if (existing) {
       const { data } = await sb.from('rpg_fragments').update({ count: existing.count + amount }).eq('id', existing.id).select().single();
@@ -395,7 +399,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 技能（知識技能卡升級）
   app.get('/api/rpg/skills', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_skills').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, skills: data ?? [] }, 200);
@@ -405,7 +409,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const skill_code = String(body?.skillCode ?? '').trim();
     if (!skill_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'skillCode required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_skills').select('*').eq('user_id', userId).eq('skill_code', skill_code).maybeSingle();
     if (existing) {
       const newXp = existing.xp + Number(body?.xp ?? 10);
@@ -421,7 +425,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 建設
   app.get('/api/rpg/buildings', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_buildings').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, buildings: data ?? [] }, 200);
@@ -431,7 +435,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const building_code = String(body?.buildingCode ?? '').trim();
     if (!building_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'buildingCode required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_buildings').select('*').eq('user_id', userId).eq('building_code', building_code).maybeSingle();
     if (existing) {
       const { data } = await sb.from('rpg_buildings').update({ level: (existing.level ?? 1) + 1, status: body?.status ?? existing.status, updated_at: new Date().toISOString() }).eq('id', existing.id).select().single();
@@ -445,7 +449,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 徽章
   app.get('/api/rpg/badges', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_badges').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, badges: data ?? [] }, 200);
@@ -455,7 +459,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const badge_code = String(body?.badgeCode ?? '').trim();
     if (!badge_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'badgeCode required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_badges').upsert({ user_id: userId, badge_code }, { onConflict: 'user_id,badge_code' }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, badge: data }, 200);
@@ -464,7 +468,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 稱號
   app.get('/api/rpg/titles', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_titles').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, titles: data ?? [] }, 200);
@@ -474,7 +478,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const title_code = String(body?.titleCode ?? '').trim();
     if (!title_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'titleCode required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     if (body?.equip) {
       await sb.from('rpg_titles').update({ equipped: false }).eq('user_id', userId);
     }
@@ -486,7 +490,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 里程碑
   app.get('/api/rpg/milestones', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_milestones').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, milestones: data ?? [] }, 200);
@@ -496,7 +500,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const milestone_code = String(body?.milestoneCode ?? '').trim();
     if (!milestone_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'milestoneCode required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const completed = body?.completed === true;
     const { data, error } = await sb.from('rpg_milestones').upsert({
       user_id: userId,
@@ -511,7 +515,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 承諾系統
   app.get('/api/rpg/commitments', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_commitments').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, commitments: data ?? [] }, 200);
@@ -521,7 +525,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const title = String(body?.title ?? '').trim();
     if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     if (body?.id && body?.complete) {
       const { data, error } = await sb.from('rpg_commitments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', body.id).eq('user_id', userId).select().maybeSingle();
       if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
@@ -542,7 +546,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
 
   // 社群公開（見證型承諾分享）
   app.get('/api/rpg/community', async (c) => {
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_community_posts').select('*').order('created_at', { ascending: false }).limit(50);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, posts: data ?? [] }, 200);
@@ -553,7 +557,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const commitmentId = body?.commitmentId ?? null;
     const title = String(body?.title ?? '').trim();
     if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_community_posts').insert({
       user_id: userId,
       commitment_id: commitmentId,
@@ -568,7 +572,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   // 世界觀（使用者自訂）
   app.get('/api/rpg/worldviews', async (c) => {
     const userId = c.get('userId');
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_worldviews').select('*').eq('user_id', userId);
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, worldviews: data ?? [] }, 200);
@@ -579,7 +583,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const code = String(body?.code ?? '').trim();
     const name = String(body?.name ?? '').trim();
     if (!code || !name) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code/name required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name, vocab: body?.vocab ?? {} }, { onConflict: 'user_id,code' }).select().single();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, worldview: data }, 200);
@@ -589,7 +593,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     const body = await c.req.json().catch(() => null);
     const code = String(body?.code ?? '').trim();
     if (!code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code required' } }, 400);
-    const sb = rpgClient(c);
+    const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_characters').update({ worldview: code, updated_at: new Date().toISOString() }).eq('user_id', userId).select().maybeSingle();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     if (!data) {
