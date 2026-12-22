@@ -21,7 +21,7 @@ async function api(path: string, init?: RequestInit) {
   return res.json();
 }
 
-const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片'] as const;
+const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設'] as const;
 type Tab = (typeof TABS)[number];
 
 export function RpgPanel() {
@@ -35,10 +35,12 @@ export function RpgPanel() {
   const [items, setItems] = useState<any[]>([]);
   const [cards, setCards] = useState<any[]>([]);
   const [fragments, setFragments] = useState<any[]>([]);
+  const [skills, setSkills] = useState<any[]>([]);
+  const [buildings, setBuildings] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [ch, tk, hb, dj, mem, ach, it, cd, fr] = await Promise.all([
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd] = await Promise.all([
       api('/api/rpg/character'),
       api('/api/rpg/tasks'),
       api('/api/rpg/habits'),
@@ -48,6 +50,8 @@ export function RpgPanel() {
       api('/api/rpg/items'),
       api('/api/rpg/cards'),
       api('/api/rpg/fragments'),
+      api('/api/rpg/skills'),
+      api('/api/rpg/buildings'),
     ]);
     if (ch?.character) setCharacter(ch.character);
     setTasks(tk?.tasks ?? []);
@@ -58,6 +62,8 @@ export function RpgPanel() {
     setItems(it?.items ?? []);
     setCards(cd?.cards ?? []);
     setFragments(fr?.fragments ?? []);
+    setSkills(sk?.skills ?? []);
+    setBuildings(bd?.buildings ?? []);
   }, []);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
@@ -89,6 +95,30 @@ export function RpgPanel() {
 
   const habitCheckin = async (id: string) => {
     await api(`/api/rpg/habits/${id}/checkin`, { method: 'POST' });
+    await loadAll();
+  };
+
+  const addSkill = async () => {
+    const code = prompt('技能代碼');
+    if (!code) return;
+    await api('/api/rpg/skills', { method: 'POST', body: JSON.stringify({ skillCode: code }) });
+    await loadAll();
+  };
+
+  const upgradeSkill = async (code: string) => {
+    await api('/api/rpg/skills', { method: 'POST', body: JSON.stringify({ skillCode: code, xp: 25 }) });
+    await loadAll();
+  };
+
+  const addBuilding = async () => {
+    const code = prompt('建築代碼');
+    if (!code) return;
+    await api('/api/rpg/buildings', { method: 'POST', body: JSON.stringify({ buildingCode: code }) });
+    await loadAll();
+  };
+
+  const upgradeBuilding = async (code: string) => {
+    await api('/api/rpg/buildings', { method: 'POST', body: JSON.stringify({ buildingCode: code }) });
     await loadAll();
   };
 
@@ -194,6 +224,28 @@ export function RpgPanel() {
         <div className="space-y-2">
           {fragments.map((f) => (
             <div key={f.id} className="rounded bg-white/5 p-2 text-white text-sm">{f.fragment_type} {f.element ?? ''} x{f.count}</div>
+          ))}
+        </div>
+      )}
+      {tab === '技能' && (
+        <div className="space-y-2">
+          <button onClick={addSkill} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新增技能</button>
+          {skills.map((s) => (
+            <div key={s.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
+              <span>{s.skill_code} Lv.{s.level} XP {s.xp}/{s.max_level * 50}</span>
+              <button onClick={() => upgradeSkill(s.skill_code)} className="text-xs text-emerald-300">升級</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {tab === '建設' && (
+        <div className="space-y-2">
+          <button onClick={addBuilding} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">新建建築</button>
+          {buildings.map((b) => (
+            <div key={b.id} className="rounded bg-white/5 p-2 text-white text-sm flex justify-between">
+              <span>{b.building_code} Lv.{b.level} ({b.status})</span>
+              <button onClick={() => upgradeBuilding(b.building_code)} className="text-xs text-emerald-300">升級</button>
+            </div>
           ))}
         </div>
       )}

@@ -383,6 +383,56 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     return c.json({ ok: true, fragment: data }, 200);
   });
 
+  // 技能（知識技能卡升級）
+  app.get('/api/rpg/skills', async (c) => {
+    const userId = c.get('userId');
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_skills').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, skills: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/skills', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const skill_code = String(body?.skillCode ?? '').trim();
+    if (!skill_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'skillCode required' } }, 400);
+    const sb = rpgClient(c);
+    const { data: existing } = await sb.from('rpg_skills').select('*').eq('user_id', userId).eq('skill_code', skill_code).maybeSingle();
+    if (existing) {
+      const newXp = existing.xp + Number(body?.xp ?? 10);
+      const newLevel = Math.min(existing.max_level, Math.floor(newXp / 50) + 1);
+      const { data } = await sb.from('rpg_skills').update({ xp: newXp, level: newLevel, updated_at: new Date().toISOString() }).eq('id', existing.id).select().single();
+      return c.json({ ok: true, skill: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_skills').insert({ user_id: userId, skill_code, level: 1, xp: Number(body?.xp ?? 0), max_level: body?.maxLevel ?? 10 }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, skill: data }, 200);
+  });
+
+  // 建設
+  app.get('/api/rpg/buildings', async (c) => {
+    const userId = c.get('userId');
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_buildings').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, buildings: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/buildings', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const building_code = String(body?.buildingCode ?? '').trim();
+    if (!building_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'buildingCode required' } }, 400);
+    const sb = rpgClient(c);
+    const { data: existing } = await sb.from('rpg_buildings').select('*').eq('user_id', userId).eq('building_code', building_code).maybeSingle();
+    if (existing) {
+      const { data } = await sb.from('rpg_buildings').update({ level: (existing.level ?? 1) + 1, status: body?.status ?? existing.status, updated_at: new Date().toISOString() }).eq('id', existing.id).select().single();
+      return c.json({ ok: true, building: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_buildings').insert({ user_id: userId, building_code, level: 1, status: body?.status ?? 'planned' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, building: data }, 200);
+  });
+
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();
