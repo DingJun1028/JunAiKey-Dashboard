@@ -1,7 +1,8 @@
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { SyncClient } from './syncClient';
 import { useSyncByType } from './useSyncByType';
-import { buildMerkleSnapshot, type MerkleSnapshot } from '../domain/merkle';
+import { usePersonalMetrics } from './usePersonalMetrics';
+import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
 // Chart.js is lazy-loaded to reduce initial bundle size
@@ -43,6 +44,11 @@ export function SyncWorkbench() {
   const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
   const [valence, setValence] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
+  const [truthHash, setTruthHash] = useState<string | null>(null);
+  const captureInputRef = useRef<HTMLInputElement | null>(null);
+  const taskInputRef = useRef<HTMLInputElement | null>(null);
+  const cardInputRef = useRef<HTMLInputElement | null>(null);
   const chartRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstance = useRef<any>(null);
 
@@ -56,6 +62,8 @@ export function SyncWorkbench() {
   useSupabaseRealtime('omni_comm', () => void comms.refresh());
   useSupabaseRealtime('omni_evolution', () => void evolutions.refresh());
   const [verifying, setVerifying] = useState(false);
+
+  const metricsSummary = usePersonalMetrics(memories.items, tasks.items, auditLogs.items);
 
   // 收件匣：episodic 記憶
   const inboxItems = useMemo(() => memories.items.filter((m) => m.meta.kind === 'episodic'), [memories.items]);
@@ -81,6 +89,73 @@ export function SyncWorkbench() {
     }
     return tasks.items;
   }, [tasks.items, valence]);
+
+  // activeTasks：非 done 的任務
+  const activeTasks = useMemo(() => tasks.items.filter((t) => t.meta.status !== 'done'), [tasks.items]);
+
+  // 時空回音（Temporal Echo）：優先挑選非今日的舊筆記或 ROOT 原則卡
+  const temporalEcho = useMemo(() => {
+    const oneDayAgo = Date.now() - 86_400_000;
+    const oldMem = memories.items.find(
+      (m) => m.meta.kind !== 'emotion' && m.timestamp < oneDayAgo
+    );
+    if (oldMem) {
+      return { source: '舊日記憶', text: oldMem.meta.content as string, tag: oldMem.meta.kind as string };
+    }
+    const rootCard = cards.items.find((c) => c.meta.tier === 'ROOT');
+    if (rootCard) {
+      return { source: 'ROOT 原則卡', text: rootCard.meta.cardName as string, tag: 'ROOT' };
+    }
+    return null;
+  }, [memories.items, cards.items]);
+
+  // 真相鎖（Truth Lock）：對目前工作台關鍵狀態做 SHA-256 封印並留痕
+  const handleTruthLock = async () => {
+    if (isLocked) return;
+    const payload = canonicalStringify({
+      tasks: activeTasks.map((t) => t.id),
+      mode: energyMode.tier,
+      ts: Date.now(),
+    });
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+    const hashHex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    setTruthHash(hashHex);
+    await auditLogs.upsert(`truth-${Date.now()}`, {
+      action: 'VERIFY',
+      targetEntityId: 'personal-workbench',
+      actorId: 'personal-workbench',
+      sourceOrigin: 'truth-lock-sha256',
+      summary: `Hash Lock 封印 [${energyMode.tier}]：${hashHex.slice(0, 16)}…`,
+    });
+  };
+
+  // 428 懸浮機能鍵：全域 Alt 快捷鍵監聽
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey) return;
+      if (e.key === '1') {
+        e.preventDefault();
+        captureInputRef.current?.focus();
+      } else if (e.key === '2') {
+        e.preventDefault();
+        taskInputRef.current?.focus();
+      } else if (e.key === '3') {
+        e.preventDefault();
+        cardInputRef.current?.focus();
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        void handleVerifyMerkle();
+      } else if (e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        setIsLocked((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleVerifyMerkle]);
 
   // --- 熵減煉金爐三大操作 ---
 
@@ -192,7 +267,7 @@ export function SyncWorkbench() {
   }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
 
   return (
-    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen">
+    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20">
       {/* 頂部狀態列與 Merkle Checksum 觸發 */}
       <header className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/5 backdrop-blur-md border border-white/10">
         <div>
@@ -201,6 +276,12 @@ export function SyncWorkbench() {
           </h1>
           <p className="text-xs text-slate-400">
             TypeBox AOT · neverthrow · Cloudflare Workers
+          </p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            本週完成 <span className="text-emerald-300 font-medium">{metricsSummary.completedThisWeek}</span> 項 ·
+            煉金 <span className="text-[#D4AF37] font-medium">{metricsSummary.alchemyCount}</span> 張 ·
+            歸檔 <span className="text-slate-300 font-medium">{metricsSummary.archivedCount}</span> 筆 ·
+            近 7 日精力：<span className="text-cyan-300">{metricsSummary.energyTrendLabel}</span>
           </p>
         </div>
 
@@ -219,6 +300,19 @@ export function SyncWorkbench() {
           </button>
         </div>
       </header>
+
+      {/* 時空回音（Temporal Echo）：每日晨間舊日洞見 */}
+      {temporalEcho && (
+        <div className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#003262]/80 to-[#0ABAB5]/15 border border-[#D4AF37]/30 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 truncate">
+            <span className="px-1.5 py-0.5 rounded bg-[#D4AF37]/20 text-[#D4AF37] font-medium shrink-0">
+              時空回音 · {temporalEcho.source}
+            </span>
+            <span className="text-slate-200 truncate">{temporalEcho.text}</span>
+          </div>
+          <span className="text-slate-400 shrink-0">#{temporalEcho.tag}</span>
+        </div>
+      )}
 
       {/* 精力濾鏡滑桿 */}
       <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2">
@@ -269,22 +363,25 @@ export function SyncWorkbench() {
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={() => void handlePromoteToTask(m)}
+                  disabled={isLocked}
                   title="轉為任務"
-                  className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40"
+                  className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40 disabled:opacity-40"
                 >
                   轉任務
                 </button>
                 <button
                   onClick={() => void handlePromoteToCard(m)}
+                  disabled={isLocked}
                   title="昇華為知識卡牌"
-                  className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/40"
+                  className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/40 disabled:opacity-40"
                 >
                   煉金
                 </button>
                 <button
                   onClick={() => void handleArchiveMemory(m)}
+                  disabled={isLocked}
                   title="熵減歸檔留痕"
-                  className="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400 hover:bg-slate-500/40"
+                  className="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400 hover:bg-slate-500/40 disabled:opacity-40"
                 >
                   歸檔
                 </button>
@@ -309,7 +406,8 @@ export function SyncWorkbench() {
                   status: 'todo',
                 })
               }
-              className="px-2 py-1 text-xs rounded bg-sky-600/80 hover:bg-sky-500"
+              disabled={isLocked}
+              className="px-2 py-1 text-xs rounded bg-sky-600/80 hover:bg-sky-500 disabled:opacity-40"
             >
               + 新增
             </button>
@@ -567,6 +665,63 @@ export function SyncWorkbench() {
           </ul>
         </section>
       </main>
+
+      {/* 428 懸浮機能鍵 (FloatingCoreDeck)：底部液態玻璃控制列 */}
+      <nav
+        aria-label="FloatingCoreDeck"
+        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#001b36]/80 backdrop-blur-xl border border-white/15 shadow-2xl text-xs"
+      >
+        <button
+          onClick={() => captureInputRef.current?.focus()}
+          className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/35"
+          title="Alt + 1"
+        >
+          捕捉 (Alt+1)
+        </button>
+        <button
+          onClick={() => taskInputRef.current?.focus()}
+          className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/35"
+          title="Alt + 2"
+        >
+          任務 (Alt+2)
+        </button>
+        <button
+          onClick={() => cardInputRef.current?.focus()}
+          className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/35"
+          title="Alt + 3"
+        >
+          卡牌 (Alt+3)
+        </button>
+
+        <span className="h-4 w-px bg-white/15 mx-1" />
+
+        <button
+          onClick={() => void handleTruthLock()}
+          disabled={isLocked}
+          className="px-2.5 py-1.5 rounded-lg bg-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/35 disabled:opacity-40"
+          title="SHA-256 封印當前聚焦狀態"
+        >
+          {truthHash ? `已封印 ${truthHash.slice(0, 6)}…` : '真相鎖'}
+        </button>
+        <button
+          onClick={() => void handleVerifyMerkle()}
+          className="px-2.5 py-1.5 rounded-lg bg-[#0ABAB5]/20 text-[#0ABAB5] hover:bg-[#0ABAB5]/35"
+          title="Alt + M"
+        >
+          Merkle (Alt+M)
+        </button>
+        <button
+          onClick={() => setIsLocked((prev) => !prev)}
+          className={`px-2.5 py-1.5 rounded-lg border transition ${
+            isLocked
+              ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+              : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
+          }`}
+          title="Alt + L"
+        >
+          {isLocked ? '已鎖定 (Alt+L)' : '鎖定版面'}
+        </button>
+      </nav>
     </div>
   );
 }
