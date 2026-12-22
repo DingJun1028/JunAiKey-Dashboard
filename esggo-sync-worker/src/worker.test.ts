@@ -113,3 +113,47 @@ describe('Hono Worker API (/api/sync)', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('Hono Worker API (/api/sync/export)', () => {
+  const env = {
+    REGION: 'ap-east-1',
+    NODE_ID: 'worker-test-01',
+    SUPABASE_URL: 'https://demo.supabase.co',
+    SUPABASE_ANON_KEY: 'anon-test-key',
+    ALLOWED_ORIGINS: 'https://esggo.co,http://localhost:5173',
+  };
+  const authHeaders = { Authorization: 'Bearer valid-jwt' };
+
+  beforeEach(() => {
+    getUserMock.mockReset();
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-test-01', email: 'test@esggo.co' } }, error: null });
+  });
+
+  it('format=json 回傳 JSON 結構', async () => {
+    const app = createWorkerApp(() => createInMemoryStorage());
+    const res = await app.request('/api/sync/export?format=json', { method: 'GET', headers: authHeaders }, env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    const body = (await res.json()) as { ok: boolean; data: Record<string, unknown> };
+    expect(body.ok).toBe(true);
+    expect(body.data).toHaveProperty('task');
+  });
+
+  it('format=md 回傳 markdown', async () => {
+    const app = createWorkerApp(() => createInMemoryStorage());
+    const res = await app.request('/api/sync/export?format=md', { method: 'GET', headers: authHeaders }, env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/markdown');
+    const text = await res.text();
+    expect(text).toContain('# JunAiKey Export');
+  });
+
+  it('format=csv 回傳 csv', async () => {
+    const app = createWorkerApp(() => createInMemoryStorage());
+    const res = await app.request('/api/sync/export?format=csv', { method: 'GET', headers: authHeaders }, env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/csv');
+    const text = await res.text();
+    expect(text).toContain('type,id');
+  });
+});

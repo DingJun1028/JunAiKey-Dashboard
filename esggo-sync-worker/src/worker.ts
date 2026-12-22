@@ -108,28 +108,6 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     );
   });
 
-  // 依 entityType 查詢
-  app.get('/api/sync/:entityType', async (c) => {
-    const entityType = c.req.param('entityType');
-    if (!entityTypeChecker.Check(entityType)) {
-      return c.json(
-        { ok: false, error: { code: 'UNKNOWN_ENTITY_TYPE', message: `Unsupported: ${entityType}` } },
-        400
-      );
-    }
-
-    const service = new SyncService(storageFactory(c.env));
-    const listRes = await service.queryByType(entityType as EntityType);
-
-    return listRes.match(
-      (items) => {
-        c.header('Cache-Control', 'private, max-age=10, stale-while-revalidate=30');
-        return c.json({ ok: true, entityType, count: items.length, items }, 200);
-      },
-      (error) => c.json({ ok: false, error }, 500)
-    );
-  });
-
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();
@@ -156,10 +134,11 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
         }
         lines.push('');
       }
-      c.header('Content-Type', 'text/markdown; charset=utf-8');
-      c.header('Content-Disposition', 'attachment; filename="junaikey-export.md"');
-      c.header('Cache-Control', 'private, no-store');
-      return c.text(lines.join('\n'), 200);
+      return c.text(lines.join('\n'), 200, {
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="junaikey-export.md"',
+        'Cache-Control': 'private, no-store',
+      });
     }
     if (format === 'csv') {
       const rows: string[] = ['type,id'];
@@ -168,13 +147,36 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
           rows.push(`${type},${item.id}`);
         }
       }
-      c.header('Content-Type', 'text/csv; charset=utf-8');
-      c.header('Content-Disposition', 'attachment; filename="junaikey-export.csv"');
-      c.header('Cache-Control', 'private, no-store');
-      return c.text(rows.join('\n'), 200);
+      return c.text(rows.join('\n'), 200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="junaikey-export.csv"',
+        'Cache-Control': 'private, no-store',
+      });
     }
     c.header('Cache-Control', 'private, no-store');
     return c.json({ ok: true, exportedAt, data: result, format: 'json' }, 200);
+  });
+
+  // 依 entityType 查詢
+  app.get('/api/sync/:entityType', async (c) => {
+    const entityType = c.req.param('entityType');
+    if (!entityTypeChecker.Check(entityType)) {
+      return c.json(
+        { ok: false, error: { code: 'UNKNOWN_ENTITY_TYPE', message: `Unsupported: ${entityType}` } },
+        400
+      );
+    }
+
+    const service = new SyncService(storageFactory(c.env));
+    const listRes = await service.queryByType(entityType as EntityType);
+
+    return listRes.match(
+      (items) => {
+        c.header('Cache-Control', 'private, max-age=10, stale-while-revalidate=30');
+        return c.json({ ok: true, entityType, count: items.length, items }, 200);
+      },
+      (error) => c.json({ ok: false, error }, 500)
+    );
   });
 
   // 語意向量檢索（pgvector）
