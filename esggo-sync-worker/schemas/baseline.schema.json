@@ -1,0 +1,102 @@
+{
+  "type": "object",
+  "required": [
+    "uuid",
+    "entityType",
+    "fields",
+    "clocks",
+    "payloadHash",
+    "updatedAt"
+  ],
+  "properties": {
+    "uuid": {
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "type": "string"
+    },
+    "entityType": {
+      "anyOf": [
+        {
+          "const": "task",
+          "type": "string"
+        },
+        {
+          "const": "esg_metric",
+          "type": "string"
+        },
+        {
+          "const": "space_template",
+          "type": "string"
+        },
+        {
+          "const": "tcg_card",
+          "type": "string"
+        },
+        {
+          "const": "esg_audit_log",
+          "type": "string"
+        }
+      ]
+    },
+    "fields": {
+      "type": "object",
+      "required": [
+        "title",
+        "sourceOrigin",
+        "deletedAt"
+      ],
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "maxLength": 200,
+          "type": "string"
+        },
+        "sourceOrigin": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "deletedAt": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "clocks": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "pattern": "^\\d{13}:\\d{4}:[a-zA-Z0-9_-]+$",
+          "type": "string"
+        },
+        "sourceOrigin": {
+          "pattern": "^\\d{13}:\\d{4}:[a-zA-Z0-9_-]+$",
+          "type": "string"
+        },
+        "deletedAt": {
+          "pattern": "^\\d{13}:\\d{4}:[a-zA-Z0-9_-]+$",
+          "type": "string"
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "patternProperties": {
+        "^(.*)$": {}
+      }
+    },
+    "payloadHash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "updatedAt": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  }
+}

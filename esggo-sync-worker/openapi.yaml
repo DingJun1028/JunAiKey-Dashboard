@@ -1,0 +1,487 @@
+openapi: 3.1.0
+info:
+  title: omniesggo_master Sync Worker API
+  version: 1.0.0
+  description: |
+    基於 TypeBox AOT + neverthrow + Hono + Cloudflare Workers + Supabase 的單表多實體邊緣同步 API。
+    所有 `/api/sync*` 端點皆受 Supabase Auth JWT 保護，並遵循 ALLOWED_ORIGINS CORS 白名單。
+
+servers:
+  - url: https://sync.esggo.co
+    description: Cloudflare Workers 正式邊緣節點
+  - url: http://localhost:8787
+    description: Wrangler 本地開發環境
+
+security:
+  - SupabaseBearerAuth: []
+
+paths:
+  /api/sync:
+    post:
+      summary: 寫入或更新單筆實體（單表多實體）
+      description: 依 `entityType` 自動分派至對應 TypeBox AOT 驗證器，通過後執行 `Object.freeze()` 並寫入 Supabase `omniesggo_master`。
+      operationId: upsertEntity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnyEntityEnvelope'
+            examples:
+              task:
+                summary: task 範例
+                value:
+                  id: task-001
+                  entityType: task
+                  origin:
+                    region: ap-east-1
+                    nodeId: browser-client-01
+                  timestamp: 1734849360000
+                  meta:
+                    title: 完成 TypeBox AOT 遷移
+                    status: in_progress
+                    assigneeId: dingjun
+              esg_metric:
+                summary: esg_metric 範例
+                value:
+                  id: esg-2026-q4-01
+                  entityType: esg_metric
+                  origin:
+                    region: ap-east-1
+                    nodeId: worker-tpe-01
+                  timestamp: 1734849360000
+                  meta:
+                    metricCode: ISO-14064-1-S1
+                    value: 142.5
+                    unit: tCO2e
+                    reportingPeriod: 2026-Q4
+                    sourceOrigin: erp-iot-meter-01
+              space_template:
+                summary: space_template 範例
+                value:
+                  id: tpl-bento-01
+                  entityType: space_template
+                  origin:
+                    region: ap-east-1
+                    nodeId: browser-client-01
+                  timestamp: 1734849360000
+                  meta:
+                    name: ESG 決策指揮中心
+                    mode: bento
+                    slotCount: 6
+                    locked: true
+              tcg_card:
+                summary: tcg_card 範例
+                value:
+                  id: card-root-00
+                  entityType: tcg_card
+                  origin:
+                    region: ap-east-1
+                    nodeId: browser-client-01
+                  timestamp: 1734849360000
+                  meta:
+                    cardName: 萬能元鑰·始源
+                    tier: ROOT
+                    elementIndex: 11
+                    cost: 0
+              esg_audit_log:
+                summary: esg_audit_log 範例
+                value:
+                  id: audit-2026-001
+                  entityType: esg_audit_log
+                  origin:
+                    region: ap-east-1
+                    nodeId: worker-tpe-01
+                  timestamp: 1734849360000
+                  meta:
+                    action: VERIFY
+                    targetEntityId: esg-2026-q4-01
+                    actorId: user-dingjun-01
+                    sourceOrigin: iso-14064-1-verifier
+                    summary: 完成第四季碳排數據查驗
+      responses:
+        '202':
+          description: 驗證通過並成功寫入 omniesggo_master
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, id, entityType]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  id:
+                    type: string
+                  entityType:
+                    $ref: '#/components/schemas/EntityType'
+        '400':
+          description: TypeBox AOT 驗證失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 缺少或無效的 Supabase Auth JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 未知的 entityType
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: 儲存層（Supabase）寫入失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/sync/{entityType}:
+    get:
+      summary: 依 entityType 查詢單表集合
+      operationId: listEntitiesByType
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/EntityType'
+          description: 要查詢的實體類型
+      responses:
+        '200':
+          description: 查詢成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, entityType, count, items]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  entityType:
+                    $ref: '#/components/schemas/EntityType'
+                  count:
+                    type: integer
+                    minimum: 0
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AnyEntityEnvelope'
+        '400':
+          description: 不支援的 entityType
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 缺少或無效的 Supabase Auth JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 儲存層讀取失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/search:
+    post:
+      summary: pgvector 語意向量檢索
+      description: 接收 768 維 embedding 向量，呼叫 Supabase `match_omniesggo_entities` RPC，回傳相似度排序的實體集合。
+      operationId: semanticSearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [embedding]
+              properties:
+                embedding:
+                  type: array
+                  items:
+                    type: number
+                  minItems: 768
+                  maxItems: 768
+                entityType:
+                  $ref: '#/components/schemas/EntityType'
+                threshold:
+                  type: number
+                  default: 0.75
+                count:
+                  type: integer
+                  default: 5
+      responses:
+        '200':
+          description: 搜尋成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  count:
+                    type: integer
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VectorMatch'
+        '400':
+          description: 請求格式錯誤
+        '401':
+          description: 缺少或無效的 Supabase Auth JWT
+        '500':
+          description: 搜尋失敗
+
+components:
+  securitySchemes:
+    SupabaseBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 由 Supabase Auth (`supabase.auth.getSession()`) 取得的 Access Token
+
+  schemas:
+    EntityType:
+      type: string
+      enum:
+        - task
+        - esg_metric
+        - space_template
+        - tcg_card
+        - esg_audit_log
+
+    NodeAddress:
+      type: object
+      required: [region, nodeId]
+      properties:
+        region:
+          type: string
+          minLength: 1
+        nodeId:
+          type: string
+          minLength: 1
+
+    TaskMeta:
+      type: object
+      required: [title, status]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: [todo, in_progress, done]
+        assigneeId:
+          type: string
+        dueAt:
+          type: number
+
+    EsgMetricMeta:
+      type: object
+      required: [metricCode, value, unit, reportingPeriod, sourceOrigin]
+      properties:
+        metricCode:
+          type: string
+          minLength: 1
+        value:
+          type: number
+        unit:
+          type: string
+          minLength: 1
+        reportingPeriod:
+          type: string
+          minLength: 1
+        sourceOrigin:
+          type: string
+          minLength: 1
+
+    SpaceTemplateMeta:
+      type: object
+      required: [name, mode, slotCount, locked]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        mode:
+          type: string
+          enum: [bento, canvas]
+        slotCount:
+          type: integer
+          minimum: 1
+        locked:
+          type: boolean
+
+    TcgCardMeta:
+      type: object
+      required: [cardName, tier, elementIndex, cost]
+      properties:
+        cardName:
+          type: string
+          minLength: 1
+        tier:
+          type: string
+          enum: [ROOT, CORE, PEAK]
+        elementIndex:
+          type: integer
+          minimum: 0
+          maximum: 11
+        cost:
+          type: integer
+          minimum: 0
+
+    EsgAuditLogMeta:
+      type: object
+      required: [action, targetEntityId, actorId, sourceOrigin]
+      properties:
+        action:
+          type: string
+          enum: [CREATE, UPDATE, VERIFY, DELETE]
+        targetEntityId:
+          type: string
+          minLength: 1
+        actorId:
+          type: string
+          minLength: 1
+        sourceOrigin:
+          type: string
+          minLength: 1
+        summary:
+          type: string
+
+    BaseEnvelope:
+      type: object
+      required: [id, entityType, origin, timestamp, meta]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        entityType:
+          $ref: '#/components/schemas/EntityType'
+        origin:
+          $ref: '#/components/schemas/NodeAddress'
+        timestamp:
+          type: number
+
+    TaskEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/BaseEnvelope'
+        - type: object
+          properties:
+            entityType:
+              type: string
+              const: task
+            meta:
+              $ref: '#/components/schemas/TaskMeta'
+
+    EsgMetricEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/BaseEnvelope'
+        - type: object
+          properties:
+            entityType:
+              type: string
+              const: esg_metric
+            meta:
+              $ref: '#/components/schemas/EsgMetricMeta'
+
+    SpaceTemplateEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/BaseEnvelope'
+        - type: object
+          properties:
+            entityType:
+              type: string
+              const: space_template
+            meta:
+              $ref: '#/components/schemas/SpaceTemplateMeta'
+
+    TcgCardEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/BaseEnvelope'
+        - type: object
+          properties:
+            entityType:
+              type: string
+              const: tcg_card
+            meta:
+              $ref: '#/components/schemas/TcgCardMeta'
+
+    EsgAuditLogEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/BaseEnvelope'
+        - type: object
+          properties:
+            entityType:
+              type: string
+              const: esg_audit_log
+            meta:
+              $ref: '#/components/schemas/EsgAuditLogMeta'
+
+    AnyEntityEnvelope:
+      oneOf:
+        - $ref: '#/components/schemas/TaskEnvelope'
+        - $ref: '#/components/schemas/EsgMetricEnvelope'
+        - $ref: '#/components/schemas/SpaceTemplateEnvelope'
+        - $ref: '#/components/schemas/TcgCardEnvelope'
+        - $ref: '#/components/schemas/EsgAuditLogEnvelope'
+      discriminator:
+        propertyName: entityType
+        mapping:
+          task: '#/components/schemas/TaskEnvelope'
+          esg_metric: '#/components/schemas/EsgMetricEnvelope'
+          space_template: '#/components/schemas/SpaceTemplateEnvelope'
+          tcg_card: '#/components/schemas/TcgCardEnvelope'
+          esg_audit_log: '#/components/schemas/EsgAuditLogEnvelope'
+
+    DomainError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - UNAUTHORIZED
+            - UNKNOWN_ENTITY_TYPE
+            - VALIDATION_ERROR
+            - TRANSPORT_ERROR
+            - INTERNAL_ERROR
+        message:
+          type: string
+        paths:
+          type: array
+          items:
+            type: string
+          description: 驗證失敗時回傳的欄位路徑與原因
+
+    ErrorResponse:
+      type: object
+      required: [ok, error]
+      properties:
+        ok:
+          type: boolean
+          const: false
+        error:
+          $ref: '#/components/schemas/DomainError'
+
+    VectorMatch:
+      type: object
+      required: [id, entity_type, meta, similarity]
+      properties:
+        id:
+          type: string
+        entity_type:
+          $ref: '#/components/schemas/EntityType'
+        meta:
+          type: object
+          additionalProperties: true
+        similarity:
+          type: number

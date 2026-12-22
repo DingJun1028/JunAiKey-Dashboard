@@ -1,0 +1,91 @@
+-- ============================================================
+-- omniesggo_master 單表多實體：完整 Migration
+-- ============================================================
+
+-- 1. 建立 omniesggo_master 單表
+CREATE TABLE IF NOT EXISTS public.omniesggo_master (
+  id          TEXT PRIMARY KEY,
+  entity_type TEXT NOT NULL,
+  origin      JSONB NOT NULL,
+  timestamp   BIGINT NOT NULL,
+  meta        JSONB NOT NULL,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_omniesggo_master_entity_type
+  ON public.omniesggo_master (entity_type);
+
+-- 2. 啟用 RLS（啟用後預設拒絕所有未授權請求）
+ALTER TABLE public.omniesggo_master ENABLE ROW LEVEL SECURITY;
+
+-- 3. 允許已驗證使用者（authenticated）讀取單表多實體
+-- 若前端尚未接 Supabase Auth、需要公開唯讀，可將 authenticated 改為 anon
+CREATE POLICY "Allow authenticated read on omniesggo_master"
+  ON public.omniesggo_master
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+-- 4. 限制寫入／更新／刪除僅允許 service_role（即 Cloudflare Worker）
+-- 確保所有寫入都必須先經過 Worker 的 TypeBox AOT 驗證與 Object.freeze
+CREATE POLICY "Allow service_role full access on omniesggo_master"
+  ON public.omniesggo_master
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- 5. 啟用 omniesggo_master 的 Realtime 廣播（供前端監聽 INSERT / UPDATE / DELETE）
+ALTER PUBLICATION supabase_realtime ADD TABLE public.omniesggo_master;
+
+-- 6. 啟用 pgvector 擴充，為單表增加語意向量欄位（供 AI / ESG 檢索）
+CREATE EXTENSION IF NOT EXISTS vector;
+
+ALTER TABLE public.omniesggo_master
+  ADD COLUMN IF NOT EXISTS embedding vector(768);
+
+-- 建立 IVFFlat 近似最近鄰索引（資料量較大時效能較佳）
+CREATE INDEX IF NOT EXISTS idx_omniesggo_master_embedding
+  ON public.omniesggo_master
+  USING ivfflat (embedding vector_cosine_ops)
+  WITH (lists = 100);
+
+-- 語意相似度搜尋 RPC 函式
+CREATE OR REPLACE FUNCTION public.match_omniesggo_entities(
+  query_embedding vector(768),
+  match_threshold float DEFAULT 0.75,
+  match_count int DEFAULT 5,
+  filter_entity_type text DEFAULT NULL
+)
+RETURNS TABLE (
+  id text,
+  entity_type text,
+  meta jsonb,
+  similarity float
+)
+LANGUAGE sql STABLE
+AS $$
+  SELECT
+    m.id,
+    m.entity_type,
+    m.meta,
+    1 - (m.embedding <=> query_embedding) AS similarity
+  FROM public.omniesggo_master m
+  WHERE m.embedding IS NOT NULL
+    AND (filter_entity_type IS NULL OR m.entity_type = filter_entity_type)
+    AND 1 - (m.embedding <=> query_embedding) >= match_threshold
+  ORDER BY m.embedding <=> query_embedding
+  LIMIT match_count;
+$$;
+
+-- 7. 建立物件儲存 Bucket（存放 ESG 憑證 PDF、空間縮圖、TCG 卡圖）
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('omniesggo-assets', 'omniesggo-assets', false)
+ON CONFLICT (id) DO NOTHING;
+
+-- Storage RLS：僅已登入使用者可讀取，寫入交由 Worker (service_role) 或授權路徑
+CREATE POLICY "Allow authenticated read on omniesggo-assets"
+  ON storage.objects
+  FOR SELECT
+  TO authenticated
+  USING (bucket_id = 'omniesggo-assets');

@@ -15,13 +15,15 @@
 
 ## 🚀 快速啟動
 
+### 啟動（單一後端）
 ```bash
 cd backend
 npm install
-node server.js
+node --experimental-strip-types server.ts
 ```
-
-開啟瀏覽器訪問 `http://localhost:8765`
+- 儀表板：`http://localhost:8765/`
+- 桌面 OS shell：`http://localhost:8765/frontend/os.html`
+- API：`/api/dashboard`、`/api/state`、`/api/modules`
 
 ## 📚 文檔
 
@@ -35,7 +37,9 @@ node server.js
 ## 🛠️ 技術棧
 
 - **Frontend**: HTML5, Tailwind CSS, Chart.js
-- **Backend**: Node.js, Express, WebSocket
+- **Backend**: Node.js, TypeScript, WebSocket, TypeBox AOT 驗證
+- **Contracts**: `@junaikey/os-contracts`（TypeBox 單一契約中樞）
+- **進階模式**: 5T 密碼學完整性（SHA-256 Hash Lock）、HLC 欄位級 CRDT Delta、Merkle Tree 對帳、軟刪除、Branded Types、Result 型別、Standard Schema 介面
 - **Deploy**: GitHub Pages（來源分支為 `gh-pages`；`main` 不含 Pages 部署 workflow，2026-12-13 已移除永遠被 github-pages 環境規則拒絕的部署流程）
 
 ## 🌐 Live Demo

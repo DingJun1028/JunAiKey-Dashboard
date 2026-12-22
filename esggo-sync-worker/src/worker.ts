@@ -1,0 +1,198 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { supabaseAuthMiddleware, type AuthEnv, type AuthVariables } from './authMiddleware';
+import { routeIncomingSync, type EntityType, EntityTypeSchema } from './domain/registry';
+import { TypeCompiler } from '@sinclair/typebox/compiler';
+import { SyncService, type SyncStorage } from './syncService';
+import { JunAiKeyService } from './junaikeyService';
+import { AiService } from './aiService';
+import { ModuleIdSchema, type ModuleId } from './domain/junaikey';
+
+export interface Env extends AuthEnv {
+  readonly REGION: string;
+  readonly NODE_ID: string;
+  readonly ALLOWED_ORIGINS?: string;
+  readonly AI?: Ai;
+  readonly SUPABASE_SERVICE_ROLE_KEY?: string;
+}
+
+const entityTypeChecker = TypeCompiler.Compile(EntityTypeSchema);
+const moduleIdChecker = TypeCompiler.Compile(ModuleIdSchema);
+
+export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
+  const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+
+  // 健康檢查端點（無需認證）
+  app.get('/health', (c) => {
+    c.header('Cache-Control', 'public, max-age=30');
+    return c.json({ ok: true, status: 'healthy', region: c.env.REGION, nodeId: c.env.NODE_ID }, 200);
+  });
+
+  // 1. CORS 白名單（必須在 Auth 之前，避免瀏覽器 OPTIONS 預檢被 401 攔截）
+  app.use(
+    '/api/*',
+    cors({
+      origin: (origin, c) => {
+        const raw = c.env.ALLOWED_ORIGINS ?? 'https://esggo.co,http://localhost:5173';
+        const allowList = raw.split(',').map((s: string) => s.trim());
+        return allowList.includes(origin) ? origin : null;
+      },
+      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'Authorization'],
+      maxAge: 86400,
+    })
+  );
+
+  // 2. 保護所有 /api/sync 與 /api/search 端點（OPTIONS 預檢請求不會進入此處）
+  app.use('/api/sync*', supabaseAuthMiddleware);
+  app.use('/api/search*', supabaseAuthMiddleware);
+  app.use('/api/junaikey*', supabaseAuthMiddleware);
+
+  // 單表多實體統一寫入入口
+  app.post('/api/sync', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    const routed = routeIncomingSync(raw);
+
+    if (routed.isErr()) {
+      const status = routed.error.code === 'UNKNOWN_ENTITY_TYPE' ? 404 : 400;
+      return c.json({ ok: false, error: routed.error }, status);
+    }
+
+    const service = new SyncService(storageFactory(c.env));
+    const saved = await service.upsertValidated(routed.value.entityType, routed.value);
+
+    return saved.match(
+      (record) => c.json({ ok: true, id: record.id, entityType: record.entityType }, 202),
+      (error) => c.json({ ok: false, error }, 502)
+    );
+  });
+
+  // 依 entityType 查詢
+  app.get('/api/sync/:entityType', async (c) => {
+    const entityType = c.req.param('entityType');
+    if (!entityTypeChecker.Check(entityType)) {
+      return c.json(
+        { ok: false, error: { code: 'UNKNOWN_ENTITY_TYPE', message: `Unsupported: ${entityType}` } },
+        400
+      );
+    }
+
+    const service = new SyncService(storageFactory(c.env));
+    const listRes = await service.queryByType(entityType as EntityType);
+
+    return listRes.match(
+      (items) => {
+        c.header('Cache-Control', 'private, max-age=10, stale-while-revalidate=30');
+        return c.json({ ok: true, entityType, count: items.length, items }, 200);
+      },
+      (error) => c.json({ ok: false, error }, 500)
+    );
+  });
+
+  // 語意向量檢索（pgvector）
+  app.post('/api/search', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!body || !Array.isArray(body.embedding)) {
+      return c.json(
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing or invalid "embedding" array' } },
+        400
+      );
+    }
+
+    const embedding = body.embedding as number[];
+    if (embedding.length !== 768) {
+      return c.json(
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Embedding must have 768 dimensions' } },
+        400
+      );
+    }
+
+    const storage = storageFactory(c.env);
+    if (!storage.searchByEmbedding) {
+      return c.json(
+        { ok: false, error: { code: 'INTERNAL_ERROR', message: 'Search not available' } },
+        501
+      );
+    }
+
+    const searchRes = await storage.searchByEmbedding(embedding, {
+      entityType: body.entityType,
+      threshold: body.threshold,
+      count: body.count,
+    });
+
+    return searchRes.match(
+      (results) => c.json({ ok: true, count: results.length, results }, 200),
+      (error) => c.json({ ok: false, error }, 500)
+    );
+  });
+
+  // ---- JunAiKey 萬能系統 12 大模組 API ----
+
+  // 輔助：建立 JunAiKey 服務實例
+  const createJKService = (c: { env: Env }) =>
+    new JunAiKeyService(
+      new AiService({ ai: c.env.AI }),
+      c.env.SUPABASE_URL,
+      c.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+
+  // 系統健康狀態
+  app.get('/api/junaikey/health', async (c) => {
+    const service = createJKService(c);
+    return c.json({ ok: true, ...(await service.getSystemStatusAsync()) }, 200);
+  });
+
+  // 列出所有模組
+  app.get('/api/junaikey/modules', async (c) => {
+    const service = createJKService(c);
+    return c.json({ ok: true, modules: await service.getModuleHealthAsync() }, 200);
+  });
+
+  // 執行單一模組
+  app.post('/api/junaikey/modules/:moduleId', async (c) => {
+    const moduleId = c.req.param('moduleId');
+    if (!moduleIdChecker.Check(moduleId)) {
+      return c.json({ ok: false, error: { code: 'UNKNOWN_MODULE', message: `Unknown module: ${moduleId}` } }, 400);
+    }
+    const body = await c.req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing request body' } }, 400);
+    }
+    const service = createJKService(c);
+    const result = await service.executeModule(moduleId as ModuleId, body.input ?? body);
+    return result.match(
+      (r) => c.json({ ok: true, ...r }, 200),
+      (error) => c.json({ ok: false, error }, 400)
+    );
+  });
+
+  // 執行完整任務流程
+  app.post('/api/junaikey/flow', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!body || !body.input || !Array.isArray(body.modules)) {
+      return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing input or modules array' } }, 400);
+    }
+    const service = createJKService(c);
+    const flow = await service.executeTaskFlow(
+      body.requestId ?? `req-${Date.now()}`,
+      body.userId ?? 'anonymous',
+      body.input,
+      body.modules
+    );
+    return c.json({ ok: true, flow }, 200);
+  });
+
+  // 查詢任務流程結果
+  app.get('/api/junaikey/flow/:requestId', async (c) => {
+    const requestId = c.req.param('requestId');
+    const service = createJKService(c);
+    const flow = await service.getTaskFlowAsync(requestId);
+    if (!flow) {
+      return c.json({ ok: false, error: { code: 'NOT_FOUND', message: 'Task flow not found' } }, 404);
+    }
+    return c.json({ ok: true, flow }, 200);
+  });
+
+  return app;
+}

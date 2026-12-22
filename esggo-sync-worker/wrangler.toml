@@ -1,0 +1,22 @@
+name = "omniesggo-sync-worker"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+REGION = "ap-east-1"
+NODE_ID = "worker-tpe-01"
+SUPABASE_URL = "https://achguefnmctyfprajdsl.supabase.co"
+ALLOWED_ORIGINS = "https://app.esggo.co,https://sync.esggo.co,https://esggo.co,http://localhost:5173"
+
+[ai]
+binding = "AI"
+
+[[queues.producers]]
+binding = "SYNC_QUEUE"
+queue = "omniesggo-sync-events"
+
+[[queues.consumers]]
+queue = "omniesggo-sync-events"
+max_batch_size = 25
+max_batch_timeout = 5
+max_retries = 3

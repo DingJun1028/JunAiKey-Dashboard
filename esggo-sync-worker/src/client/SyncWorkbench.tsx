@@ -1,0 +1,318 @@
+import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import { SyncClient } from './syncClient';
+import { useSyncByType } from './useSyncByType';
+import { buildMerkleSnapshot, type MerkleSnapshot } from '../domain/merkle';
+import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
+import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
+// Chart.js is lazy-loaded to reduce initial bundle size
+let ChartModule: typeof import('chart.js') | null = null;
+async function loadChart() {
+  if (!ChartModule) {
+    ChartModule = await import('chart.js');
+    ChartModule.Chart.register(...ChartModule.registerables);
+  }
+  return ChartModule;
+}
+
+export function SyncWorkbench() {
+  const client = useMemo(
+    () =>
+      new SyncClient({
+        baseUrl: 'https://sync.esggo.co',
+        region: 'ap-east-1',
+        nodeId: 'browser-workbench-01',
+        getAccessToken: async () => {
+          const supabase = getSupabaseBrowserClient();
+          const { data } = await supabase.auth.getSession();
+          return data.session?.access_token ?? null;
+        },
+      }),
+    []
+  );
+
+  // 四大實體同步 Hooks（共享同一個 BroadcastChannel）
+  const tasks = useSyncByType(client, 'task');
+  const metrics = useSyncByType(client, 'esg_metric');
+  const templates = useSyncByType(client, 'space_template');
+  const cards = useSyncByType(client, 'tcg_card');
+  const auditLogs = useSyncByType(client, 'esg_audit_log');
+
+  const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
+  const [loading, setLoading] = useState(false);
+  const chartRef = useRef<HTMLCanvasElement | null>(null);
+  const chartInstance = useRef<any>(null);
+
+  // Supabase Realtime 跨裝置即時同步
+  useSupabaseRealtime('task', () => void tasks.refresh());
+  useSupabaseRealtime('esg_metric', () => void metrics.refresh());
+  useSupabaseRealtime('space_template', () => void templates.refresh());
+  useSupabaseRealtime('tcg_card', () => void cards.refresh());
+  useSupabaseRealtime('esg_audit_log', () => void auditLogs.refresh());
+  const [verifying, setVerifying] = useState(false);
+
+  // 清理 BroadcastChannel 資源（無漏真智）
+  useEffect(() => {
+    return () => client.dispose();
+  }, [client]);
+
+  // 模組健康狀態圖表（lazy-loaded Chart.js）
+  useEffect(() => {
+    if (!chartRef.current) return;
+    let cancelled = false;
+    loadChart().then((mod) => {
+      if (cancelled || !chartRef.current) return;
+      if (chartInstance.current) chartInstance.current.destroy();
+      const ctx = chartRef.current.getContext('2d');
+      if (!ctx) return;
+      chartInstance.current = new mod.Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log'],
+          datasets: [
+            {
+              label: '實體數量',
+              data: [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length],
+              backgroundColor: ['#38bdf8', '#34d399', '#fbbf24', '#22d3ee', '#2dd4bf'],
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+      if (chartInstance.current) {
+        chartInstance.current.destroy();
+        chartInstance.current = null;
+      }
+    };
+  }, [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length]);
+
+  // 計算當前全表 Merkle Checksum
+  const handleVerifyMerkle = useCallback(async () => {
+    setVerifying(true);
+    const allRecords = [
+      ...tasks.items,
+      ...metrics.items,
+      ...templates.items,
+      ...cards.items,
+      ...auditLogs.items,
+    ] as Immutable<EntityEnvelopeMap[EntityType]>[];
+    const snap = await buildMerkleSnapshot<EntityType>(allRecords);
+    setSnapshot(snap);
+    setVerifying(false);
+  }, [tasks.items, metrics.items, templates.items, cards.items]);
+
+  return (
+    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen">
+      {/* 頂部狀態列與 Merkle Checksum 觸發 */}
+      <header className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/5 backdrop-blur-md border border-white/10">
+        <div>
+          <h1 className="text-lg font-semibold text-amber-400">
+            omniesggo_master 同步工作台
+          </h1>
+          <p className="text-xs text-slate-400">
+            TypeBox AOT · neverthrow · Cloudflare Workers
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {snapshot && (
+            <code className="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs">
+              Merkle: {snapshot.rootHash.slice(0, 12)}… ({snapshot.count} 筆)
+            </code>
+          )}
+          <button
+            onClick={() => void handleVerifyMerkle()}
+            disabled={verifying}
+            className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium transition disabled:opacity-50"
+          >
+            {verifying ? '計算中…' : '校驗 Merkle Root'}
+          </button>
+        </div>
+      </header>
+
+      {/* 模組健康狀態圖表 */}
+      <section className="p-4 rounded-xl bg-white/5 border border-white/10">
+        <h2 className="font-medium text-sm text-slate-300 mb-2">
+          <i className="fa-solid fa-chart-bar mr-2 text-amber-400"></i>
+          實體數量統計
+        </h2>
+        <div className="h-48">
+          <canvas ref={chartRef} />
+        </div>
+      </section>
+
+      {/* Bento Box 四宮格：四大實體即時操作 */}
+      <main className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* 1. task */}
+        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-sky-300">
+              task ({tasks.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void tasks.upsert(`task-${Date.now()}`, {
+                  title: '檢視邊緣同步延遲',
+                  status: 'todo',
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-sky-600/80 hover:bg-sky-500"
+            >
+              + 新增
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {tasks.items.map((t) => (
+              <li key={t.id} className="flex justify-between p-2 rounded bg-black/20">
+                <span>{t.meta.title}</span>
+                <span className="text-slate-400">{t.meta.status}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 2. esg_metric */}
+        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-emerald-300">
+              esg_metric ({metrics.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void metrics.upsert(`esg-${Date.now()}`, {
+                  metricCode: 'ISO-14064-1-S1',
+                  value: 12.4,
+                  unit: 'tCO2e',
+                  reportingPeriod: '2026-Q4',
+                  sourceOrigin: 'erp-iot-01',
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-emerald-600/80 hover:bg-emerald-500"
+            >
+              + 新增
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {metrics.items.map((m) => (
+              <li key={m.id} className="flex justify-between p-2 rounded bg-black/20">
+                <span>{m.meta.metricCode}</span>
+                <span className="text-emerald-400">
+                  {m.meta.value} {m.meta.unit}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 3. space_template */}
+        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-amber-300">
+              space_template ({templates.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void templates.upsert(`tpl-${Date.now()}`, {
+                  name: 'ESG 指揮 Bento',
+                  mode: 'bento',
+                  slotCount: 4,
+                  locked: true,
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-amber-600/80 hover:bg-amber-500"
+            >
+              + 新增
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {templates.items.map((tpl) => (
+              <li key={tpl.id} className="flex justify-between p-2 rounded bg-black/20">
+                <span>
+                  {tpl.meta.name} {tpl.meta.locked ? <i className="fa-solid fa-lock text-amber-400"></i> : ''}
+                </span>
+                <span className="text-slate-400">
+                  {tpl.meta.mode} · {tpl.meta.slotCount} slots
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 4. tcg_card */}
+        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-cyan-300">
+              tcg_card ({cards.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void cards.upsert(`card-${Date.now()}`, {
+                  cardName: '萬能元鑰·核心',
+                  tier: 'CORE',
+                  elementIndex: 5,
+                  cost: 2,
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-cyan-600/80 hover:bg-cyan-500"
+            >
+              + 新增
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {cards.items.map((c) => (
+              <li key={c.id} className="flex justify-between p-2 rounded bg-black/20">
+                <span>
+                  [{c.meta.tier}] {c.meta.cardName}
+                </span>
+                <span className="text-cyan-400">
+                  元素 #{c.meta.elementIndex} · Cost {c.meta.cost}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 5. esg_audit_log */}
+        <section className="md:col-span-2 p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-medium text-sm text-teal-300">
+              esg_audit_log ({auditLogs.items.length})
+            </h2>
+            <button
+              onClick={() =>
+                void auditLogs.upsert(`audit-${Date.now()}`, {
+                  action: 'VERIFY',
+                  targetEntityId: 'esg-2026-q4-01',
+                  actorId: 'workbench-user',
+                  sourceOrigin: 'manual-check',
+                  summary: '手動觸發 Merkle 查驗',
+                })
+              }
+              className="px-2 py-1 text-xs rounded bg-teal-600/80 hover:bg-teal-500"
+            >
+              + 新增稽核紀錄
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+            {auditLogs.items.map((log) => (
+              <li key={log.id} className="flex justify-between gap-2 p-2 rounded bg-black/20">
+                <span>
+                  <span className="text-teal-400 font-medium">[{log.meta.action}]</span>{' '}
+                  {log.meta.targetEntityId} — {log.meta.summary ?? '無備註'}
+                </span>
+                <span className="text-slate-400 shrink-0">{log.meta.sourceOrigin}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
+  );
+}

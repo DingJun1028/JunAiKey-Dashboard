@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>junaikeyOS</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="junaikeyOS">
+<link rel="apple-touch-icon" href="icon-512.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root { --bg:#0b1220; --surface:#111827; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --accent:#3b82f6; }
+  body.light { --bg:#f3f4f6; --surface:#ffffff; --border:#e5e7eb; --text:#111827; --muted:#6b7280; --accent:#2563eb; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--text); }
+  .desktop { position:fixed; inset:0; background: radial-gradient(ellipse at top,#1e293b 0%,#0b1220 70%); transition:background .3s; }
+  body.light .desktop { background: radial-gradient(ellipse at top,#e0e7ff 0%,#f3f4f6 70%); }
+  .icon { width:76px; text-align:center; padding:8px 4px; border-radius:10px; cursor:pointer; user-select:none; }
+  .icon:hover { background:rgba(255,255,255,.08); }
+  body.light .icon:hover { background:rgba(0,0,0,.06); }
+  .icon .glyph { font-size:30px; line-height:1; }
+  .icon .label { font-size:11px; margin-top:4px; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+  .window { position:absolute; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.4); display:flex; flex-direction:column; overflow:hidden; min-width:240px; min-height:160px; }
+  .window.focused { box-shadow:0 24px 70px rgba(0,0,0,.55); }
+  .win-titlebar { height:34px; display:flex; align-items:center; padding:0 10px; background:rgba(0,0,0,.15); cursor:move; user-select:none; gap:8px; }
+  body.light .win-titlebar { background:rgba(0,0,0,.05); }
+  .win-title { flex:1; font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .win-btn { width:26px; height:22px; border-radius:6px; border:none; background:transparent; color:var(--text); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .win-btn:hover { background:rgba(255,255,255,.12); }
+  body.light .win-btn:hover { background:rgba(0,0,0,.08); }
+  .win-btn.close:hover { background:#ef4444; color:#fff; }
+  .win-body { flex:1; overflow:auto; padding:12px; }
+  .resize-handle { position:absolute; right:0; bottom:0; width:16px; height:16px; cursor:nwse-resize; }
+  .taskbar { position:fixed; left:0; right:0; bottom:0; height:44px; background:rgba(17,24,39,.85); backdrop-filter:blur(12px); border-top:1px solid var(--border); display:flex; align-items:center; padding:0 8px; gap:8px; z-index:1000; }
+  body.light .taskbar { background:rgba(255,255,255,.85); }
+  .start-btn { height:32px; padding:0 12px; border-radius:8px; border:none; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px; }
+  .task-btn { height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer; font-size:12px; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .task-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .tray { margin-left:auto; display:flex; align-items:center; gap:6px; }
+  .tray button { height:32px; padding:0 8px; border-radius:8px; border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer; }
+  .start-menu { position:fixed; left:8px; bottom:52px; width:420px; max-height:70vh; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.5); padding:12px; z-index:1001; display:none; overflow:auto; }
+  .start-menu.open { display:block; }
+  .start-search { width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); margin-bottom:10px; }
+  .app-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .app-tile { padding:10px 6px; border-radius:10px; text-align:center; cursor:pointer; }
+  .app-tile:hover { background:rgba(255,255,255,.08); }
+  body.light .app-tile:hover { background:rgba(0,0,0,.06); }
+  .app-tile .g { font-size:26px; }
+  .app-tile .n { font-size:11px; margin-top:4px; }
+  .boot { position:fixed; inset:0; background:#000; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; transition:opacity .6s; }
+  .boot.fade { opacity:0; pointer-events:none; }
+  .module-card { background:rgba(0,0,0,.15); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px; }
+  .progress-bg { background:var(--border); border-radius:9999px; height:8px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:9999px; transition:width .6s; }
+  .status-chip { display:inline-block; padding:2px 8px; border-radius:9999px; font-size:10px; font-weight:700; }
+  .status-active { background:#064e3b; color:#d1fae5; }
+  .status-warning { background:#78350f; color:#fef3c7; }
+  .status-error { background:#7f1d1d; color:#fee2e2; }
+  .status-offline { background:#374151; color:#9ca3af; }
+  .conn { display:flex; align-items:center; gap:4px; font-size:11px; }
+  .conn .dot { width:8px; height:8px; border-radius:50%; background:#ef4444; }
+  .conn.on .dot { background:#22c55e; }
+  @media (max-width:640px) { .start-menu { width:calc(100vw - 16px); } .icon { width:64px; } }
+</style>
+</head>
+<body>
+<div class="desktop" id="desktop">
+  <div id="icons" class="flex flex-wrap gap-2 p-4" style="align-content:flex-start;"></div>
+  <div id="windows"></div>
+</div>
+
+<div class="start-menu" id="startMenu">
+  <input class="start-search" id="startSearch" placeholder="搜尋應用程式 / Search apps">
+  <div class="app-grid" id="appGrid"></div>
+</div>
+
+<div class="taskbar">
+  <button class="start-btn" id="startBtn"><i class="fas fa-th-large"></i><span data-i18n="start">開始</span></button>
+  <div id="taskButtons" style="display:flex;gap:6px;align-items:center;"></div>
+  <div class="tray">
+    <span class="conn" id="connStatus"><span class="dot"></span><span data-i18n="offline">離線</span></span>
+    <button id="langBtn" title="Language">繁</button>
+    <button id="themeBtn" title="Theme"><i class="fas fa-moon"></i></button>
+    <span id="clock" style="font-size:12px;margin-left:4px;">--:--</span>
+  </div>
+</div>
+
+<div class="boot" id="boot">
+  <div style="font-size:48px;margin-bottom:12px;">🖥️</div>
+  <div style="font-size:20px;font-weight:700;">junaikeyOS</div>
+  <div style="font-size:12px;opacity:.7;margin-top:6px;">Booting system...</div>
+  <div style="margin-top:20px;width:200px;height:4px;background:#222;border-radius:4px;overflow:hidden;">
+    <div id="bootBar" style="height:100%;width:0;background:#3b82f6;transition:width 2.5s;"></div>
+  </div>
+</div>
+
+<script>
+// ---------- i18n ----------
+const I18N = {
+  "zh-TW": {
+    start:"開始", offline:"離線", online:"已連線", search:"搜尋應用程式",
+    settings:"設定", terminal:"終端機", files:"檔案", dashboard:"儀表板", aichat:"AI 對話",
+    theme:"深色模式", lang:"語言", wallpaper:"桌布", close:"關閉", minimize:"最小化", maximize:"最大化",
+    runTask:"執行任務", load:"負載", status:"狀態", services:"服務", tasks:"任務數", success:"成功率", avgTime:"平均時間",
+    terminalHint:"junaikeyOS terminal. Type 'help'.",
+  },
+  "en": {
+    start:"Start", offline:"Offline", online:"Connected", search:"Search apps",
+    settings:"Settings", terminal:"Terminal", files:"Files", dashboard:"Dashboard", aichat:"AI Chat",
+    theme:"Dark mode", lang:"Language", wallpaper:"Wallpaper", close:"Close", minimize:"Minimize", maximize:"Maximize",
+    runTask:"Run task", load:"Load", status:"Status", services:"Services", tasks:"Tasks", success:"Success", avgTime:"Avg time",
+    terminalHint:"junaikeyOS terminal. Type 'help'.",
+  }
+};
+let locale = localStorage.getItem("jk_locale") || "zh-TW";
+let theme = localStorage.getItem("jk_theme") || "light";
+let ws = null;
+let state = null;
+let zCounter = 10;
+const windows = new Map(); // id -> {el, data}
+let moduleMap = new Map();
+
+function t(key){ return (I18N[locale] && I18N[locale][key]) || key; }
+function applyI18n(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent = t(el.getAttribute("data-i18n")); });
+  document.getElementById("langBtn").textContent = locale==="zh-TW" ? "繁" : "EN";
+  document.documentElement.lang = locale;
+}
+function applyTheme(){
+  document.body.classList.toggle("light", theme==="light");
+  const btn = document.getElementById("themeBtn");
+  btn.innerHTML = theme==="dark" ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+  localStorage.setItem("jk_theme", theme);
+}
+
+// ---------- module seed names ----------
+const SYS_APPS = [
+  { id:"settings", name:"Settings", cnName:"設定", emoji:"⚙️" },
+  { id:"terminal", name:"Terminal", cnName:"終端機", emoji:"💻" },
+  { id:"files", name:"Files", cnName:"檔案", emoji:"📁" },
+  { id:"dashboard", name:"Dashboard", cnName:"儀表板", emoji:"📊" },
+  { id:"aichat", name:"AI Chat", cnName:"AI 對話", emoji:"🤖" },
+];
+
+function appName(m){ return locale==="zh-TW" ? (m.cnName||m.name) : m.name; }
+
+// ---------- desktop icons ----------
+function renderIcons(){
+  const el = document.getElementById("icons");
+  const items = [...(state?.modules||[]).map(m=>({id:m.id, name:m.name, cnName:m.cnName, emoji:m.emoji, kind:"module"})), ...SYS_APPS.map(a=>({...a, kind:"system"}))];
+  el.innerHTML = items.map(it=>`
+    <div class="icon" data-app="${it.id}" ondblclick="launchApp('${it.id}')">
+      <div class="glyph">${it.emoji}</div>
+      <div class="label">${appName(it)}</div>
+    </div>
+  `).join("");
+}
+
+function renderAppGrid(filter=""){
+  const q = filter.toLowerCase();
+  const mods = (state?.modules||[]).map(m=>({id:m.id,name:m.name,cnName:m.cnName,emoji:m.emoji}));
+  const all = [...mods, ...SYS_APPS];
+  const filtered = all.filter(a=> appName(a).toLowerCase().includes(q) || a.id.includes(q));
+  document.getElementById("appGrid").innerHTML = filtered.map(a=>`
+    <div class="app-tile" onclick="launchApp('${a.id}');closeStart();">
+      <div class="g">${a.emoji}</div>
+      <div class="n">${appName(a)}</div>
+    </div>
+  `).join("");
+}
+
+// ---------- window manager ----------
+function createWindow(appId, title){
+  const id = "w"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+  const data = { id, appId, title, x:100+windows.size*20, y:80+windows.size*20, w:520, h:380, z:++zCounter, minimized:false, maximized:false };
+  const el = document.createElement("div");
+  el.className = "window focused";
+  el.style.left = data.x+"px"; el.style.top = data.y+"px"; el.style.width = data.w+"px"; el.style.height = data.h+"px"; el.style.zIndex = data.z;
+  el.innerHTML = `
+    <div class="win-titlebar">
+      <span style="font-size:14px;">${emojiFor(appId)}</span>
+      <span class="win-title">${title}</span>
+      <button class="win-btn" title="${t("minimize")}" onclick="minimizeWindow('${id}')"><i class="fas fa-minus"></i></button>
+      <button class="win-btn" title="${t("maximize")}" onclick="maximizeWindow('${id}')"><i class="fas fa-expand"></i></button>
+      <button class="win-btn close" title="${t("close")}" onclick="closeWindow('${id}')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="win-body" id="body-${id}"></div>
+    <div class="resize-handle"></div>
+  `;
+  document.getElementById("windows").appendChild(el);
+  windows.set(id, {el, data});
+  // drag
+  const bar = el.querySelector(".win-titlebar");
+  let dragging=false, dx=0, dy=0;
+  bar.addEventListener("mousedown", e=>{
+    if(e.target.closest("button")) return;
+    dragging=true; focusWindow(id);
+    const r=el.getBoundingClientRect();
+    dx=e.clientX-r.left; dy=e.clientY-r.top;
+    e.preventDefault();
+  });
+  document.addEventListener("mousemove", e=>{
+    if(!dragging) return;
+    const d=windows.get(id).data;
+    if(d.maximized) return;
+    d.x = Math.max(0, e.clientX-dx);
+    d.y = Math.max(0, e.clientY-dy);
+    el.style.left=d.x+"px"; el.style.top=d.y+"px";
+  });
+  document.addEventListener("mouseup", ()=>{
+    if(dragging){ dragging=false; syncWindow(id); }
+  });
+  // resize
+  const handle = el.querySelector(".resize-handle");
+  let resizing=false, sx=0, sy=0, sw=0, sh=0;
+  handle.addEventListener("mousedown", e=>{
+    resizing=true; focusWindow(id);
+    sx=e.clientX; sy=e.clientY;
+    const d=windows.get(id).data;
+    sw=d.w; sh=d.h;
+    e.preventDefault(); e.stopPropagation();
+  });
+  document.addEventListener("mousemove", e=>{
+    if(!resizing) return;
+    const d=windows.get(id).data;
+    if(d.maximized) return;
+    d.w = Math.max(240, sw + (e.clientX-sx));
+    d.h = Math.max(160, sh + (e.clientY-sy));
+    el.style.width=d.w+"px"; el.style.height=d.h+"px";
+  });
+  document.addEventListener("mouseup", ()=>{
+    if(resizing){ resizing=false; syncWindow(id); }
+  });
+  el.addEventListener("mousedown", ()=>focusWindow(id));
+  focusWindow(id);
+  renderAppContent(id, appId);
+  send({type:"app:launch", appId});
+  return id;
+}
+
+function emojiFor(appId){
+  const m = (state?.modules||[]).find(x=>x.id===appId);
+  if(m) return m.emoji;
+  const s = SYS_APPS.find(x=>x.id===appId);
+  return s ? s.emoji : "📄";
+}
+
+function focusWindow(id){
+  const w = windows.get(id);
+  if(!w) return;
+  w.data.z = ++zCounter;
+  w.el.style.zIndex = w.data.z;
+  windows.forEach((v,k)=> v.el.classList.toggle("focused", k===id));
+  send({type:"window:focus", windowId:id});
+}
+
+function minimizeWindow(id){
+  const w = windows.get(id); if(!w) return;
+  w.data.minimized = true;
+  w.el.style.display = "none";
+  send({type:"window:minimize", windowId:id});
+  renderTaskButtons();
+}
+
+function maximizeWindow(id){
+  const w = windows.get(id); if(!w) return;
+  w.data.maximized = !w.data.maximized;
+  if(w.data.maximized){
+    w.el.style.left="8px"; w.el.style.top="8px";
+    w.el.style.width="calc(100vw - 16px)"; w.el.style.height="calc(100vh - 60px)";
+  } else {
+    w.el.style.left=w.data.x+"px"; w.el.style.top=w.data.y+"px";
+    w.el.style.width=w.data.w+"px"; w.el.style.height=w.data.h+"px";
+  }
+  send({type:"window:maximize", windowId:id});
+}
+
+function closeWindow(id){
+  const w = windows.get(id); if(!w) return;
+  w.el.remove();
+  windows.delete(id);
+  send({type:"app:close", windowId:id});
+  renderTaskButtons();
+}
+
+function syncWindow(id){
+  const w = windows.get(id); if(!w) return;
+  send({type:"window:update", window: w.data});
+}
+
+function renderTaskButtons(){
+  const el = document.getElementById("taskButtons");
+  el.innerHTML = [...windows.values()].map(w=>`
+    <button class="task-btn ${w.el.classList.contains("focused")?"active":""}" onclick="restoreOrFocus('${w.data.id}')">${emojiFor(w.data.appId)} ${w.data.title}</button>
+  `).join("");
+}
+
+function restoreOrFocus(id){
+  const w = windows.get(id); if(!w) return;
+  if(w.data.minimized){ w.data.minimized=false; w.el.style.display=""; send({type:"window:minimize", windowId:id}); /* toggle not perfect; just show */ w.el.style.display="flex"; }
+  focusWindow(id);
+  renderTaskButtons();
+}
+
+// ---------- app content ----------
+function renderAppContent(id, appId){
+  const body = document.getElementById("body-"+id);
+  const mod = (state?.modules||[]).find(m=>m.id===appId);
+  if(mod){
+    body.innerHTML = moduleView(mod, id);
+    return;
+  }
+  // module not loaded yet: show loading and re-render when state arrives
+  if(['perception','cognition','action','emotion','learning','memory','comm','coord','adapt','create','govern','evolve'].includes(appId)){
+    body.innerHTML = '<div style="opacity:.6;padding:20px;text-align:center;">載入中…</div>';
+    return;
+  }
+  switch(appId){
+    case "settings": body.innerHTML = settingsView(); break;
+    case "terminal": body.innerHTML = terminalView(id); setTimeout(()=>initTerminal(id),50); break;
+    case "files": body.innerHTML = filesView(); break;
+    case "dashboard": body.innerHTML = `<iframe src="index.html" style="width:100%;height:100%;border:none;border-radius:8px;"></iframe>`; break;
+    case "aichat": body.innerHTML = `<iframe src="ai-chat.html" style="width:100%;height:100%;border:none;border-radius:8px;"></iframe>`; break;
+    default: body.innerHTML = `<div class="opacity-60">Unknown app</div>`;
+  }
+}
+
+function moduleView(m, winId){
+  const color = m.status==="active"?"#34C759":m.status==="warning"?"#FF9500":m.status==="error"?"#FF3B30":"#6B7280";
+  return `
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <span style="font-size:32px;">${m.emoji}</span>
+        <div>
+          <div style="font-weight:700;font-size:16px;">${locale==="zh-TW"?m.cnName:m.name} <span style="opacity:.6;font-size:12px;">${locale==="zh-TW"?m.name:m.cnName}</span></div>
+          <div style="font-size:12px;opacity:.7;">${m.desc}</div>
+        </div>
+        <span class="status-chip status-${m.status}" style="margin-left:auto;">${m.status.toUpperCase()}</span>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${t("load")}</span><span style="font-weight:700;">${m.load}%</span></div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${m.load}%;background:${color};"></div></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:11px;font-weight:700;opacity:.7;margin-bottom:4px;">${t("services")}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">${m.services.map(s=>`<span style="padding:2px 8px;background:var(--border);border-radius:6px;font-size:11px;">${s}</span>`).join("")}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#3b82f6;">${m.metrics.tasks}</div><div style="font-size:10px;opacity:.7;">${t("tasks")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#22c55e;">${m.metrics.success}%</div><div style="font-size:10px;opacity:.7;">${t("success")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#f59e0b;">${m.metrics.avgTime}</div><div style="font-size:10px;opacity:.7;">${t("avgTime")}</div></div>
+      </div>
+      <button onclick="send({type:'module:action',moduleId:'${m.id}',action:'run'});this.textContent='${t("runTask")} ✓';" style="width:100%;padding:8px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;">${t("runTask")}</button>
+    </div>
+  `;
+}
+
+function settingsView(){
+  return `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <label style="font-size:12px;font-weight:700;opacity:.7;">${t("theme")}</label>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <button onclick="setTheme('light')" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;">Light</button>
+          <button onclick="setTheme('dark')" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;">Dark</button>
+        </div>
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;opacity:.7;">${t("lang")}</label>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <button onclick="setLocale('zh-TW')" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;">繁體中文</button>
+          <button onclick="setLocale('en')" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;">English</button>
+        </div>
+      </div>
+      <div style="font-size:11px;opacity:.6;margin-top:8px;">junaikeyOS v0.1 · TypeBox sync</div>
+    </div>
+  `;
+}
+
+function terminalView(id){
+  return `<div id="term-${id}" style="font-family:monospace;font-size:12px;height:100%;display:flex;flex-direction:column;">
+    <div id="termout-${id}" style="flex:1;overflow:auto;background:#000;color:#22c55e;padding:8px;border-radius:6px;white-space:pre-wrap;"></div>
+    <div style="display:flex;gap:4px;margin-top:6px;">
+      <span style="color:#22c55e;">$</span>
+      <input id="termin-${id}" style="flex:1;background:transparent;border:none;color:#22c55e;outline:none;font-family:monospace;" placeholder="">
+    </div>
+  </div>`;
+}
+function initTerminal(id){
+  const out = document.getElementById("termout-"+id);
+  const inp = document.getElementById("termin-"+id);
+  out.textContent = t("terminalHint")+"\n";
+  inp.addEventListener("keydown", e=>{
+    if(e.key==="Enter"){
+      const cmd = inp.value.trim(); inp.value="";
+      out.textContent += "$ "+cmd+"\n";
+      let resp = "";
+      if(cmd==="help") resp = "commands: help, date, whoami, modules, clear";
+      else if(cmd==="date") resp = new Date().toString();
+      else if(cmd==="whoami") resp = "junaikey-user";
+      else if(cmd==="modules") resp = (state?.modules||[]).map(m=>m.id+" "+m.status+" "+m.load+"%").join("\n");
+      else if(cmd==="clear"){ out.textContent=""; return; }
+      else if(cmd==="") resp="";
+      else resp = "unknown command: "+cmd;
+      if(resp) out.textContent += resp+"\n";
+      out.scrollTop = out.scrollHeight;
+    }
+  });
+}
+
+function filesView(){
+  return `<div style="font-size:12px;opacity:.7;">${locale==="zh-TW"?"檔案管理員（原型）":"File manager (prototype)"}<br><br>📁 Documents<br>📁 Downloads<br>📁 Pictures</div>`;
+}
+
+// ---------- launch ----------
+function launchApp(appId){
+  // if a window already exists for this app, focus it
+  for(const [id,w] of windows){ if(w.data.appId===appId && !w.data.minimized){ focusWindow(id); return; } }
+  const title = titleFor(appId);
+  createWindow(appId, title);
+  renderTaskButtons();
+}
+function titleFor(appId){
+  const m = (state?.modules||[]).find(x=>x.id===appId);
+  if(m) return (locale==="zh-TW"?m.cnName:m.name);
+  const s = SYS_APPS.find(x=>x.id===appId);
+  return s ? (locale==="zh-TW"?s.cnName:s.name) : appId;
+}
+
+// ---------- settings actions ----------
+function setTheme(v){ theme=v; applyTheme(); send({type:"settings:set", key:"theme", value:v}); }
+function setLocale(v){ locale=v; localStorage.setItem("jk_locale", v); applyI18n(); send({type:"settings:set", key:"locale", value:v}); renderIcons(); renderAppGrid(document.getElementById("startSearch").value); // refresh open module windows? skip
+}
+
+// ---------- websocket ----------
+function send(msg){ if(ws && ws.readyState===1) ws.send(JSON.stringify(msg)); }
+function wsUrl(){
+  const proto = location.protocol==="https:"?"wss:":"ws:";
+  const port = location.port ? (":"+location.port) : "";
+  return `${proto}//${location.hostname}${port}`;
+}
+async function fetchState(){
+  try {
+    const r = await fetch('/api/state');
+    if(!r.ok) return;
+    const s = await r.json();
+    state = s; applyState();
+  } catch(e){ /* ignore */ }
+}
+function connectWS(){
+  try { ws = new WebSocket(wsUrl()); } catch(e){ return; }
+  ws.onopen = ()=>{
+    document.getElementById("connStatus").classList.add("on");
+    document.getElementById("connStatus").querySelector("span:last-child").textContent = t("online");
+    send({type:"hello", locale});
+  };
+  ws.onclose = ()=>{
+    document.getElementById("connStatus").classList.remove("on");
+    document.getElementById("connStatus").querySelector("span:last-child").textContent = t("offline");
+    setTimeout(connectWS, 3000);
+  };
+  ws.onmessage = e=>{
+    let msg; try{ msg=JSON.parse(e.data);}catch{return;}
+    if(msg.type==="welcome" || msg.type==="state:full"){ state=msg.state; applyState(); }
+    else if(msg.type==="state:patch"){ if(msg.patch) mergeState(msg.patch); applyState(); }
+    else if(msg.type==="pong"){}
+    else if(msg.type==="error"){ console.warn("server error", msg); }
+  };
+}
+function mergeState(patch){
+  if(!state) return;
+  if(patch.desktop) state.desktop = {...state.desktop, ...patch.desktop};
+  if(patch.windows) state.windows = patch.windows;
+  if(patch.runningApps) state.runningApps = patch.runningApps;
+  if(patch.modules) state.modules = patch.modules;
+  if(patch.nextZ) state.nextZ = patch.nextZ;
+  if(patch.serverTime) state.serverTime = patch.serverTime;
+  // sync zCounter
+  if(state.nextZ) zCounter = Math.max(zCounter, state.nextZ);
+}
+function applyState(){
+  if(!state) return;
+  // theme/locale from server
+  if(state.desktop){
+    if(state.desktop.theme && state.desktop.theme!==theme){ theme=state.desktop.theme; applyTheme(); }
+    if(state.desktop.locale && state.desktop.locale!==locale){ locale=state.desktop.locale; localStorage.setItem("jk_locale", locale); applyI18n(); }
+  }
+  // update moduleMap
+  moduleMap = new Map((state.modules||[]).map(m=>[m.id,m]));
+  // update open module windows content? refresh load bars by re-rendering? We'll update bars in place
+  updateOpenModuleWindows();
+  renderIcons();
+  renderTaskButtons();
+}
+
+function updateOpenModuleWindows(){
+  for(const [id,w] of windows){
+    const mod = moduleMap.get(w.data.appId);
+    if(mod){
+      const body = document.getElementById("body-"+id);
+      if(body) body.innerHTML = moduleView(mod, id);
+    }
+  }
+}
+
+// ---------- start menu ----------
+function toggleStart(){ document.getElementById("startMenu").classList.toggle("open"); }
+function closeStart(){ document.getElementById("startMenu").classList.remove("open"); }
+
+// ---------- boot ----------
+window.addEventListener("DOMContentLoaded", ()=>{
+  // theme/locale init
+  applyTheme(); applyI18n();
+  // boot bar
+  setTimeout(()=>{ document.getElementById("bootBar").style.width="100%"; }, 100);
+  setTimeout(()=>{
+    const b = document.getElementById("boot");
+    b.classList.add("fade");
+    setTimeout(()=>b.remove(), 700);
+  }, 2800);
+
+  renderIcons();
+  renderAppGrid("");
+  fetchState();
+  connectWS();
+  setInterval(fetchState, 5000);
+
+  document.getElementById("startBtn").addEventListener("click", e=>{ e.stopPropagation(); toggleStart(); });
+  document.addEventListener("click", e=>{
+    const sm = document.getElementById("startMenu");
+    if(!sm.contains(e.target) && e.target.id!=="startBtn") closeStart();
+  });
+  document.getElementById("startSearch").addEventListener("input", e=>renderAppGrid(e.target.value));
+  document.getElementById("langBtn").addEventListener("click", ()=> setLocale(locale==="zh-TW"?"en":"zh-TW"));
+  document.getElementById("themeBtn").addEventListener("click", ()=> setTheme(theme==="light"?"dark":"light"));
+
+  // clock
+  setInterval(()=>{ document.getElementById("clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}); }, 1000);
+
+  // desktop icon double click already wired via ondblclick
+});
+
+// expose globals
+window.launchApp = launchApp;
+window.closeWindow = closeWindow;
+window.minimizeWindow = minimizeWindow;
+window.maximizeWindow = maximizeWindow;
+window.restoreOrFocus = restoreOrFocus;
+window.focusWindow = focusWindow;
+window.send = send;
+window.setTheme = setTheme;
+window.setLocale = setLocale;
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('/frontend/sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>

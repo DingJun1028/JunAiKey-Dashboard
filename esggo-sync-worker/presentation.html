@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12 訣「無」字矩陣與 omniesggo_master 全端同步架構</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --berkeley-blue: #003262;
+      --deep-navy: #001a33;
+      --eternal-gold: #D4AF37;
+      --gold-soft: rgba(212, 175, 55, 0.25);
+      --emerald: #10B981;
+      --tiffany-cyan: #0ABAB5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 18% 20%, #00407a 0%, #003262 35%, #001d3b 75%, #001124 100%);
+      color: #f1f5f9;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(90px);
+      opacity: 0.22;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 32px rgba(0, 10, 25, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-card-gold {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 8px 32px rgba(0, 10, 25, 0.35), inset 0 1px 0 rgba(212, 175, 55, 0.25);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4.5rem 3.5rem 4.75rem 3.5rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (max-width: 768px) {
+      .slide {
+        padding: 4rem 1.25rem 4.5rem 1.25rem;
+      }
+    }
+
+    .text-gold-gradient {
+      background: linear-gradient(90deg, #f3d778 0%, #D4AF37 50%, #b8921e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .progress-fill {
+      background: linear-gradient(90deg, #0ABAB5 0%, #10B981 45%, #D4AF37 100%);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .slide-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.35);
+      border-radius: 9999px;
+    }
+
+    @keyframes pulseArrow {
+      0%, 100% { opacity: 0.45; transform: translateX(0); }
+      50% { opacity: 1; transform: translateX(3px); }
+    }
+    .arrow-pulse {
+      animation: pulseArrow 2s ease-in-out infinite;
+    }
+
+    code, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb" style="width: 460px; height: 460px; background: #0ABAB5; top: -120px; right: -80px;"></div>
+  <div class="ambient-orb" style="width: 420px; height: 420px; background: #D4AF37; bottom: -140px; left: -100px; opacity: 0.16;"></div>
+  <div class="ambient-orb" style="width: 340px; height: 340px; background: #10B981; top: 45%; left: 50%; transform: translate(-50%, -50%); opacity: 0.1;"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-20 px-6 md:px-10 pt-3 pb-2">
+    <div class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-block w-2 h-2 rounded-full" style="background: #D4AF37; box-shadow: 0 0 10px #D4AF37;"></span>
+        <span class="text-xs md:text-sm font-medium tracking-wider text-slate-200/90">
+          omniesggo_master · 全端同步架構簡報
+        </span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="slideCounter" class="text-xs md:text-sm font-semibold mono px-2.5 py-0.5 rounded-full glass-card text-[#D4AF37]">
+          1 / 6
+        </span>
+      </div>
+    </div>
+    <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+      <div id="progressBar" class="progress-fill h-full rounded-full" style="width: 16.666%;"></div>
+    </div>
+  </header>
+
+  <main id="deck" class="relative w-full h-full">
+
+    <section class="slide active" data-slide="0">
+      <div class="max-w-6xl w-full mx-auto slide-scroll overflow-y-auto max-h-full pr-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-4" style="background: rgba(10, 186, 181, 0.14); border: 1px solid rgba(10, 186, 181, 0.4); color: #5eead4;">
+          <span>01</span>
+          <span>願景與核心哲學</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight mb-3 tracking-tight">
+          以 <span class="text-gold-gradient">「無」字 12 訣</span><br />
+          鑄造高內聚全端同步架構
+        </h1>
+        <p class="text-sm sm:text-base text-slate-300 max-w-3xl mb-6 leading-relaxed">
+          結合 <span class="text-[#D4AF37] font-medium">omniesggo_master</span> 單表多實體模型、TypeBox AOT 驗證與 Cloudflare Workers 邊緣節點，建立零猜測的分散式系統。
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold tracking-wider uppercase mb-2" style="color: #0ABAB5;">核心命題</div>
+              <h2 class="text-lg font-semibold text-white mb-2">破除四大熵增來源</h2>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">
+                分散式系統随規模擴張，最大的維護成本來自不確定性：
+              </p>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-slate-200">
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>型別不一致（Schema Drift）</li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>狀態污染（Side Effects）</li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#0ABAB5]"></span>隱性錯誤（Unhandled Throw）</li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#D4AF37]"></span>跨界摩擦（Boundary Friction）</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="glass-card-gold rounded-2xl p-5 md:col-span-1">
+            <div class="text-xs font-semibold tracking-wider uppercase mb-2" style="color: #D4AF37;">雙軸設計 · 3 層 × 4 象</div>
+            <h2 class="text-lg font-semibold text-white mb-3">演進順序與工程維度</h2>
+            <div class="space-y-3">
+              <div class="p-3 rounded-xl bg-black/25 border border-white/10">
+                <div class="text-[11px] text-[#0ABAB5] font-semibold mb-1">縱軸（演進順序）</div>
+                <div class="text-xs sm:text-sm text-slate-100 font-medium flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-white/10">本質層<span class="text-[10px] text-slate-300 ml-1">編譯期</span></span>
+                  <span class="text-[#D4AF37]">→</span>
+                  <span class="px-2 py-0.5 rounded bg-white/10">運行層<span class="text-[10px] text-slate-300 ml-1">執行期</span></span>
+                  <span class="text-[#D4AF37]">→</span>
+                  <span class="px-2 py-0.5 rounded bg-white/10">通達層<span class="text-[10px] text-slate-300 ml-1">系統期</span></span>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-black/25 border border-white/10">
+                <div class="text-[11px] text-[#10B981] font-semibold mb-1">橫軸（工程維度）</div>
+                <div class="text-xs sm:text-sm text-slate-100 font-medium flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-white/10">體<span class="text-[10px] text-slate-300 ml-1">契約</span></span>
+                  <span class="text-[#D4AF37]">→</span>
+                  <span class="px-2 py-0.5 rounded bg-white/10">相<span class="text-[10px] text-slate-300 ml-1">形態</span></span>
+                  <span class="text-[#D4AF37]">→</span>
+                  <span class="px-2 py-0.5 rounded bg-white/10">用<span class="text-[10px] text-slate-300 ml-1">法則</span></span>
+                  <span class="text-[#D4AF37]">→</span>
+                  <span class="px-2 py-0.5 rounded bg-white/10">極<span class="text-[10px] text-slate-300 ml-1">終態</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold tracking-wider uppercase mb-2" style="color: #10B981;">核心價值</div>
+              <h2 class="text-lg font-semibold text-white mb-2">單表多實體 · 零猜測同步</h2>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                嚴格遵守「先定契約、再鎖副作用、後擴邊界」三步紀律，讓前端、邊緣 Worker 與 Supabase 共享單一真理來源。
+              </p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+                <div class="text-base sm:text-lg font-bold text-[#D4AF37]">12</div>
+                <div class="text-[10px] text-slate-300">工程訣竅</div>
+              </div>
+              <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+                <div class="text-base sm:text-lg font-bold text-[#10B981]">1</div>
+                <div class="text-[10px] text-slate-300">主資料表</div>
+              </div>
+              <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+                <div class="text-base sm:text-lg font-bold text-[#0ABAB5]">4+</div>
+                <div class="text-[10px] text-slate-300">核心實體</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="1">
+      <div class="max-w-6xl w-full mx-auto slide-scroll overflow-y-auto max-h-full pr-1">
+        <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-2" style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.4); color: #f3d778;">
+              <span>02</span>
+              <span>3 × 4「無」字矩陣</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">
+              <span class="text-gold-gradient">工程原則對應表</span>
+            </h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300">
+            體（本體契約）→ 相（邊界形態）→ 用（執行法則）→ 極（終極狀態）
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden border border-white/15">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr class="bg-black/30 text-xs uppercase tracking-wider border-b border-white/15">
+                  <th class="py-3 px-4 text-[#D4AF37] font-semibold w-40">層次 / 維度</th>
+                  <th class="py-3 px-4 text-slate-200 font-semibold">1. 體（契約）</th>
+                  <th class="py-3 px-4 text-slate-200 font-semibold">2. 相（形態）</th>
+                  <th class="py-3 px-4 text-slate-200 font-semibold">3. 用（法則）</th>
+                  <th class="py-3 px-4 text-slate-200 font-semibold">4. 極（終態）</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/10 text-xs sm:text-sm">
+                <tr class="hover:bg-white/5 transition-colors">
+                  <td class="py-3.5 px-4 align-top" style="background: rgba(10, 186, 181, 0.08);">
+                    <div class="font-bold text-[#0ABAB5]">本質層</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">靜態契約 · 編譯期</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無有定義</div>
+                    <div class="text-[11px] text-slate-300 mono">Type.Unknown()</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">最小結構契約容納萬物</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無相可執</div>
+                    <div class="text-[11px] text-slate-300 mono">泛型 Envelope</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">邏輯不綁定單一具象型別</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無住生心</div>
+                    <div class="text-[11px] text-slate-300 mono">無狀態函數</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">不殘留內部可變狀態</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無智無得</div>
+                    <div class="text-[11px] text-slate-300 mono">冪等正規化</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">同輸入必得唯一確定輸出</div>
+                  </td>
+                </tr>
+                <tr class="hover:bg-white/5 transition-colors">
+                  <td class="py-3.5 px-4 align-top" style="background: rgba(16, 185, 129, 0.08);">
+                    <div class="font-bold text-[#10B981]">運行層</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">安全承載 · 執行期</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無作妙德</div>
+                    <div class="text-[11px] text-slate-300 mono">TypeBox AOT</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">宣告式編譯一次極速驗證</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無染清淨</div>
+                    <div class="text-[11px] text-slate-300 mono">Immutable&lt;T&gt;</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Object.freeze 防污染</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無漏真智</div>
+                    <div class="text-[11px] text-slate-300 mono">Disposable</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">生命週期精準回收零洩漏</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無生法忍</div>
+                    <div class="text-[11px] text-slate-300 mono">neverthrow Result</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">錯誤即值穩態承接不崩潰</div>
+                  </td>
+                </tr>
+                <tr class="hover:bg-white/5 transition-colors">
+                  <td class="py-3.5 px-4 align-top" style="background: rgba(212, 175, 55, 0.08);">
+                    <div class="font-bold text-[#D4AF37]">通達層</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">跨界演進 · 系統期</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無礙圓通</div>
+                    <div class="text-[11px] text-slate-300 mono">多型 Transport&lt;T&gt;</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">開放介面跨系統無縫互通</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無邊法界</div>
+                    <div class="text-[11px] text-slate-300 mono">Cloudflare Edge</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">突破單機邊界全球部署</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無盡藏海</div>
+                    <div class="text-[11px] text-slate-300 mono">AsyncGenerator</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">惰性求值承載無限串流</div>
+                  </td>
+                  <td class="py-3.5 px-4 align-top">
+                    <div class="font-semibold text-[#D4AF37] mb-1">無始無終</div>
+                    <div class="text-[11px] text-slate-300 mono">Hono / Realtime</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">事件迴圈持續回應演化</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="2">
+      <div class="max-w-6xl w-full mx-auto slide-scroll overflow-y-auto max-h-full pr-1">
+        <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-2" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7;">
+              <span>03</span>
+              <span>單表多實體資料模型</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">
+              Supabase Postgres · <span class="text-gold-gradient mono">omniesggo_master</span>
+            </h2>
+          </div>
+          <div class="glass-card px-3 py-1.5 rounded-xl text-xs mono text-slate-200">
+            INDEX: <span class="text-[#10B981]">entity_type</span> · 契約位置: <span class="text-[#D4AF37]">src/registry.ts</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div class="glass-card rounded-2xl p-5 border-l-4" style="border-left-color: #0ABAB5;">
+            <div class="flex items-center justify-between mb-2">
+              <span class="mono font-bold text-base text-white">task</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full font-medium" style="background: rgba(10, 186, 181, 0.16); color: #5eead4;">任務追蹤</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mb-3">管理專案任務狀態與指派資訊，確保邊緣協作進度一致。</p>
+            <div class="flex flex-wrap gap-1.5 mono text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">title</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-[#0ABAB5]">status: todo | in_progress | done</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-300">assigneeId?</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-300">dueAt?</span>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 border-l-4" style="border-left-color: #10B981;">
+            <div class="flex items-center justify-between mb-2">
+              <span class="mono font-bold text-base text-white">esg_metric</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full font-medium" style="background: rgba(16, 185, 129, 0.16); color: #6ee7b7;">永續指標</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mb-3">強制 <code class="text-[#10B981]">sourceOrigin</code> 可溯源欄位，完整對齊 <strong>ISO-14064-1</strong> 等標準。</p>
+            <div class="flex flex-wrap gap-1.5 mono text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">metricCode</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">value / unit</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">reportingPeriod</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-[#10B981]">sourceOrigin*</span>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 border-l-4" style="border-left-color: #D4AF37;">
+            <div class="flex items-center justify-between mb-2">
+              <span class="mono font-bold text-base text-white">space_template</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full font-medium" style="background: rgba(212, 175, 55, 0.16); color: #f3d778;">空間模板</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mb-3">定義單屏工作台版面模式與欄位數量，提供鎖定保護防誤覆寫。</p>
+            <div class="flex flex-wrap gap-1.5 mono text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">name</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-[#D4AF37]">mode: bento | canvas</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">slotCount ≥ 1</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-[#D4AF37]">locked: bool</span>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 border-l-4" style="border-left-color: #38bdf8;">
+            <div class="flex items-center justify-between mb-2">
+              <span class="mono font-bold text-base text-white">tcg_card</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full font-medium" style="background: rgba(56, 189, 248, 0.16); color: #7dd3fc;">卡牌實體</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mb-3">支援三大聖階與 12 色元素索引，兼顧遊戲規則與嚴格型別約束。</p>
+            <div class="flex flex-wrap gap-1.5 mono text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">cardName</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-sky-300">tier: ROOT | CORE | PEAK</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-sky-300">elementIndex: 0–11</span>
+              <span class="px-2 py-0.5 rounded bg-black/30 text-slate-200">cost ≥ 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card-gold rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <span><strong class="text-[#D4AF37]">擴充優勢：</strong>新增第 5 種實體無需執行 DB Migration，只需在 <code class="text-[#0ABAB5]">registry.ts</code> 註冊 Schema。</span>
+          <span class="mono text-[11px] text-[#10B981]">PRIMARY KEY (id) · INDEX (entity_type)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="3">
+      <div class="max-w-6xl w-full mx-auto slide-scroll overflow-y-auto max-h-full pr-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-3" style="background: rgba(10, 186, 181, 0.14); border: 1px solid rgba(10, 186, 181, 0.4); color: #5eead4;">
+          <span>04</span>
+          <span>邊緣驗證與同步管線</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mb-5">
+          <span class="text-gold-gradient">Cloudflare Workers + Supabase</span> 全鏈路資料流
+        </h2>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 mb-5">
+          <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2">
+            <div class="flex-1 rounded-xl p-3 bg-black/25 border border-white/15 text-center">
+              <div class="text-[10px] text-[#0ABAB5] font-semibold uppercase mb-1">Client</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">前端 SyncClient</div>
+              <div class="text-[10px] text-slate-400 mt-0.5 mono">Bearer JWT</div>
+            </div>
+            <div class="hidden md:flex text-[#D4AF37] font-bold arrow-pulse">→</div>
+            <div class="flex-1 rounded-xl p-3 bg-black/25 border border-white/15 text-center">
+              <div class="text-[10px] text-[#10B981] font-semibold uppercase mb-1">Edge CORS</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">Hono 白名單</div>
+              <div class="text-[10px] text-slate-400 mt-0.5 mono">OPTIONS 放行</div>
+            </div>
+            <div class="hidden md:flex text-[#D4AF37] font-bold arrow-pulse">→</div>
+            <div class="flex-1 rounded-xl p-3 bg-black/25 border border-[#D4AF37]/40 text-center">
+              <div class="text-[10px] text-[#D4AF37] font-semibold uppercase mb-1">Auth</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">supabaseAuth</div>
+              <div class="text-[10px] text-slate-400 mt-0.5 mono">Middleware (JWT)</div>
+            </div>
+            <div class="hidden md:flex text-[#D4AF37] font-bold arrow-pulse">→</div>
+            <div class="flex-1 rounded-xl p-3 bg-black/25 border border-[#0ABAB5]/40 text-center">
+              <div class="text-[10px] text-[#0ABAB5] font-semibold uppercase mb-1">AOT Gate</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">TypeBox 驗證</div>
+              <div class="text-[10px] text-slate-400 mt-0.5 mono">Object.freeze()</div>
+            </div>
+            <div class="hidden md:flex text-[#D4AF37] font-bold arrow-pulse">→</div>
+            <div class="flex-1 rounded-xl p-3 bg-black/25 border border-[#10B981]/50 text-center">
+              <div class="text-[10px] text-[#10B981] font-semibold uppercase mb-1">Storage</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">Supabase DB</div>
+              <div class="text-[10px] text-slate-400 mt-0.5 mono">Service Role 寫入</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#0ABAB5] mb-2">效能防線</div>
+            <h3 class="text-base font-bold text-white mb-2">AOT 一次性編譯</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <code class="text-[#D4AF37]">COMPILED_VALIDATORS</code> 於模組啟動時完成一次性編譯，邊緣高頻請求僅執行純檢查函式，消除重複 Schema 解析開銷。
+            </p>
+          </div>
+
+          <div class="glass-card-gold rounded-2xl p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#D4AF37] mb-2">安全防線</div>
+            <h3 class="text-base font-bold text-white mb-2">RLS 最小權限原則</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              鎖定 <code class="text-[#10B981]">service_role</code> 獨佔寫入權限，<code class="text-[#0ABAB5]">authenticated</code> 僅開放唯讀，強制所有資料變異必先通過 Worker 驗證防線。
+            </p>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#10B981] mb-2">非同步與擴充</div>
+            <h3 class="text-base font-bold text-white mb-2">免費層全家桶整合</h3>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-slate-300">
+              <li class="flex items-start gap-2"><span class="text-[#10B981]">•</span><span><strong class="text-white">Cloudflare Queue</strong>：<code>ack / retry</code> 指數退避</span></li>
+              <li class="flex items-start gap-2"><span class="text-[#10B981]">•</span><span><strong class="text-white">Storage</strong>：私密 Bucket 簽名網址</span></li>
+              <li class="flex items-start gap-2"><span class="text-[#10B981]">•</span><span><strong class="text-white">pgvector</strong>：跨實體語意檢索 RPC</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="4">
+      <div class="max-w-6xl w-full mx-auto slide-scroll overflow-y-auto max-h-full pr-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-3" style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.4); color: #f3d778;">
+          <span>05</span>
+          <span>一致性校驗與即時體驗</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mb-5">
+          <span class="text-gold-gradient">Merkle Checksum</span> &amp; React Workbench
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[#0ABAB5] mb-2">低頻寬差異比對 · merkle.ts</div>
+              <h3 class="text-lg font-bold text-white mb-2">穩定序列化與雜湊樹</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">
+                以 <code class="text-[#D4AF37]">canonicalStringify</code> 遞迴排序所有 Object Key，確保相同內容無論屬性順序皆產出一致雜湊。
+              </p>
+              <div class="p-3 rounded-xl bg-black/30 border border-white/10 mono text-[11px] text-slate-200 space-y-1">
+                <div>Web Crypto: <span class="text-[#10B981]">SHA-256 rootHash</span></div>
+                <div>Diff 輸出: <span class="text-[#0ABAB5]">added</span> / <span class="text-[#D4AF37]">changed</span> / <span class="text-slate-300">removed</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card-gold rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[#D4AF37] mb-2">雙軌即時同步</div>
+              <h3 class="text-lg font-bold text-white mb-3">同源跨分頁 × 跨裝置</h3>
+              <div class="space-y-3">
+                <div class="p-3 rounded-xl bg-black/25 border border-white/10">
+                  <div class="text-xs font-semibold text-[#0ABAB5] mb-1">軌道 A · 同源跨分頁</div>
+                  <div class="text-xs text-slate-300"><code class="text-white">BroadcastChannel</code> 瞬時通知同瀏覽器其他分頁更新，零網路額外請求。</div>
+                </div>
+                <div class="p-3 rounded-xl bg-black/25 border border-white/10">
+                  <div class="text-xs font-semibold text-[#10B981] mb-1">軌道 B · 跨裝置即時</div>
+                  <div class="text-xs text-slate-300"><code class="text-white">Supabase Realtime</code> 監聽 <code>postgres_changes</code> 驅動自動刷新。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[#10B981] mb-2">前端介面 · SyncWorkbench.tsx</div>
+              <h3 class="text-lg font-bold text-white mb-2">Bento Box 四宮格單屏佈局</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">
+                集中管理四大實體即時列表與新增操作，一鍵計算全表 Merkle Root。
+              </p>
+              <div class="grid grid-cols-2 gap-2 text-[11px] mono mb-3">
+                <div class="p-2 rounded-lg bg-white/5 border border-white/10 text-[#0ABAB5]">task</div>
+                <div class="p-2 rounded-lg bg-white/5 border border-white/10 text-[#10B981]">esg_metric</div>
+                <div class="p-2 rounded-lg bg-white/5 border border-white/10 text-[#D4AF37]">space_template</div>
+                <div class="p-2 rounded-lg bg-white/5 border border-white/10 text-sky-300">tcg_card</div>
+              </div>
+            </div>
+            <div class="text-[11px] px-3 py-1.5 rounded-lg bg-black/30 border border-[#D4AF37]/30 text-slate-200">
+              外包 <code class="text-[#D4AF37]">SyncErrorBoundary</code> 隔離渲染例外
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="5">
+      <div class="max-w-6xl w-full mx-auto slide-scroll overflow-y-auto max-h-full pr-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-3" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7;">
+          <span>06</span>
+          <span>品質保證、CI/CD 與維運上線藍圖</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mb-5">
+          <span class="text-gold-gradient">自動化測試</span>與邊緣上線閉環
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#0ABAB5] mb-2">Vitest 自動化測試矩陣</div>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-200">
+              <li class="p-2.5 rounded-xl bg-black/25 border border-white/10">
+                <div class="mono text-[#D4AF37] font-semibold text-xs">registry.test.ts</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">四大實體合法/非法邊界與不可變性</div>
+              </li>
+              <li class="p-2.5 rounded-xl bg-black/25 border border-white/10">
+                <div class="mono text-[#0ABAB5] font-semibold text-xs">worker.test.ts</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">無伺服器 app.request() API 與 CORS</div>
+              </li>
+              <li class="p-2.5 rounded-xl bg-black/25 border border-white/10">
+                <div class="mono text-[#10B981] font-semibold text-xs">merkle.test.ts</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">Canonical JSON 冪等與差異比對</div>
+              </li>
+              <li class="p-2.5 rounded-xl bg-black/25 border border-white/10">
+                <div class="mono text-sky-300 font-semibold text-xs">authMiddleware.test.ts</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">JWT 401 攔截與合法 200 放行</div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="glass-card-gold rounded-2xl p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#D4AF37] mb-2">標準化部署流程</div>
+            <h3 class="text-base font-bold text-white mb-3">GitHub Actions → Edge</h3>
+            <div class="space-y-3 text-xs sm:text-sm">
+              <div class="flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-[#0ABAB5]/20 border border-[#0ABAB5]/50 text-[#5eead4] flex items-center justify-center text-xs font-bold shrink-0">1</span>
+                <div>
+                  <div class="font-semibold text-white">型別與測試驗證</div>
+                  <code class="text-[11px] text-slate-300">npm run typecheck &amp;&amp; npm test</code>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#f3d778] flex items-center justify-center text-xs font-bold shrink-0">2</span>
+                <div>
+                  <div class="font-semibold text-white">自動推送邊緣節點</div>
+                  <code class="text-[11px] text-slate-300">wrangler deploy</code>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-[#10B981]/20 border border-[#10B981]/50 text-[#6ee7b7] flex items-center justify-center text-xs font-bold shrink-0">3</span>
+                <div>
+                  <div class="font-semibold text-white">上線後煙霧測試</div>
+                  <code class="text-[11px] text-slate-300">scripts/smoke_test.sh</code>
+                  <div class="text-[11px] text-slate-400 mt-0.5">驗證未授權 401 攔截與帶票 202/200 讀寫</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[#10B981] mb-2">下一步演進方向</div>
+              <h3 class="text-base font-bold text-white mb-3">持續演化 Roadmap</h3>
+              <ul class="space-y-3 text-xs sm:text-sm text-slate-200">
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-1 w-2 h-2 rounded-full bg-[#D4AF37] shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-white">Cloudflare Rate Limiting</div>
+                    <div class="text-[11px] text-slate-300">防濫用保護，守住免費層配額</div>
+                  </div>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-1 w-2 h-2 rounded-full bg-[#10B981] shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-white">擴充第 5 種實體</div>
+                    <div class="text-[11px] text-slate-300">如 <code>esg_audit_log</code> 稽核日誌</div>
+                  </div>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-1 w-2 h-2 rounded-full bg-[#0ABAB5] shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-white">全鏈路可觀測性</div>
+                    <div class="text-[11px] text-slate-300">串接結構化日誌與延遲追蹤</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="mt-4 pt-3 border-t border-white/10 text-center text-xs font-medium text-[#D4AF37]">
+              無有定義 · 無作妙德 · 無礙圓通 · 無始無終
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="fixed bottom-0 left-0 right-0 z-20 px-6 md:px-10 py-3 flex items-center justify-between">
+    <div class="hidden sm:flex items-center gap-2 text-xs text-slate-300/80">
+      <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-[10px] mono">←</kbd>
+      <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-[10px] mono">→</kbd>
+      <span>或</span>
+      <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-[10px] mono">Space</kbd>
+      <span>切換頁面</span>
+    </div>
+
+    <div id="dots" class="flex items-center gap-2 mx-auto sm:mx-0"></div>
+
+    <div class="flex items-center gap-2">
+      <button
+        id="prevBtn"
+        type="button"
+        class="glass-card px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-100 hover:bg-white/15 active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none"
+        aria-label="上一頁"
+      >
+        ← 上一頁
+      </button>
+      <button
+        id="nextBtn"
+        type="button"
+        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#001a33] hover:brightness-110 active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none"
+        style="background: linear-gradient(90deg, #f3d778 0%, #D4AF37 100%); box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);"
+        aria-label="下一頁"
+      >
+        下一頁 →
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const progressBar = document.getElementById('progressBar');
+      const slideCounter = document.getElementById('slideCounter');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const dotsContainer = document.getElementById('dots');
+
+      let currentIndex = 0;
+
+      const dots = slides.map((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.setAttribute('aria-label', `前往第 ${idx + 1} 頁`);
+        dot.className = 'w-2 h-2 rounded-full transition-all duration-300 bg-white/25 hover:bg-white/50';
+        dot.addEventListener('click', () => goToSlide(idx));
+        dotsContainer.appendChild(dot);
+        return dot;
+      });
+
+      function render() {
+        slides.forEach((slide, idx) => {
+          slide.classList.toggle('active', idx === currentIndex);
+        });
+
+        dots.forEach((dot, idx) => {
+          if (idx === currentIndex) {
+            dot.style.width = '22px';
+            dot.style.background = '#D4AF37';
+            dot.style.boxShadow = '0 0 8px rgba(212, 175, 55, 0.6)';
+          } else {
+            dot.style.width = '8px';
+            dot.style.background = 'rgba(255, 255, 255, 0.25)';
+            dot.style.boxShadow = 'none';
+          }
+        });
+
+        const pct = ((currentIndex + 1) / total) * 100;
+        progressBar.style.width = `${pct}%`;
+        slideCounter.textContent = `${currentIndex + 1} / ${total}`;
+        prevBtn.disabled = currentIndex === 0;
+        nextBtn.disabled = currentIndex === total - 1;
+      }
+
+      function goToSlide(index) {
+        if (index < 0 || index >= total) return;
+        currentIndex = index;
+        render();
+      }
+
+      prevBtn.addEventListener('click', () => goToSlide(currentIndex - 1));
+      nextBtn.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          goToSlide(currentIndex + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToSlide(currentIndex - 1);
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

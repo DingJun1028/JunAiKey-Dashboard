@@ -1,0 +1,42 @@
+{
+  "name": "omniesggo-sync-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "npm run typecheck && npm run test",
+    "verify:all": "node scripts/verify-all.mjs",
+    "build:css": "npx tailwindcss -i ./src/styles/input.css -o ./public/output.css --minify",
+    "schema:export": "npx tsx scripts/export-schema.mjs schemas/current.schema.json",
+    "schema:baseline": "npx tsx scripts/export-schema.mjs schemas/baseline.schema.json",
+    "schema:check": "node scripts/check-schema-compat.mjs schemas/baseline.schema.json schemas/current.schema.json",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.0",
+    "hono": "^4.7.0",
+    "msgpackr": "^2.1.4",
+    "neverthrow": "^8.1.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "ts-pattern": "^5.6.0",
+    "chart.js": "^4.4.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "tailwindcss": "^3.4.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0",
+    "wrangler": "^3.100.0"
+  }
+}
