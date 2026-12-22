@@ -27,4 +27,10 @@ describe('openapi contract', () => {
     expect(spec).toContain('text/markdown:');
     expect(spec).toContain('text/csv:');
   });
+
+  it('declares RPG endpoints', () => {
+    expect(spec).toContain('/api/rpg/character:');
+    expect(spec).toContain('/api/rpg/tasks:');
+    expect(spec).toContain('/api/rpg/sprite/realize:');
+  });
 });
