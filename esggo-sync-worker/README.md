@@ -10,15 +10,18 @@
 ```text
 .
 ├── src/
-│   ├── registry.ts         # 靜態契約、四大實體 Schema、AOT 編譯驗證器 (validateWithMeta)
+│   ├── authMiddleware.ts   # Hono Supabase Auth JWT 驗證中介層
+│   ├── worker.ts           # Hono on Cloudflare Workers 邊緣 HTTP 路由入口
 │   ├── syncService.ts      # 寫入前強制驗證防線與單表查詢服務 (SyncService)
-│   ├── merkle.ts           # Web Crypto SHA-256 穩定序列化與 Merkle 差異比對
+│   ├── merkle.ts (src/domain/merkle.ts) # Web Crypto SHA-256 穩定序列化與 Merkle 差異比對
+│   ├── registry.ts (src/domain/registry.ts) # 8 種實體 Schema、AOT 編譯驗證器 (validateWithMeta)
 │   ├── queueTransport.ts   # Cloudflare Queue 非同步傳輸層與 Batch Consumer
-│   └── worker.ts           # Hono on Cloudflare Workers 邊緣 HTTP 路由入口
-├── tests/
-│   ├── registry.test.ts    # 四大實體合法/非法邊界與不可變性測試
-│   ├── worker.test.ts      # Hono /api/sync 端對端整合測試
-│   └── merkle.test.ts      # Canonical JSON 冪等性與 diffMerkleSnapshots 測試
+│   ├── aiService.ts        # Cloudflare Workers AI 封裝
+│   ├── client/             # React 前端原始碼
+│   └── domain/__tests__/   # 單元測試（registry, hlc, merkle, hlcClock）
+├── scripts/                # 部署與煙霧測試腳本
+├── supabase/               # migration.sql 與 Edge Function
+├── openapi.yaml            # OpenAPI 3.1 規格
 └── wrangler.toml           # Cloudflare Workers 與 Queue 綁定設定
 ```
 

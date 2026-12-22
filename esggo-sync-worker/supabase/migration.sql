@@ -89,3 +89,99 @@ CREATE POLICY "Allow authenticated read on omniesggo-assets"
   FOR SELECT
   TO authenticated
   USING (bucket_id = 'omniesggo-assets');
+
+-- 8. 原子衝突檢查 upsert（避免 read-then-write 競態）
+CREATE OR REPLACE FUNCTION public.upsert_omniesggo_if_newer(
+  p_id text,
+  p_entity_type text,
+  p_origin jsonb,
+  p_timestamp bigint,
+  p_meta jsonb
+) RETURNS text
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_old bigint;
+BEGIN
+  SELECT timestamp INTO v_old
+  FROM public.omniesggo_master
+  WHERE id = p_id
+  FOR UPDATE;
+
+  IF FOUND AND v_old > p_timestamp THEN
+    RETURN 'CONFLICT';
+  END IF;
+
+  INSERT INTO public.omniesggo_master (id, entity_type, origin, timestamp, meta, updated_at)
+  VALUES (p_id, p_entity_type, p_origin, p_timestamp, p_meta, now())
+  ON CONFLICT (id) DO UPDATE SET
+    entity_type = EXCLUDED.entity_type,
+    origin = EXCLUDED.origin,
+    timestamp = EXCLUDED.timestamp,
+    meta = EXCLUDED.meta,
+    updated_at = now()
+  WHERE omniesggo_master.timestamp <= EXCLUDED.timestamp;
+
+  IF NOT FOUND THEN
+    RETURN 'CONFLICT';
+  END IF;
+
+  RETURN 'OK';
+END;
+$$;
+
+-- ============================================================
+-- 9. 世界觀主題設定表與收藏目錄表（開放式世界觀）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.world_themes (
+  theme_id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  core_tension VARCHAR(100),
+  terminology_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  companion_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+  color_tokens JSONB NOT NULL DEFAULT '{}'::jsonb
+);
+
+ALTER TABLE public.world_themes ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow authenticated read on world_themes"
+  ON public.world_themes
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+CREATE POLICY "Allow service_role full access on world_themes"
+  ON public.world_themes
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS public.collections_catalog (
+  item_id VARCHAR(60) PRIMARY KEY,
+  theme_id VARCHAR(50) REFERENCES public.world_themes(theme_id),
+  category VARCHAR(20) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  rarity VARCHAR(10) NOT NULL,
+  metadata_json JSONB
+);
+
+ALTER TABLE public.collections_catalog ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow authenticated read on collections_catalog"
+  ON public.collections_catalog
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+CREATE POLICY "Allow service_role full access on collections_catalog"
+  ON public.collections_catalog
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- 預設世界觀種子（詳細卡牌資料請匯入 schemas/collections_catalog.seed.json）
+INSERT INTO public.world_themes (theme_id, name, core_tension, terminology_json, companion_config, color_tokens)
+VALUES ('omni_origin_default', '萬能元鑰・始源', '送達 vs 封緘', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb)
+ON CONFLICT (theme_id) DO NOTHING;

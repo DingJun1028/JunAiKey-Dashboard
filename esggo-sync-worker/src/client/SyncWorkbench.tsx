@@ -6,6 +6,8 @@ import { evaluateOmniSprite } from './omniSprite';
 import { OmniSpriteOrb } from './OmniSpriteOrb';
 import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
+import { t, setLocale, getLocale, type Locale } from './i18n';
+import { RpgPanel } from './RpgPanel';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
 // Chart.js is lazy-loaded to reduce initial bundle size
 let ChartModule: typeof import('chart.js') | null = null;
@@ -48,6 +50,16 @@ export function SyncWorkbench() {
   const [valence, setValence] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
   const [truthHash, setTruthHash] = useState<string | null>(null);
+  const [conflictMsg, setConflictMsg] = useState<string | null>(null);
+  const [locale, setLocaleState] = useState<Locale>(() => getLocale());
+  const [exportFormat, setExportFormat] = useState<'json' | 'md' | 'csv' | 'png' | 'pdf'>('json');
+  const [view, setView] = useState<'sync' | 'rpg'>('sync');
+
+  useEffect(() => {
+    const errs = [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error];
+    const conflict = errs.find((e) => e?.code === 'CONFLICT');
+    if (conflict) setConflictMsg(conflict.message);
+  }, [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error]);
   const captureInputRef = useRef<HTMLInputElement | null>(null);
   const taskInputRef = useRef<HTMLInputElement | null>(null);
   const cardInputRef = useRef<HTMLInputElement | null>(null);
@@ -317,29 +329,71 @@ export function SyncWorkbench() {
     setVerifying(false);
   }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
 
+  const handleExport = async () => {
+    if (exportFormat === 'png') {
+      if (chartRef.current) {
+        const a = document.createElement('a');
+        a.href = chartRef.current.toDataURL('image/png');
+        a.download = 'junaikey-chart.png';
+        a.click();
+      }
+      return;
+    }
+    if (exportFormat === 'pdf') {
+      window.print();
+      return;
+    }
+    const res = await fetch(`/api/sync/export?format=${exportFormat}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `junaikey-export.${exportFormat}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (view === 'rpg') {
+    return (
+      <div className="p-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-white">萬能元鑰・始源</h2>
+          <button onClick={() => setView('sync')} className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs">返回同步</button>
+        </div>
+        <RpgPanel />
+      </div>
+    );
+  }
+
   return (
-    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20">
+    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20" role="main" aria-label={t('app.title')}>
+      {conflictMsg && (
+        <div role="alert" aria-live="assertive" className="p-3 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-sm flex items-center justify-between">
+          <span>{t('conflict.prefix')} {conflictMsg}</span>
+          <button onClick={() => setConflictMsg(null)} aria-label={t('conflict.close')} className="text-amber-300 hover:text-amber-100">✕</button>
+        </div>
+      )}
       {/* 頂部狀態列與 Merkle Checksum 觸發 */}
       <header className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/5 backdrop-blur-md border border-white/10">
         <div>
           <h1 className="text-lg font-semibold text-amber-400">
-            omniesggo_master 同步工作台
+            {t('app.title')}
           </h1>
           <p className="text-xs text-slate-400">
-            TypeBox AOT · neverthrow · Cloudflare Workers
+            {t('typebox.line')}
           </p>
           <p className="text-[11px] text-slate-400 mt-1">
-            本週完成 <span className="text-emerald-300 font-medium">{metricsSummary.completedThisWeek}</span> 項 ·
-            煉金 <span className="text-[#D4AF37] font-medium">{metricsSummary.alchemyCount}</span> 張 ·
-            歸檔 <span className="text-slate-300 font-medium">{metricsSummary.archivedCount}</span> 筆 ·
-            近 7 日精力：<span className="text-cyan-300">{metricsSummary.energyTrendLabel}</span>
+            {t('summary.week')} <span className="text-emerald-300 font-medium">{metricsSummary.completedThisWeek}</span> {t('summary.items')} ·
+            {t('summary.alchemy')} <span className="text-[#D4AF37] font-medium">{metricsSummary.alchemyCount}</span> {t('summary.cards')} ·
+            {t('summary.archive')} <span className="text-slate-300 font-medium">{metricsSummary.archivedCount}</span> {t('summary.records')} ·
+            {t('summary.energy')}<span className="text-cyan-300">{metricsSummary.energyTrendLabel}</span>
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {snapshot && (
             <code className="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs">
-              Merkle: {snapshot.rootHash.slice(0, 12)}… ({snapshot.count} 筆)
+              {t('merkle.label')}: {snapshot.rootHash.slice(0, 12)}… ({snapshot.count} {t('merkle.items')})
             </code>
           )}
           <button
@@ -347,7 +401,36 @@ export function SyncWorkbench() {
             disabled={verifying}
             className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium transition disabled:opacity-50"
           >
-            {verifying ? '計算中…' : '校驗 Merkle Root'}
+            {verifying ? t('merkle.calculating') : t('merkle.verify')}
+          </button>
+          <select
+            value={exportFormat}
+            onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}
+            className="px-2 py-1.5 rounded-lg bg-white/10 text-white text-xs"
+            aria-label={t('export')}
+          >
+            <option value="json">JSON</option>
+            <option value="md">MD</option>
+            <option value="csv">CSV</option>
+            <option value="png">PNG</option>
+            <option value="pdf">PDF</option>
+          </select>
+          <button onClick={() => setView('rpg')} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">元鑰</button>
+          <button
+            onClick={() => void handleExport()}
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"
+          >
+            {t('export')}
+          </button>
+          <button
+            onClick={() => {
+              const next: Locale = locale === 'zh-TW' ? 'en' : 'zh-TW';
+              setLocale(next);
+              setLocaleState(next);
+            }}
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"
+          >
+            {t('locale.toggle')}
           </button>
         </div>
       </header>
@@ -365,7 +448,7 @@ export function SyncWorkbench() {
         <div className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#003262]/80 to-[#0ABAB5]/15 border border-[#D4AF37]/30 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 truncate">
             <span className="px-1.5 py-0.5 rounded bg-[#D4AF37]/20 text-[#D4AF37] font-medium shrink-0">
-              時空回音 · {temporalEcho.source}
+              {t('temporal.echo')} · {temporalEcho.source}
             </span>
             <span className="text-slate-200 truncate">{temporalEcho.text}</span>
           </div>
@@ -378,10 +461,10 @@ export function SyncWorkbench() {
         <div className="flex items-center justify-between">
           <h2 className="font-medium text-sm text-slate-300">
             <i className="fa-solid fa-bolt mr-2 text-amber-400"></i>
-            精力濾鏡 (valence: {valence.toFixed(2)})
+            {t('energy.filter')} {valence.toFixed(2)})
           </h2>
           <span className={`text-xs font-medium ${energyMode.color}`}>
-            共振：{energyMode.label}
+            {t('energy.resonance')} {energyMode.label}
           </span>
         </div>
         <input
@@ -399,7 +482,7 @@ export function SyncWorkbench() {
       <section className="p-4 rounded-xl bg-white/5 border border-white/10">
         <h2 className="font-medium text-sm text-slate-300 mb-2">
           <i className="fa-solid fa-chart-bar mr-2 text-amber-400"></i>
-          實體數量統計
+          {t('entity.counts')}
         </h2>
         <div className="h-48">
           <canvas ref={chartRef} />
@@ -410,7 +493,7 @@ export function SyncWorkbench() {
       <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
         <h2 className="font-medium text-sm text-violet-300">
           <i className="fa-solid fa-fire mr-2"></i>
-          熵減煉金爐 — 收件匣 ({memories.items.filter((m) => m.meta.kind === 'episodic').length})
+          {t('inbox.title')} ({memories.items.filter((m) => m.meta.kind === 'episodic').length})
         </h2>
         <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
           {inboxItems.map((m) => (
@@ -423,26 +506,26 @@ export function SyncWorkbench() {
                 <button
                   onClick={() => void handlePromoteToTask(m)}
                   disabled={isLocked}
-                  title="轉為任務"
+                  title={t('inbox.title.task')}
                   className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40 disabled:opacity-40"
                 >
-                  轉任務
+                  {t('inbox.promote.task')}
                 </button>
                 <button
                   onClick={() => void handlePromoteToCard(m)}
                   disabled={isLocked}
-                  title="昇華為知識卡牌"
+                  title={t('inbox.title.card')}
                   className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/40 disabled:opacity-40"
                 >
-                  煉金
+                  {t('inbox.promote.card')}
                 </button>
                 <button
                   onClick={() => void handleArchiveMemory(m)}
                   disabled={isLocked}
-                  title="熵減歸檔留痕"
+                  title={t('inbox.title.archive')}
                   className="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400 hover:bg-slate-500/40 disabled:opacity-40"
                 >
-                  歸檔
+                  {t('inbox.archive')}
                 </button>
               </div>
             </li>
@@ -468,7 +551,7 @@ export function SyncWorkbench() {
               disabled={isLocked}
               className="px-2 py-1 text-xs rounded bg-sky-600/80 hover:bg-sky-500 disabled:opacity-40"
             >
-              + 新增
+              {t('btn.add')}
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
@@ -499,7 +582,7 @@ export function SyncWorkbench() {
               }
               className="px-2 py-1 text-xs rounded bg-emerald-600/80 hover:bg-emerald-500"
             >
-              + 新增
+              {t('btn.add')}
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
@@ -531,7 +614,7 @@ export function SyncWorkbench() {
               }
               className="px-2 py-1 text-xs rounded bg-amber-600/80 hover:bg-amber-500"
             >
-              + 新增
+              {t('btn.add')}
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
@@ -552,10 +635,10 @@ export function SyncWorkbench() {
         <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-medium text-sm text-[#D4AF37]">
-              知識與技能卡牌 ({cards.items.length})
+              {t('card.knowledge')} ({cards.items.length})
             </h2>
             <span className={`text-[11px] font-medium ${energyMode.color}`}>
-              共振：{energyMode.label}
+              {t('energy.resonance')} {energyMode.label}
             </span>
           </div>
           <button
@@ -588,7 +671,7 @@ export function SyncWorkbench() {
                     {c.meta.cardName}
                   </span>
                   <span className="text-slate-400">
-                    {isMatched ? '推薦' : `元素 #${c.meta.elementIndex}`}
+                    {isMatched ? t('card.recommended') : `${t('card.element')}${c.meta.elementIndex}`}
                   </span>
                 </li>
               );
@@ -614,7 +697,7 @@ export function SyncWorkbench() {
               }
               className="px-2 py-1 text-xs rounded bg-teal-600/80 hover:bg-teal-500"
             >
-              + 新增稽核紀錄
+              {t('btn.add.audit')}
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
@@ -622,7 +705,7 @@ export function SyncWorkbench() {
               <li key={log.id} className="flex justify-between gap-2 p-2 rounded bg-black/20">
                 <span>
                   <span className="text-teal-400 font-medium">[{log.meta.action}]</span>{' '}
-                  {log.meta.targetEntityId} — {log.meta.summary ?? '無備註'}
+                  {log.meta.targetEntityId} — {log.meta.summary ?? t('audit.noremark')}
                 </span>
                 <span className="text-slate-400 shrink-0">{log.meta.sourceOrigin}</span>
               </li>
@@ -647,7 +730,7 @@ export function SyncWorkbench() {
               }
               className="px-2 py-1 text-xs rounded bg-violet-600/80 hover:bg-violet-500"
             >
-              + 新增記憶
+              {t('btn.add.memory')}
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
@@ -677,7 +760,7 @@ export function SyncWorkbench() {
               }
               className="px-2 py-1 text-xs rounded bg-rose-600/80 hover:bg-rose-500"
             >
-              + 新增溝通
+              {t('btn.add.comm')}
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
@@ -708,7 +791,7 @@ export function SyncWorkbench() {
               }
               className="px-2 py-1 text-xs rounded bg-orange-600/80 hover:bg-orange-500"
             >
-              + 新增熵減報告
+              {t('btn.add.evo')}
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
@@ -735,21 +818,21 @@ export function SyncWorkbench() {
           className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/35"
           title="Alt + 1"
         >
-          捕捉 (Alt+1)
+          {t('float.capture')}
         </button>
         <button
           onClick={() => taskInputRef.current?.focus()}
           className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/35"
           title="Alt + 2"
         >
-          任務 (Alt+2)
+          {t('float.task')}
         </button>
         <button
           onClick={() => cardInputRef.current?.focus()}
           className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/35"
           title="Alt + 3"
         >
-          卡牌 (Alt+3)
+          {t('float.card')}
         </button>
 
         <span className="h-4 w-px bg-white/15 mx-1" />
@@ -760,14 +843,14 @@ export function SyncWorkbench() {
           className="px-2.5 py-1.5 rounded-lg bg-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/35 disabled:opacity-40"
           title="SHA-256 封印當前聚焦狀態"
         >
-          {truthHash ? `已封印 ${truthHash.slice(0, 6)}…` : '真相鎖'}
+          {truthHash ? `${t('truth.locked')} ${truthHash.slice(0, 6)}…` : t('truth.lock')}
         </button>
         <button
           onClick={() => void handleVerifyMerkle()}
           className="px-2.5 py-1.5 rounded-lg bg-[#0ABAB5]/20 text-[#0ABAB5] hover:bg-[#0ABAB5]/35"
           title="Alt + M"
         >
-          Merkle (Alt+M)
+          {t('truth.merkle')}
         </button>
         <button
           onClick={() => setIsLocked((prev) => !prev)}
@@ -778,7 +861,7 @@ export function SyncWorkbench() {
           }`}
           title="Alt + L"
         >
-          {isLocked ? '已鎖定 (Alt+L)' : '鎖定版面'}
+          {isLocked ? t('truth.lock.alt') : t('lock')}
         </button>
       </nav>
     </div>

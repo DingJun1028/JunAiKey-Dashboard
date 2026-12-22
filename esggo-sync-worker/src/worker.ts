@@ -8,6 +8,8 @@ import { JunAiKeyService } from './junaikeyService';
 import { AiService } from './aiService';
 import { ModuleIdSchema, type ModuleId } from './domain/junaikey';
 import { createRateLimitMiddleware } from './rateLimitMiddleware';
+import { syncLogger } from './middleware/syncLogger';
+import { createClient } from '@supabase/supabase-js';
 import { Type } from '@sinclair/typebox';
 
 export interface Env extends AuthEnv {
@@ -16,6 +18,7 @@ export interface Env extends AuthEnv {
   readonly ALLOWED_ORIGINS?: string;
   readonly AI?: Ai;
   readonly SUPABASE_SERVICE_ROLE_KEY?: string;
+  readonly RATE_LIMITER?: DurableObjectNamespace;
 }
 
 const entityTypeChecker = TypeCompiler.Compile(EntityTypeSchema);
@@ -30,8 +33,15 @@ const SpriteThinkRequestSchema = Type.Object({
 });
 const validateSpriteThink = TypeCompiler.Compile(SpriteThinkRequestSchema);
 
-export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
+export function createWorkerApp(
+  storageFactory: (env: Env) => SyncStorage,
+  rpgClientFactory?: (c: any) => any
+) {
+  const makeRpgClient = rpgClientFactory ?? rpgClient;
   const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+
+  // 結構化請求日誌（所有 /api/*）
+  app.use('/api/*', syncLogger());
 
   // 健康檢查端點（無需認證）
   app.get('/health', (c) => {
@@ -78,6 +88,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
 
   // 3. Cloudflare Workers AI 推理：嚴格限制每分鐘最多 10 次
   app.use('/api/sprite*', supabaseAuthMiddleware);
+  app.use('/api/rpg*', supabaseAuthMiddleware);
   app.use('/api/sprite*', createRateLimitMiddleware({
     windowMs: 60_000,
     maxRequests: 10,
@@ -99,8 +110,584 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
 
     return saved.match(
       (record) => c.json({ ok: true, id: record.id, entityType: record.entityType }, 202),
-      (error) => c.json({ ok: false, error }, 502)
+      (error) => c.json({ ok: false, error }, error.code === 'CONFLICT' ? 409 : 502)
     );
+  });
+
+  // ---- RPG 角色養成系統 API ----
+  function rpgClient(c: any) {
+    return createClient(c.env.SUPABASE_URL, c.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+
+  // 角色資料（取得或建立）
+  app.get('/api/rpg/character', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_characters').select('*').eq('user_id', userId).maybeSingle();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    let character = data;
+    if (!character) {
+      const { data: created, error: cErr } = await sb.from('rpg_characters').insert({ user_id: userId, worldview: 'omnikey-origin' }).select().single();
+      if (cErr) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: cErr.message } }, 500);
+      character = created;
+    }
+    // 確保預設世界觀列存在
+    await sb.from('rpg_worldviews').upsert({
+      user_id: userId,
+      code: 'omnikey-origin',
+      name: '萬能元鑰・始源',
+      vocab: {},
+    }, { onConflict: 'user_id,code' });
+    return c.json({ ok: true, character }, 200);
+  });
+
+  // 增加 XP
+  app.post('/api/rpg/xp', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const amount = Number(body?.amount ?? 0);
+    const reason = String(body?.reason ?? 'manual');
+    if (!Number.isFinite(amount)) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'amount required' } }, 400);
+    const sb = makeRpgClient(c);
+    await sb.from('rpg_xp_events').insert({ user_id: userId, amount, reason });
+    const { data: ch } = await sb.from('rpg_characters').select('*').eq('user_id', userId).maybeSingle();
+    if (!ch) {
+      await sb.from('rpg_characters').insert({ user_id: userId, xp: amount, level: 1 });
+    } else {
+      const newXp = Number(ch.xp) + amount;
+      const newLevel = Math.max(1, Math.floor(newXp / 100) + 1);
+      await sb.from('rpg_characters').update({ xp: newXp, level: newLevel, updated_at: new Date().toISOString() }).eq('user_id', userId);
+    }
+    return c.json({ ok: true }, 200);
+  });
+
+  // 每日簽到
+  app.post('/api/rpg/checkin', async (c) => {
+    const userId = c.get('userId');
+    const today = new Date().toISOString().slice(0, 10);
+    const sb = makeRpgClient(c);
+    const { data: existing } = await sb.from('rpg_daily_checkins').select('*').eq('user_id', userId).eq('checkin_date', today).maybeSingle();
+    if (existing) return c.json({ ok: true, alreadyCheckedIn: true }, 200);
+    // streak
+    const { data: last } = await sb.from('rpg_daily_checkins').select('checkin_date,streak').eq('user_id', userId).order('checkin_date', { ascending: false }).limit(1).maybeSingle();
+    let streak = 1;
+    if (last) {
+      const prev = new Date(last.checkin_date);
+      const diff = (new Date(today).getTime() - prev.getTime()) / 86400000;
+      if (diff === 1) streak = (last.streak ?? 0) + 1;
+    }
+    await sb.from('rpg_daily_checkins').insert({ user_id: userId, checkin_date: today, streak });
+    // 獎勵 XP
+    const reward = 20 + streak * 5;
+    await sb.from('rpg_xp_events').insert({ user_id: userId, amount: reward, reason: 'daily_checkin' });
+    const { data: ch } = await sb.from('rpg_characters').select('*').eq('user_id', userId).maybeSingle();
+    if (!ch) await sb.from('rpg_characters').insert({ user_id: userId, xp: reward, level: 1 });
+    else {
+      const newXp = Number(ch.xp) + reward;
+      const newLevel = Math.max(1, Math.floor(newXp / 100) + 1);
+      await sb.from('rpg_characters').update({ xp: newXp, level: newLevel, updated_at: new Date().toISOString() }).eq('user_id', userId);
+    }
+    return c.json({ ok: true, streak, reward }, 200);
+  });
+
+  // 任務 CRUD
+  app.get('/api/rpg/tasks', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, tasks: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/tasks', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const title = String(body?.title ?? '').trim();
+    if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_tasks').insert({
+      user_id: userId,
+      title,
+      description: body?.description ?? null,
+      xp_reward: Number(body?.xpReward ?? 10),
+      due_at: body?.dueAt ?? null,
+      commitment_id: body?.commitmentId ?? null,
+    }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, task: data }, 200);
+  });
+  app.patch('/api/rpg/tasks/:id', async (c) => {
+    const userId = c.get('userId');
+    const id = c.req.param('id');
+    const body = await c.req.json().catch(() => null);
+    const sb = makeRpgClient(c);
+    const updates: Record<string, unknown> = {};
+    if (body?.title !== undefined) updates.title = body.title;
+    if (body?.status !== undefined) updates.status = body.status;
+    if (body?.completed === true) { updates.status = 'done'; updates.completed_at = new Date().toISOString(); }
+    const { data, error } = await sb.from('rpg_tasks').update(updates).eq('id', id).eq('user_id', userId).select().maybeSingle();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    if (body?.completed === true && data) {
+      await sb.from('rpg_xp_events').insert({ user_id: userId, amount: data.xp_reward ?? 10, reason: 'task_complete' });
+    }
+    return c.json({ ok: true, task: data }, 200);
+  });
+
+  // 習慣
+  app.get('/api/rpg/habits', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_habits').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, habits: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/habits', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const name = String(body?.name ?? '').trim();
+    if (!name) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'name required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_habits').insert({ user_id: userId, name, frequency: body?.frequency ?? 'daily' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, habit: data }, 200);
+  });
+  app.post('/api/rpg/habits/:id/checkin', async (c) => {
+    const userId = c.get('userId');
+    const id = c.req.param('id');
+    const sb = makeRpgClient(c);
+    await sb.from('rpg_habit_logs').insert({ habit_id: id, user_id: userId });
+    const { data: h } = await sb.from('rpg_habits').select('streak').eq('id', id).eq('user_id', userId).maybeSingle();
+    const newStreak = (h?.streak ?? 0) + 1;
+    await sb.from('rpg_habits').update({ streak: newStreak, last_checkin: new Date().toISOString() }).eq('id', id).eq('user_id', userId);
+    return c.json({ ok: true, streak: newStreak }, 200);
+  });
+
+  // 日記
+  app.get('/api/rpg/diary', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_diary').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, entries: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/diary', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const content = String(body?.content ?? '').trim();
+    if (!content) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'content required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_diary').insert({ user_id: userId, content, mood: body?.mood ?? null }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, entry: data }, 200);
+  });
+
+  // 回憶
+  app.get('/api/rpg/memories', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_memories').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, memories: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/memories', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const title = String(body?.title ?? '').trim();
+    const content = String(body?.content ?? '').trim();
+    if (!title || !content) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title/content required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_memories').insert({ user_id: userId, title, content, tags: body?.tags ?? null }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, memory: data }, 200);
+  });
+
+  // 成就
+  app.get('/api/rpg/achievements', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_achievements').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, achievements: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/achievements', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const code = String(body?.code ?? '').trim();
+    if (!code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_achievements').upsert({ user_id: userId, code }, { onConflict: 'user_id,code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, achievement: data }, 200);
+  });
+
+  // 物品
+  app.get('/api/rpg/items', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_items').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, items: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/items', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const item_code = String(body?.itemCode ?? '').trim();
+    const quantity = Number(body?.quantity ?? 1);
+    if (!item_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'itemCode required' } }, 400);
+    if (!Number.isFinite(quantity)) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'quantity must be a number' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data: existing } = await sb.from('rpg_items').select('*').eq('user_id', userId).eq('item_code', item_code).maybeSingle();
+    if (existing) {
+      const { data } = await sb.from('rpg_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id).eq('user_id', userId).select().single();
+      return c.json({ ok: true, item: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_items').insert({ user_id: userId, item_code, quantity }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, item: data }, 200);
+  });
+
+  // 卡牌收集
+  app.get('/api/rpg/cards', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_cards').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, cards: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/cards', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const card_code = String(body?.cardCode ?? '').trim();
+    if (!card_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'cardCode required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data: existing } = await sb.from('rpg_cards').select('*').eq('user_id', userId).eq('card_code', card_code).maybeSingle();
+    if (existing) {
+      const { data } = await sb.from('rpg_cards').update({ count: existing.count + 1, level: body?.level ?? existing.level }).eq('id', existing.id).eq('user_id', userId).select().single();
+      return c.json({ ok: true, card: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_cards').insert({ user_id: userId, card_code, level: body?.level ?? 1, count: 1 }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, card: data }, 200);
+  });
+
+  // 碎片（萬能精靈碎片 / 12大元素知識碎片）
+  app.get('/api/rpg/fragments', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_fragments').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, fragments: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/fragments', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const fragment_type = String(body?.fragmentType ?? '').trim();
+    const element = body?.element ?? null;
+    const amount = Number(body?.amount ?? 1);
+    if (!fragment_type) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'fragmentType required' } }, 400);
+    if (!Number.isFinite(amount)) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'amount must be a number' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data: existing } = await sb.from('rpg_fragments').select('*').eq('user_id', userId).eq('fragment_type', fragment_type).eq('element', element).maybeSingle();
+    if (existing) {
+      const { data } = await sb.from('rpg_fragments').update({ count: existing.count + amount }).eq('id', existing.id).eq('user_id', userId).select().single();
+      return c.json({ ok: true, fragment: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_fragments').insert({ user_id: userId, fragment_type, element, count: amount }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, fragment: data }, 200);
+  });
+
+  // 技能（知識技能卡升級）
+  app.get('/api/rpg/skills', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_skills').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, skills: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/skills', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const skill_code = String(body?.skillCode ?? '').trim();
+    if (!skill_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'skillCode required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data: existing } = await sb.from('rpg_skills').select('*').eq('user_id', userId).eq('skill_code', skill_code).maybeSingle();
+    if (existing) {
+      const newXp = existing.xp + Number(body?.xp ?? 10);
+      const newLevel = Math.min(existing.max_level, Math.floor(newXp / 50) + 1);
+      const { data } = await sb.from('rpg_skills').update({ xp: newXp, level: newLevel, updated_at: new Date().toISOString() }).eq('id', existing.id).eq('user_id', userId).select().single();
+      return c.json({ ok: true, skill: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_skills').insert({ user_id: userId, skill_code, level: 1, xp: Number(body?.xp ?? 0), max_level: body?.maxLevel ?? 10 }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, skill: data }, 200);
+  });
+
+  // 建設
+  app.get('/api/rpg/buildings', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_buildings').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, buildings: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/buildings', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const building_code = String(body?.buildingCode ?? '').trim();
+    if (!building_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'buildingCode required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data: existing } = await sb.from('rpg_buildings').select('*').eq('user_id', userId).eq('building_code', building_code).maybeSingle();
+    if (existing) {
+      const { data } = await sb.from('rpg_buildings').update({ level: (existing.level ?? 1) + 1, status: body?.status ?? existing.status, updated_at: new Date().toISOString() }).eq('id', existing.id).eq('user_id', userId).select().single();
+      return c.json({ ok: true, building: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_buildings').insert({ user_id: userId, building_code, level: 1, status: body?.status ?? 'planned' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, building: data }, 200);
+  });
+
+  // 徽章
+  app.get('/api/rpg/badges', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_badges').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, badges: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/badges', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const badge_code = String(body?.badgeCode ?? '').trim();
+    if (!badge_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'badgeCode required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_badges').upsert({ user_id: userId, badge_code }, { onConflict: 'user_id,badge_code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, badge: data }, 200);
+  });
+
+  // 稱號
+  app.get('/api/rpg/titles', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_titles').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, titles: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/titles', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const title_code = String(body?.titleCode ?? '').trim();
+    if (!title_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'titleCode required' } }, 400);
+    const sb = makeRpgClient(c);
+    if (body?.equip) {
+      await sb.from('rpg_titles').update({ equipped: false }).eq('user_id', userId);
+    }
+    const { data, error } = await sb.from('rpg_titles').upsert({ user_id: userId, title_code, equipped: body?.equip ?? false }, { onConflict: 'user_id,title_code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, title: data }, 200);
+  });
+
+  // 里程碑
+  app.get('/api/rpg/milestones', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_milestones').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, milestones: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/milestones', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const milestone_code = String(body?.milestoneCode ?? '').trim();
+    if (!milestone_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'milestoneCode required' } }, 400);
+    const sb = makeRpgClient(c);
+    const completed = body?.completed === true;
+    const { data, error } = await sb.from('rpg_milestones').upsert({
+      user_id: userId,
+      milestone_code,
+      completed,
+      completed_at: completed ? new Date().toISOString() : null,
+    }, { onConflict: 'user_id,milestone_code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, milestone: data }, 200);
+  });
+
+  // 承諾系統
+  app.get('/api/rpg/commitments', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_commitments').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, commitments: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/commitments', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const title = String(body?.title ?? '').trim();
+    if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
+    const sb = makeRpgClient(c);
+    if (body?.id && body?.complete) {
+      const { data, error } = await sb.from('rpg_commitments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', body.id).eq('user_id', userId).select().maybeSingle();
+      if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+      return c.json({ ok: true, commitment: data }, 200);
+    }
+    const { data, error } = await sb.from('rpg_commitments').insert({
+      user_id: userId,
+      title,
+      description: body?.description ?? null,
+      due_at: body?.dueAt ?? null,
+      type: body?.type ?? 'personal',
+      witness_name: body?.witnessName ?? null,
+      witness_email: body?.witnessEmail ?? null,
+    }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, commitment: data }, 200);
+  });
+
+  // 社群公開（見證型承諾分享）
+  app.get('/api/rpg/community', async (c) => {
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_community_posts').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, posts: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/community/share', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const commitmentId = body?.commitmentId ?? null;
+    const title = String(body?.title ?? '').trim();
+    if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_community_posts').insert({
+      user_id: userId,
+      commitment_id: commitmentId,
+      title,
+      type: body?.type ?? 'public',
+      witness_name: body?.witnessName ?? null,
+    }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, post: data }, 200);
+  });
+
+  // 世界觀（使用者自訂）
+  app.get('/api/rpg/worldviews', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_worldviews').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, worldviews: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/worldviews', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const code = String(body?.code ?? '').trim();
+    const name = String(body?.name ?? '').trim();
+    if (!code || !name) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code/name required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name, vocab: body?.vocab ?? {} }, { onConflict: 'user_id,code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, worldview: data }, 200);
+  });
+  app.post('/api/rpg/character/worldview', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const code = String(body?.code ?? '').trim();
+    if (!code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'code required' } }, 400);
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_characters').update({ worldview: code, updated_at: new Date().toISOString() }).eq('user_id', userId).select().maybeSingle();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    if (!data) {
+      const { data: created } = await sb.from('rpg_characters').insert({ user_id: userId, worldview: code }).select().single();
+      return c.json({ ok: true, character: created }, 200);
+    }
+    return c.json({ ok: true, character: data }, 200);
+  });
+
+  // 萬能精靈體悟 → 世界觀演進
+  app.get('/api/rpg/sprite/insights', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_sprite_insights').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, insights: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/sprite/realize', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const insight = String(body?.insight ?? '').trim();
+    if (!insight) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'insight required' } }, 400);
+    const sb = makeRpgClient(c);
+    await sb.from('rpg_sprite_insights').insert({ user_id: userId, insight });
+    // 更新目前世界觀的體悟紀錄
+    const { data: ch } = await sb.from('rpg_characters').select('worldview').eq('user_id', userId).maybeSingle();
+    const code = ch?.worldview ?? 'omnikey-origin';
+    const { data: wv } = await sb.from('rpg_worldviews').select('*').eq('user_id', userId).eq('code', code).maybeSingle();
+    const vocab = (wv?.vocab && typeof wv.vocab === 'object') ? wv.vocab : {};
+    const realizations = Array.isArray(vocab.realizations) ? vocab.realizations : [];
+    realizations.push(insight);
+    vocab.realizations = realizations;
+    await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name: wv?.name ?? '萬能元鑰・始源', vocab }, { onConflict: 'user_id,code' });
+    return c.json({ ok: true, insight }, 200);
+  });
+
+  // 維度檔案庫目錄（collections_catalog）
+  app.get('/api/rpg/catalog', async (c) => {
+    const theme = c.req.query('theme') ?? 'omni_origin_default';
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('collections_catalog').select('*').eq('theme_id', theme);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, items: data ?? [] }, 200);
+  });
+
+  // 全量資料匯出（資料可攜性）支援 format=json|md|csv
+  app.get('/api/sync/export', async (c) => {
+    const format = (c.req.query('format') ?? 'json').toLowerCase();
+    const service = new SyncService(storageFactory(c.env));
+    const allTypes: EntityType[] = [
+      'task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log',
+      'omni_memory', 'omni_comm', 'omni_evolution',
+    ];
+    const result: Record<string, unknown> = {};
+    for (const type of allTypes) {
+      const r = await service.queryByType(type);
+      if (r.isErr()) {
+        return c.json({ ok: false, error: r.error }, 500);
+      }
+      result[type] = r.value;
+    }
+    const exportedAt = Date.now();
+    if (format === 'md') {
+      const lines: string[] = [`# JunAiKey Export (${new Date(exportedAt).toISOString()})`, ''];
+      for (const type of allTypes) {
+        lines.push(`## ${type} (${(result[type] as unknown[]).length})`, '');
+        for (const item of result[type] as Array<{ id: string }>) {
+          lines.push(`- ${JSON.stringify(item)}`);
+        }
+        lines.push('');
+      }
+      return c.text(lines.join('\n'), 200, {
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="junaikey-export.md"',
+        'Cache-Control': 'private, no-store',
+      });
+    }
+    if (format === 'csv') {
+      const rows: string[] = ['type,id'];
+      for (const type of allTypes) {
+        for (const item of result[type] as Array<{ id: string }>) {
+          rows.push(`${type},${item.id}`);
+        }
+      }
+      return c.text(rows.join('\n'), 200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="junaikey-export.csv"',
+        'Cache-Control': 'private, no-store',
+      });
+    }
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({ ok: true, exportedAt, data: result, format: 'json' }, 200);
   });
 
   // 依 entityType 查詢
@@ -177,6 +764,20 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   app.get('/api/junaikey/health', async (c) => {
     const service = createJKService(c);
     return c.json({ ok: true, ...(await service.getSystemStatusAsync()) }, 200);
+  });
+
+  // 成本監控（免費層配額參考）
+  app.get('/api/junaikey/cost', async (c) => {
+    return c.json({
+      ok: true,
+      limits: {
+        workersAiRequestsPerDay: 10000,
+        supabaseDbSizeMB: 500,
+        supabaseStorageMB: 1024,
+        supabaseBandwidthGB: 5,
+      },
+      note: '參考 Cloudflare Workers AI 與 Supabase 免費層上限，請定期檢查儀表板。',
+    }, 200);
   });
 
   // 列出所有模組
