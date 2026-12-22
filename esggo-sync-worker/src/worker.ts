@@ -338,7 +338,7 @@ export function createWorkerApp(
     const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_items').select('*').eq('user_id', userId).eq('item_code', item_code).maybeSingle();
     if (existing) {
-      const { data } = await sb.from('rpg_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id).select().single();
+      const { data } = await sb.from('rpg_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id).eq('user_id', userId).select().single();
       return c.json({ ok: true, item: data }, 200);
     }
     const { data, error } = await sb.from('rpg_items').insert({ user_id: userId, item_code, quantity }).select().single();
@@ -362,7 +362,7 @@ export function createWorkerApp(
     const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_cards').select('*').eq('user_id', userId).eq('card_code', card_code).maybeSingle();
     if (existing) {
-      const { data } = await sb.from('rpg_cards').update({ count: existing.count + 1, level: body?.level ?? existing.level }).eq('id', existing.id).select().single();
+      const { data } = await sb.from('rpg_cards').update({ count: existing.count + 1, level: body?.level ?? existing.level }).eq('id', existing.id).eq('user_id', userId).select().single();
       return c.json({ ok: true, card: data }, 200);
     }
     const { data, error } = await sb.from('rpg_cards').insert({ user_id: userId, card_code, level: body?.level ?? 1, count: 1 }).select().single();
@@ -388,7 +388,7 @@ export function createWorkerApp(
     const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_fragments').select('*').eq('user_id', userId).eq('fragment_type', fragment_type).eq('element', element).maybeSingle();
     if (existing) {
-      const { data } = await sb.from('rpg_fragments').update({ count: existing.count + amount }).eq('id', existing.id).select().single();
+      const { data } = await sb.from('rpg_fragments').update({ count: existing.count + amount }).eq('id', existing.id).eq('user_id', userId).select().single();
       return c.json({ ok: true, fragment: data }, 200);
     }
     const { data, error } = await sb.from('rpg_fragments').insert({ user_id: userId, fragment_type, element, count: amount }).select().single();
@@ -414,7 +414,7 @@ export function createWorkerApp(
     if (existing) {
       const newXp = existing.xp + Number(body?.xp ?? 10);
       const newLevel = Math.min(existing.max_level, Math.floor(newXp / 50) + 1);
-      const { data } = await sb.from('rpg_skills').update({ xp: newXp, level: newLevel, updated_at: new Date().toISOString() }).eq('id', existing.id).select().single();
+      const { data } = await sb.from('rpg_skills').update({ xp: newXp, level: newLevel, updated_at: new Date().toISOString() }).eq('id', existing.id).eq('user_id', userId).select().single();
       return c.json({ ok: true, skill: data }, 200);
     }
     const { data, error } = await sb.from('rpg_skills').insert({ user_id: userId, skill_code, level: 1, xp: Number(body?.xp ?? 0), max_level: body?.maxLevel ?? 10 }).select().single();
@@ -438,7 +438,7 @@ export function createWorkerApp(
     const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_buildings').select('*').eq('user_id', userId).eq('building_code', building_code).maybeSingle();
     if (existing) {
-      const { data } = await sb.from('rpg_buildings').update({ level: (existing.level ?? 1) + 1, status: body?.status ?? existing.status, updated_at: new Date().toISOString() }).eq('id', existing.id).select().single();
+      const { data } = await sb.from('rpg_buildings').update({ level: (existing.level ?? 1) + 1, status: body?.status ?? existing.status, updated_at: new Date().toISOString() }).eq('id', existing.id).eq('user_id', userId).select().single();
       return c.json({ ok: true, building: data }, 200);
     }
     const { data, error } = await sb.from('rpg_buildings').insert({ user_id: userId, building_code, level: 1, status: body?.status ?? 'planned' }).select().single();

@@ -117,10 +117,12 @@ describe('RPG endpoints (focused)', () => {
     ALLOWED_ORIGINS: 'https://esggo.co,http://localhost:5173',
   };
   const authHeaders = { Authorization: 'Bearer valid-jwt' };
+  let currentUserId = 'user-test-01';
 
   beforeEach(() => {
+    currentUserId = 'user-test-01';
     getUserMock.mockReset();
-    getUserMock.mockResolvedValue({ data: { user: { id: 'user-test-01', email: 'test@esggo.co' } }, error: null });
+    getUserMock.mockImplementation(() => Promise.resolve({ data: { user: { id: currentUserId, email: 'test@esggo.co' } }, error: null }));
   });
 
   it('GET /api/rpg/character requires auth', async () => {
@@ -165,5 +167,31 @@ describe('RPG endpoints (focused)', () => {
     expect(res.status).toBe(200);
     const body = await res.json() as any;
     expect(body.ok).toBe(true);
+  });
+
+  it('cross-user: user B cannot see user A tasks', async () => {
+    const shared = createMockRpgClient();
+    const factory = () => shared;
+    currentUserId = 'user-a';
+    const app = createWorkerApp(() => createInMemoryStorage(), factory);
+    await app.request('/api/rpg/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ title: 'secret task' }) }, env);
+    currentUserId = 'user-b';
+    const res = await app.request('/api/rpg/tasks', { method: 'GET', headers: authHeaders }, env);
+    const body = await res.json() as any;
+    expect(body.tasks).toHaveLength(0);
+  });
+
+  it('cross-user: user B cannot complete user A task', async () => {
+    const shared = createMockRpgClient();
+    const factory = () => shared;
+    currentUserId = 'user-a';
+    const app = createWorkerApp(() => createInMemoryStorage(), factory);
+    const createRes = await app.request('/api/rpg/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ title: 'task-a' }) }, env);
+    const created = await createRes.json() as any;
+    const taskId = created.task.id;
+    currentUserId = 'user-b';
+    const res = await app.request(`/api/rpg/tasks/${taskId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ completed: true }) }, env);
+    const body = await res.json() as any;
+    expect(body.task).toBeNull();
   });
 });
