@@ -433,6 +433,47 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
     return c.json({ ok: true, building: data }, 200);
   });
 
+  // 徽章
+  app.get('/api/rpg/badges', async (c) => {
+    const userId = c.get('userId');
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_badges').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, badges: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/badges', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const badge_code = String(body?.badgeCode ?? '').trim();
+    if (!badge_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'badgeCode required' } }, 400);
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_badges').upsert({ user_id: userId, badge_code }, { onConflict: 'user_id,badge_code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, badge: data }, 200);
+  });
+
+  // 稱號
+  app.get('/api/rpg/titles', async (c) => {
+    const userId = c.get('userId');
+    const sb = rpgClient(c);
+    const { data, error } = await sb.from('rpg_titles').select('*').eq('user_id', userId);
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, titles: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/titles', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const title_code = String(body?.titleCode ?? '').trim();
+    if (!title_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'titleCode required' } }, 400);
+    const sb = rpgClient(c);
+    if (body?.equip) {
+      await sb.from('rpg_titles').update({ equipped: false }).eq('user_id', userId);
+    }
+    const { data, error } = await sb.from('rpg_titles').upsert({ user_id: userId, title_code, equipped: body?.equip ?? false }, { onConflict: 'user_id,title_code' }).select().single();
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, title: data }, 200);
+  });
+
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();
