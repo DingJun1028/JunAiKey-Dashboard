@@ -42,6 +42,7 @@ export function SyncWorkbench() {
 
   const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
+  const [valence, setValence] = useState(0);
   const chartRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstance = useRef<any>(null);
 
@@ -55,6 +56,27 @@ export function SyncWorkbench() {
   useSupabaseRealtime('omni_comm', () => void comms.refresh());
   useSupabaseRealtime('omni_evolution', () => void evolutions.refresh());
   const [verifying, setVerifying] = useState(false);
+
+  // 精力濾鏡：依 valence 過濾任務與卡牌
+  const filteredTasks = useMemo(() => {
+    if (valence <= -0.2) {
+      // 低能量：隱藏高負荷任務，只顯示 todo 狀態的整理類任務
+      return tasks.items.filter((t) => t.meta.status === 'todo');
+    }
+    return tasks.items;
+  }, [tasks.items, valence]);
+
+  const filteredCards = useMemo(() => {
+    if (valence >= 0.4) {
+      // 高能量：高亮 PEAK 級別
+      return cards.items.filter((c) => c.meta.tier === 'PEAK' || c.meta.tier === 'CORE');
+    }
+    if (valence <= -0.2) {
+      // 低能量：推薦 ROOT 原則卡
+      return cards.items.filter((c) => c.meta.tier === 'ROOT');
+    }
+    return cards.items;
+  }, [cards.items, valence]);
 
   // 清理 BroadcastChannel 資源（無漏真智）
   useEffect(() => {
@@ -146,6 +168,28 @@ export function SyncWorkbench() {
         </div>
       </header>
 
+      {/* 精力濾鏡滑桿 */}
+      <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="font-medium text-sm text-slate-300">
+            <i className="fa-solid fa-bolt mr-2 text-amber-400"></i>
+            精力濾鏡 (valence: {valence.toFixed(2)})
+          </h2>
+          <span className="text-xs text-slate-400">
+            {valence >= 0.4 ? '高能量 — 推薦 PEAK/CORE' : valence <= -0.2 ? '低能量 — 推薦 ROOT' : '中等能量'}
+          </span>
+        </div>
+        <input
+          type="range"
+          min="-1"
+          max="1"
+          step="0.1"
+          value={valence}
+          onChange={(e) => setValence(parseFloat(e.target.value))}
+          className="w-full accent-amber-400"
+        />
+      </section>
+
       {/* 模組健康狀態圖表 */}
       <section className="p-4 rounded-xl bg-white/5 border border-white/10">
         <h2 className="font-medium text-sm text-slate-300 mb-2">
@@ -157,13 +201,61 @@ export function SyncWorkbench() {
         </div>
       </section>
 
+      {/* 熵減煉金爐：episodic 收件匣 */}
+      <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+        <h2 className="font-medium text-sm text-violet-300">
+          <i className="fa-solid fa-fire mr-2"></i>
+          熵減煉金爐 — 收件匣 ({memories.items.filter((m) => m.meta.kind === 'episodic').length})
+        </h2>
+        <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+          {memories.items
+            .filter((m) => m.meta.kind === 'episodic')
+            .map((m) => (
+              <li key={m.id} className="flex justify-between items-center p-2 rounded bg-black/20 gap-2">
+                <span className="flex-1 truncate">{m.meta.content?.toString().slice(0, 50)}</span>
+                <div className="flex gap-1 shrink-0">
+                  <button
+                    onClick={() =>
+                      void auditLogs.upsert(`audit-archive-${Date.now()}`, {
+                        action: 'DELETE',
+                        targetEntityId: m.id,
+                        actorId: 'workbench-user',
+                        sourceOrigin: 'entropy-reduction',
+                        summary: `歸檔 episodic 記憶: ${m.meta.content?.toString().slice(0, 30)}`,
+                      })
+                    }
+                    className="px-1.5 py-0.5 text-xs rounded bg-red-600/80 hover:bg-red-500"
+                    title="熵減歸檔"
+                  >
+                    歸檔
+                  </button>
+                  <button
+                    onClick={() =>
+                      void cards.upsert(`card-promoted-${Date.now()}`, {
+                        cardName: m.meta.content?.toString().slice(0, 20) ?? '晉升卡牌',
+                        tier: 'ROOT',
+                        elementIndex: 0,
+                        cost: 0,
+                      })
+                    }
+                    className="px-1.5 py-0.5 text-xs rounded bg-amber-600/80 hover:bg-amber-500"
+                    title="煉金晉升"
+                  >
+                    晉升
+                  </button>
+                </div>
+              </li>
+            ))}
+        </ul>
+      </section>
+
       {/* Bento Box 四宮格：四大實體即時操作 */}
       <main className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 1. task */}
         <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-medium text-sm text-sky-300">
-              task ({tasks.items.length})
+              task ({filteredTasks.length}/{tasks.items.length})
             </h2>
             <button
               onClick={() =>
@@ -178,7 +270,7 @@ export function SyncWorkbench() {
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {tasks.items.map((t) => (
+            {filteredTasks.map((t) => (
               <li key={t.id} className="flex justify-between p-2 rounded bg-black/20">
                 <span>{t.meta.title}</span>
                 <span className="text-slate-400">{t.meta.status}</span>
@@ -258,7 +350,7 @@ export function SyncWorkbench() {
         <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-medium text-sm text-cyan-300">
-              tcg_card ({cards.items.length})
+              tcg_card ({filteredCards.length}/{cards.items.length})
             </h2>
             <button
               onClick={() =>
@@ -275,7 +367,7 @@ export function SyncWorkbench() {
             </button>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {cards.items.map((c) => (
+            {filteredCards.map((c) => (
               <li key={c.id} className="flex justify-between p-2 rounded bg-black/20">
                 <span>
                   [{c.meta.tier}] {c.meta.cardName}
