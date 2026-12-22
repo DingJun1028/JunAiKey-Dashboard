@@ -1,0 +1,74 @@
+name: CI / CD — omniesggo_master Sync Worker
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck & Vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: esggo-sync-worker/package-lock.json
+
+      - name: Install dependencies
+        working-directory: esggo-sync-worker
+        run: npm ci
+
+      - name: Run TypeScript typecheck
+        working-directory: esggo-sync-worker
+        run: npm run typecheck
+
+      - name: Run Vitest unit & edge tests
+        working-directory: esggo-sync-worker
+        run: npx vitest run
+
+  deploy:
+    name: Deploy Cloudflare Worker
+    needs: verify
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: esggo-sync-worker/package-lock.json
+
+      - name: Install dependencies
+        working-directory: esggo-sync-worker
+        run: npm ci
+
+      - name: Deploy Worker via Wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          workingDirectory: esggo-sync-worker
