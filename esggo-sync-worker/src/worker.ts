@@ -17,6 +17,7 @@ export interface Env extends AuthEnv {
   readonly ALLOWED_ORIGINS?: string;
   readonly AI?: Ai;
   readonly SUPABASE_SERVICE_ROLE_KEY?: string;
+  readonly RATE_LIMITER?: DurableObjectNamespace;
 }
 
 const entityTypeChecker = TypeCompiler.Compile(EntityTypeSchema);
@@ -200,6 +201,20 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   app.get('/api/junaikey/health', async (c) => {
     const service = createJKService(c);
     return c.json({ ok: true, ...(await service.getSystemStatusAsync()) }, 200);
+  });
+
+  // 成本監控（免費層配額參考）
+  app.get('/api/junaikey/cost', async (c) => {
+    return c.json({
+      ok: true,
+      limits: {
+        workersAiRequestsPerDay: 10000,
+        supabaseDbSizeMB: 500,
+        supabaseStorageMB: 1024,
+        supabaseBandwidthGB: 5,
+      },
+      note: '參考 Cloudflare Workers AI 與 Supabase 免費層上限，請定期檢查儀表板。',
+    }, 200);
   });
 
   // 列出所有模組

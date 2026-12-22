@@ -1,5 +1,8 @@
 import { createWorkerApp, type Env } from './worker';
 import { createSupabaseStorage } from './storageAdapter';
+import { RateLimiterDO } from './rateLimiterDO';
+
+export { RateLimiterDO };
 
 const app = createWorkerApp((env) => {
   const prodEnv = env as Env & { readonly SUPABASE_SERVICE_ROLE_KEY: string };

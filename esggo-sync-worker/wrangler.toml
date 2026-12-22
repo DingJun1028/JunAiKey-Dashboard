@@ -20,3 +20,11 @@ queue = "omniesggo-sync-events"
 max_batch_size = 25
 max_batch_timeout = 5
 max_retries = 3
+
+[[durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimiterDO"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["RateLimiterDO"]

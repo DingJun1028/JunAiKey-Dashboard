@@ -48,6 +48,7 @@ export function SyncWorkbench() {
   const [valence, setValence] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
   const [truthHash, setTruthHash] = useState<string | null>(null);
+  const [conflictMsg, setConflictMsg] = useState<string | null>(null);
   const captureInputRef = useRef<HTMLInputElement | null>(null);
   const taskInputRef = useRef<HTMLInputElement | null>(null);
   const cardInputRef = useRef<HTMLInputElement | null>(null);
@@ -318,7 +319,13 @@ export function SyncWorkbench() {
   }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
 
   return (
-    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20">
+    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20" role="main" aria-label="omniesggo_master 同步工作台">
+      {conflictMsg && (
+        <div role="alert" aria-live="assertive" className="p-3 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-sm flex items-center justify-between">
+          <span>⚠️ {conflictMsg}</span>
+          <button onClick={() => setConflictMsg(null)} aria-label="關閉衝突提示" className="text-amber-300 hover:text-amber-100">✕</button>
+        </div>
+      )}
       {/* 頂部狀態列與 Merkle Checksum 觸發 */}
       <header className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/5 backdrop-blur-md border border-white/10">
         <div>
