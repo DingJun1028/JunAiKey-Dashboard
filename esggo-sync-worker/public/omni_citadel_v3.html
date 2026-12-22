@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>《萬能元鑰・始源》新藝術英雄輯 — 完整五合一終端介面 (動線優化版)</title>
+<style>
+  :root {
+    --parchment: #f6f0e2;
+    --parchment-deep: #ece2cc;
+    --ink: #2a241c;
+    --ink-muted: #6e604b;
+    --gold: #c9a14a;
+    --gold-dark: #8f6b28;
+    --gold-light: #ebd49a;
+    --accent: #00a8c6;
+    --accent-dark: #006f85;
+    --border-line: rgba(143, 107, 40, 0.35);
+    --card-shadow: 0 22px 54px rgba(34, 24, 12, 0.28);
+  }
+
+  /* 四重形態動態主題 */
+  body[data-form="platinum"] { --accent: #00a8c6; --accent-dark: #006f85; --gold: #c9a14a; --gold-dark: #8f6b28; }
+  body[data-form="silver"]   { --accent: #6b7280; --accent-dark: #374151; --gold: #9ca3af; --gold-dark: #4b5563; }
+  body[data-form="auric"]    { --accent: #d97706; --accent-dark: #92400e; --gold: #d4af37; --gold-dark: #8c6614; }
+  body[data-form="urban"]    { --accent: #1e3a2f; --accent-dark: #142820; --gold: #925e3a; --gold-dark: #5e3a22; }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+  }
+
+  body {
+    background: #171511 radial-gradient(circle at 50% 0%, #2b261d 0%, #110f0c 100%);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 16px 10px 36px;
+  }
+
+  /* 新藝術直式拱框主容器 */
+  .frame-outer {
+    width: 100%;
+    max-width: 440px;
+    background: var(--parchment);
+    background-image:
+      radial-gradient(circle at 20% 8%, rgba(255,255,255,0.72), transparent 55%),
+      radial-gradient(circle at 80% 92%, rgba(201,161,74,0.14), transparent 50%),
+      repeating-linear-gradient(45deg, rgba(143,107,40,0.015) 0px, rgba(143,107,40,0.015) 2px, transparent 2px, transparent 8px);
+    border: 2px solid var(--gold-dark);
+    border-radius: 28px 28px 16px 16px;
+    padding: 8px;
+    box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255,255,255,0.65);
+    display: flex;
+    flex-direction: column;
+    min-height: 780px;
+  }
+
+  .frame-inner {
+    flex: 1;
+    border: 1.5px solid var(--gold);
+    border-radius: 20px 20px 10px 10px;
+    background: rgba(250, 246, 236, 0.8);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 角落新藝術藤蔓飾紋 */
+  .corner-ornament {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    pointer-events: none;
+    opacity: 0.72;
+    z-index: 2;
+  }
+  .corner-tl { top: 4px; left: 4px; }
+  .corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+
+  /* 頂部標題區 */
+  .top-header {
+    text-align: center;
+    padding: 15px 14px 10px;
+    border-bottom: 1px solid var(--border-line);
+    position: relative;
+    background: linear-gradient(180deg, rgba(255,253,248,0.88), transparent);
+  }
+  .kicker {
+    font-size: 9px;
+    letter-spacing: 2.6px;
+    color: var(--accent-dark);
+    font-family: "Noto Sans TC", sans-serif;
+    font-weight: 700;
+  }
+  .page-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .date-badge {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 10px;
+    color: var(--gold-dark);
+    font-family: "Noto Sans TC", sans-serif;
+    border: 1px solid var(--border-line);
+    background: rgba(255,253,248,0.85);
+    padding: 1px 10px;
+    border-radius: 99px;
+  }
+
+  /* 主內容滾動區 */
+  .content-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 15px 18px;
+  }
+
+  .view { display: none; animation: fadeIn 0.24s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== 主堡中樞 (Hub / ARETÉ) ===== */
+  .hero-avatar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 4px 0 12px;
+  }
+  .avatar-ring {
+    width: 98px;
+    height: 98px;
+    border-radius: 50%;
+    border: 2.5px solid var(--gold-dark);
+    background: radial-gradient(circle, #fffdf7 0%, #e4d5b1 100%);
+    box-shadow: 0 0 0 3px var(--gold-light), 0 0 18px rgba(0,168,198,0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .avatar-ring:hover { transform: scale(1.03); }
+  .avatar-glyph { font-size: 38px; color: var(--gold-dark); }
+  .form-pill {
+    margin-top: 8px;
+    font-size: 11px;
+    font-family: "Noto Sans TC", sans-serif;
+    color: var(--accent-dark);
+    border: 1px solid var(--accent);
+    background: rgba(255,253,248,0.92);
+    padding: 2px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+  }
+  .hero-name { font-size: 16px; font-weight: 700; margin-top: 5px; letter-spacing: 1px; }
+  .hero-motto { font-size: 11px; font-style: italic; color: var(--ink-muted); margin-top: 2px; }
+
+  .virtues-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: rgba(255,253,248,0.72);
+    border: 1px solid var(--border-line);
+    border-radius: 12px;
+    padding: 9px 6px;
+    margin-bottom: 11px;
+  }
+  .virtue-item { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .virtue-ring {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid var(--gold-dark);
+    background: radial-gradient(circle, #fffdf7 0%, #ebe0c6 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 3px;
+  }
+  .virtue-item span { font-size: 10px; font-weight: 700; font-family: "Noto Sans TC", sans-serif; }
+
+  .panel-card {
+    background: rgba(255,253,248,0.9);
+    border: 1px solid var(--border-line);
+    border-radius: 11px;
+    padding: 11px 13px;
+    margin-bottom: 9px;
+  }
+  .panel-row { display: flex; justify-content: space-between; align-items: center; }
+  .xp-bar-bg {
+    width: 100%; height: 8px; border-radius: 99px;
+    background: var(--parchment-deep); overflow: hidden;
+    margin: 7px 0 5px; border: 1px solid rgba(143,107,40,0.2);
+  }
+  .xp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold), var(--accent));
+    transition: width 0.35s ease;
+  }
+  .meta-line { font-size: 11px; color: var(--ink-muted); font-family: "Noto Sans TC", sans-serif; }
+
+  /* ===== 表單與輸入 ===== */
+  .field-group { margin-bottom: 11px; }
+  .field-label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; color: var(--gold-dark); margin-bottom: 4px;
+  }
+  .field-label span.en { font-size: 9px; font-weight: 400; color: var(--ink-muted); letter-spacing: 0.8px; }
+  input[type="text"], textarea, select {
+    width: 100%; background: rgba(255,253,248,0.94);
+    border: 1px solid var(--border-line); border-radius: 8px;
+    padding: 9px 10px; font-size: 13px; color: var(--ink);
+    font-family: "Noto Sans TC", sans-serif; outline: none; resize: vertical;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,168,198,0.12);
+  }
+
+  /* 戰場環境按鈕網格 */
+  .env-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .env-btn {
+    padding: 7px 2px; border-radius: 8px; border: 1px solid var(--border-line);
+    background: rgba(255,253,248,0.85); font-size: 11px;
+    font-family: "Noto Sans TC", sans-serif; cursor: pointer; color: var(--ink-muted);
+  }
+  .env-btn.active {
+    border-color: var(--accent); background: rgba(0,168,198,0.12);
+    color: var(--ink); font-weight: 700;
+  }
+
+  /* 印記觸發條 */
+  .seal-trigger {
+    display: flex; align-items: center; gap: 11px;
+    background: linear-gradient(135deg, rgba(255,253,248,0.95), rgba(236,226,204,0.65));
+    border: 1.5px solid var(--gold); border-radius: 10px;
+    padding: 8px 12px; cursor: pointer;
+  }
+  .seal-badge-sm {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid var(--gold-dark);
+    background: radial-gradient(circle, #fffdf7 0%, #e9dec4 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+
+  /* 子步驟 */
+  .step-row { display: flex; gap: 6px; }
+  .btn-icon {
+    width: 38px; flex-shrink: 0; background: var(--gold-dark); color: #fff;
+    border: none; border-radius: 8px; font-size: 16px; cursor: pointer;
+  }
+  .step-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,253,248,0.82); border: 1px solid var(--border-line);
+    border-radius: 6px; padding: 5px 9px; margin-top: 5px;
+    font-size: 12px; font-family: "Noto Sans TC", sans-serif;
+  }
+  .step-item button { background: none; border: none; color: #9e4747; cursor: pointer; }
+
+  /* XP 與開關 */
+  .xp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .xp-btn {
+    padding: 8px 0; border-radius: 8px; border: 1px solid var(--border-line);
+    background: rgba(255,253,248,0.88); font-weight: 700; cursor: pointer;
+  }
+  .xp-btn.active {
+    background: linear-gradient(135deg, #d7b462, #a87e2d);
+    color: #fff; border-color: var(--gold-dark);
+  }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 11px; background: rgba(255,253,248,0.82);
+    border: 1px solid var(--border-line); border-radius: 8px;
+    margin-bottom: 6px; font-size: 12px; cursor: pointer;
+    font-family: "Noto Sans TC", sans-serif;
+  }
+  .toggle-row.on { border-color: var(--accent); background: rgba(0,168,198,0.08); }
+  .pill { font-size: 10px; padding: 2px 8px; border-radius: 99px; background: var(--parchment-deep); color: var(--ink-muted); }
+  .toggle-row.on .pill { background: var(--accent); color: #fff; }
+
+  /* 主按鈕 */
+  .btn-primary {
+    width: 100%; padding: 11px; border-radius: 10px;
+    border: 1.5px solid var(--gold-dark);
+    background: linear-gradient(135deg, #d7b462 0%, #9b7326 100%);
+    color: #fffdf7; font-size: 13px; font-weight: 700;
+    letter-spacing: 1px; cursor: pointer;
+    box-shadow: 0 6px 14px rgba(143,107,40,0.28);
+  }
+
+  /* 時間軸日誌卡片 */
+  .divider-title {
+    margin: 15px 0 8px; font-size: 12px; font-weight: 700;
+    color: var(--gold-dark); letter-spacing: 1px;
+    border-left: 3px solid var(--accent); padding-left: 7px;
+  }
+  .entry-card {
+    background: rgba(255,253,248,0.92); border: 1px solid var(--border-line);
+    border-radius: 10px; padding: 9px 11px; margin-bottom: 8px;
+  }
+  .entry-head {
+    display: flex; justify-content: space-between; font-size: 10px;
+    color: var(--accent-dark); font-family: "Noto Sans TC", sans-serif;
+    font-weight: 700; margin-bottom: 4px;
+  }
+  .entry-body { font-size: 12px; line-height: 1.5; font-family: "Noto Sans TC", sans-serif; }
+  .entry-body strong { color: var(--gold-dark); }
+
+  /* 奉獻契約 */
+  .tab-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .tab-btn {
+    padding: 7px 4px; border-radius: 8px; border: 1px solid var(--border-line);
+    background: rgba(255,253,248,0.75); color: var(--ink-muted);
+    font-size: 11px; font-weight: 700; cursor: pointer; font-family: "Noto Sans TC", sans-serif;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    color: #2a241c; border-color: var(--gold-dark);
+  }
+  .oath-item {
+    background: rgba(255,253,248,0.92); border: 1px solid var(--border-line);
+    border-left: 4px solid var(--accent); border-radius: 10px;
+    padding: 9px 11px; margin-bottom: 7px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .oath-item.styx { border-left-color: #6b7280; opacity: 0.85; }
+  .oath-item.done { border-left-color: var(--gold-dark); }
+  .oath-actions button {
+    font-size: 10px; padding: 3px 7px; border-radius: 6px;
+    border: 1px solid var(--border-line); background: #fff; cursor: pointer;
+    font-family: "Noto Sans TC", sans-serif;
+  }
+  .stats-trio {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    text-align: center; margin-top: 10px; padding-top: 9px;
+    border-top: 1px solid var(--border-line);
+  }
+  .stats-trio .num { font-size: 16px; font-weight: 700; }
+  .stats-trio .lbl { font-size: 10px; color: var(--ink-muted); font-family: "Noto Sans TC", sans-serif; }
+
+  /* 48 枚聖典印記庫 */
+  .cat-title {
+    font-size: 11px; font-weight: 700; color: var(--gold-dark);
+    border-left: 3px solid var(--accent); padding-left: 6px; margin: 10px 0 6px;
+  }
+  .seal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .seal-cell {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 6px 2px; border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+  }
+  .seal-cell:hover { background: rgba(201,161,74,0.12); }
+  .seal-cell.selected { background: rgba(0,168,198,0.12); border-color: var(--accent); }
+  .seal-ring {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid var(--gold-dark); background: #fffdf7;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 3px;
+  }
+  .seal-cell span { font-size: 9px; font-family: "Noto Sans TC", sans-serif; color: var(--ink); text-align: center; }
+
+  /* 底部五欄導覽列 — 依據每日操作動線重新編排 */
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    border-top: 1.5px solid var(--gold);
+    background: linear-gradient(180deg, rgba(236,226,204,0.88), rgba(246,240,226,0.98));
+    padding: 6px 3px 8px;
+  }
+  .nav-btn {
+    background: none; border: none; display: flex; flex-direction: column;
+    align-items: center; gap: 2px; cursor: pointer; color: var(--ink-muted); padding: 3px 1px;
+  }
+  .nav-btn .ico {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--border-line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; background: rgba(255,253,248,0.72);
+  }
+  .nav-btn span.lbl { font-size: 9px; font-family: "Noto Sans TC", sans-serif; font-weight: 700; }
+  .nav-btn.active { color: var(--ink); }
+  .nav-btn.active .ico {
+    border-color: var(--gold-dark);
+    background: linear-gradient(135deg, #fffdf7, #ebd49a);
+    box-shadow: 0 0 8px rgba(0,168,198,0.28);
+  }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(18px);
+    background: #14222c; color: #f6f0e2; border: 1px solid var(--gold);
+    padding: 10px 18px; border-radius: 99px; font-size: 12px;
+    font-family: "Noto Sans TC", sans-serif; opacity: 0;
+    pointer-events: none; transition: all 0.28s ease; z-index: 99; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body data-form="platinum">
+
+<div class="frame-outer">
+  <div class="frame-inner">
+    <svg class="corner-ornament corner-tl" viewBox="0 0 40 40"><path d="M2,38 Q6,6 38,2 M2,26 Q14,14 26,2" fill="none" stroke="#8f6b28" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" fill="var(--accent)"/></svg>
+    <svg class="corner-ornament corner-tr" viewBox="0 0 40 40"><path d="M2,38 Q6,6 38,2 M2,26 Q14,14 26,2" fill="none" stroke="#8f6b28" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" fill="var(--accent)"/></svg>
+
+    <div class="top-header">
+      <div id="hdrKicker" class="kicker">OMNI-KEY · CITADEL HUB</div>
+      <div id="hdrTitle" class="page-title">主堡中樞</div>
+      <div id="hdrDate" class="date-badge" style="display:none;"></div>
+    </div>
+
+    <div class="content-scroll">
+      <!-- 1. 主堡中樞 (Hub / 總覽儀表板) -->
+      <div id="view-hub" class="view active">
+        <div class="hero-avatar-wrap">
+          <div class="avatar-ring" onclick="cycleForm()" title="點擊切換荷米斯四重形態">
+            <span id="heroGlyph" class="avatar-glyph">⚿</span>
+          </div>
+          <button class="form-pill" onclick="cycleForm()" id="formLabel">形態：白金碧藍・標準特派</button>
+          <div class="hero-name">荷米斯 · 維度信使</div>
+          <div class="hero-motto">「SEAL &amp; DELIVER｜送達者方可開啟」</div>
+        </div>
+
+        <div class="virtues-grid">
+          <div class="virtue-item"><div class="virtue-ring">🛡️</div><span>埃癸斯</span></div>
+          <div class="virtue-item"><div class="virtue-ring">⚖</div><span>天秤</span></div>
+          <div class="virtue-item"><div class="virtue-ring">💧</div><span>姿態</span></div>
+          <div class="virtue-item"><div class="virtue-ring">🦉</div><span>智庫</span></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-row">
+            <strong id="rankTitle" style="font-size:14px;">Lv.1 見習信使</strong>
+            <span id="xpText" style="font-size:13px; font-weight:700; color:var(--accent-dark);">0 XP</span>
+          </div>
+          <div class="xp-bar-bg"><div id="xpFill" class="xp-bar-fill" style="width: 10%;"></div></div>
+          <div class="panel-row meta-line">
+            <span id="xpRemain">距離升級還需 100 XP</span>
+            <span>下一階：標準特派</span>
+          </div>
+        </div>
+
+        <div class="panel-card" style="cursor:pointer;" onclick="switchTab('seals')">
+          <div class="panel-row">
+            <span style="font-size:13px; font-weight:700;">✪ 聖典印記庫（48 枚雙環章戳）</span>
+            <span id="hubSealStatus" class="meta-line">特等 ›</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-row">
+            <strong style="font-size:13px;">☀️ 今日燈塔校準總覽</strong>
+          </div>
+          <div id="todaySummary" class="meta-line" style="margin-top:4px;">0 特急件 • 0 契約 • 0 日誌</div>
+        </div>
+      </div>
+
+      <!-- 2. 加密特急件 (Quests / 每日核心執行) -->
+      <div id="view-quests" class="view">
+        <div class="field-group">
+          <label class="field-label">信件主旨 / 特急件代號 <span class="en">QUEST TITLE</span></label>
+          <input id="questTitle" type="text" placeholder="輸入必須送達的核心行動..." />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">維度範本 <span class="en">EXAMPLES</span></label>
+          <select id="questExample" onchange="applyExample()">
+            <option value="">— 快速套用常見特急件範本 —</option>
+            <option value="plan">完成企劃書定版與歸檔校對</option>
+            <option value="journal">撰寫今日主堡日誌與復盤洞察</option>
+            <option value="train">核心體能遠征 30 分鐘（姿態強化）</option>
+            <option value="clear">清理冥河登記處（逾期任務封緘解除）</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">加密附註（選填） <span class="en">DESCRIPTION</span></label>
+          <textarea id="questDesc" rows="2" placeholder="補充交付標準或執行底線..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">聖典印記｜權限章戳 <span class="en">SEAL</span></label>
+          <div class="seal-trigger" onclick="switchTab('seals')">
+            <div id="questSealIcon" class="seal-badge-sm">✪</div>
+            <div style="flex:1;">
+              <div id="questSealName" style="font-size:13px; font-weight:700;">聖典印記・特等</div>
+              <div class="meta-line">點擊切換 48 枚雙環印記 ›</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">拆解子步驟（姿態連鎖節點） <span class="en">STEPS</span></label>
+          <div class="step-row">
+            <input id="stepInput" type="text" placeholder="新增一個可勾選的小步驟..." onkeydown="if(event.key==='Enter') addStep()" />
+            <button class="btn-icon" onclick="addStep()">＋</button>
+          </div>
+          <div id="stepsList"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">元鑰共鳴值 <span class="en">XP REWARD</span></label>
+          <div class="xp-grid">
+            <button class="xp-btn" onclick="setXP(25, this)">25</button>
+            <button class="xp-btn active" onclick="setXP(50, this)">50</button>
+            <button class="xp-btn" onclick="setXP(75, this)">75</button>
+            <button class="xp-btn" onclick="setXP(100, this)">100</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div id="toggleReminder" class="toggle-row" onclick="toggleOption('toggleReminder')">
+            <span>🔔 燈塔信標提醒</span><span class="pill">未啟用</span>
+          </div>
+          <div id="toggleCalendar" class="toggle-row" onclick="toggleOption('toggleCalendar')">
+            <span>📅 寫入時空排程</span><span class="pill">未啟用</span>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="sealQuest()">SEAL &amp; DELIVER｜蓋章封緘送達</button>
+        <div class="divider-title">已封緘送達紀錄</div>
+        <div id="questLog"></div>
+      </div>
+
+      <!-- 3. 奉獻契約 (OATHS / 長期承諾與冥河暫存) -->
+      <div id="view-oaths" class="view">
+        <div class="panel-card" style="text-align:center; padding:10px;">
+          <div style="font-size:28px; color:var(--gold-dark);">⚿</div>
+          <div class="meta-line">奉獻契約是與自己的神聖約定（母牌 OMNI-CORE-01）</div>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="filterOaths('active', this)">履行中</button>
+          <button class="tab-btn" onclick="filterOaths('done', this)">已兌現</button>
+          <button class="tab-btn" onclick="filterOaths('styx', this)">冥河登記</button>
+        </div>
+
+        <div class="field-group" style="display:flex; gap:6px;">
+          <input id="oathInput" type="text" placeholder="立下新的奉獻契約..." />
+          <button class="btn-primary" style="width:88px; padding:0;" onclick="addOath()">立下契約</button>
+        </div>
+
+        <div id="oathList"></div>
+
+        <div class="stats-trio">
+          <div><div id="cntActive" class="num">0</div><div class="lbl">🛡️ 守護中</div></div>
+          <div><div id="cntDone" class="num">0</div><div class="lbl">✦ 已兌現</div></div>
+          <div><div id="cntStyx" class="num">0</div><div class="lbl">◈ 冥河暫存</div></div>
+        </div>
+      </div>
+
+      <!-- 4. 主堡日誌 (Chronicle / 每日晚間復盤) -->
+      <div id="view-chronicle" class="view">
+        <div class="field-group">
+          <label class="field-label">當日戰場環境 <span class="en">ENVIRONMENT</span></label>
+          <div class="env-grid">
+            <button class="env-btn active" onclick="setEnv('☀ 日冕高能', this)">☀ 日冕</button>
+            <button class="env-btn" onclick="setEnv('≈ 心流航道', this)">≈ 心流</button>
+            <button class="env-btn" onclick="setEnv('☾ 零度潛行', this)">☾ 潛行</button>
+            <button class="env-btn" onclick="setEnv('🍃 聖域休憩', this)">🍃 休憩</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">日誌權限章戳 <span class="en">SEAL</span></label>
+          <div class="seal-trigger" onclick="switchTab('seals')">
+            <div id="chronSealIcon" class="seal-badge-sm">✒</div>
+            <div style="flex:1;">
+              <div id="chronSealName" style="font-size:13px; font-weight:700;">日誌銘刻</div>
+              <div class="meta-line">點擊切換 48 枚雙環印記 ›</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">1. 今日關鍵送達 <span class="en">HIGHLIGHT</span></label>
+          <input id="inpHighlight" type="text" placeholder="今天完成了什麼最值得紀錄的推進？" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">2. 今日帶給你的洞察 <span class="en">WHAT TODAY TAUGHT YOU</span></label>
+          <textarea id="inpLesson" rows="2" placeholder="記錄一個學到的經驗、轉念或發現的盲點..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">3. 封緘留白（選填） <span class="en">RELEASE</span></label>
+          <input id="inpRelease" type="text" placeholder="今天決定放下、不帶入明天的煩惱..." />
+        </div>
+
+        <button class="btn-primary" onclick="saveChronicle()">SEAL CHRONICLE｜封存記憶琥珀 (+30 XP)</button>
+
+        <div class="divider-title">回憶琥珀時間軸</div>
+        <div id="chronTimeline"></div>
+      </div>
+
+      <!-- 5. 聖典印記庫 (48 Seals / 收藏與自訂工具) -->
+      <div id="view-seals" class="view">
+        <div class="panel-card" style="text-align:center; padding:9px;">
+          <div style="font-size:12px; font-weight:700; color:var(--gold-dark);">當前選中印記：<span id="deedsSelectedName">聖典印記・特等</span></div>
+          <div class="meta-line">點擊任一雙環印記，即刻套用至特急件與主堡日誌</div>
+        </div>
+        <div id="sealLibrary"></div>
+      </div>
+    </div>
+
+    <!-- 底部五欄導覽列：總覽 → 執行 → 承諾 → 復盤 → 印記庫 -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="hub" onclick="switchTab('hub')"><div class="ico">🏛️</div><span class="lbl">主堡中樞</span></button>
+      <button class="nav-btn" data-tab="quests" onclick="switchTab('quests')"><div class="ico">📜</div><span class="lbl">特急件</span></button>
+      <button class="nav-btn" data-tab="oaths" onclick="switchTab('oaths')"><div class="ico">⚿</div><span class="lbl">奉獻契約</span></button>
+      <button class="nav-btn" data-tab="chronicle" onclick="switchTab('chronicle')"><div class="ico">✒</div><span class="lbl">主堡日誌</span></button>
+      <button class="nav-btn" data-tab="seals" onclick="switchTab('seals')"><div class="ico">✪</div><span class="lbl">聖典印記</span></button>
+    </nav>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const FORMS = [
+    { id: "platinum", label: "形態：白金碧藍・標準特派", glyph: "⚿" },
+    { id: "silver",   label: "形態：純白銀階・零度潛行", glyph: "🗡️" },
+    { id: "auric",    label: "形態：純白耀金・神官律法", glyph: "☀" },
+    { id: "urban",    label: "形態：墨綠深褐・便服調查", glyph: "🧭" }
+  ];
+
+  const SEALS = [
+    { cat: "聖典權限・核心法則", items: [["盾","埃癸斯防線","🛡️"],["星","北極星標","✦"],["冠","神王裁決","♛"],["桂冠","榮譽簽收","🌿"],["天秤","天秤協議","⚖"],["印","封緘解除","◈"],["迴圈","永續迴圈","∞"],["特等","聖典印記・特等","✪"]] },
+    { cat: "姿態連鎖・能量核心", items: [["心","主堡脈動","♥"],["火","過載衝刺","🔥"],["水","深海校準","💧"],["突進","極速突進","⚡"],["巡航","巡航步調","👣"],["強化","裝甲強化","▲"],["修復","聖火修復","✚"],["歸零","姿態歸零","☯"]] },
+    { cat: "星辰智庫・數據解析", items: [["典籍","奧林匹斯典籍","📖"],["卷宗","加密卷宗","📜"],["掃描","戰術掃描","◎"],["銘刻","日誌銘刻","✒"],["導航","維度導航","🧭"],["運算","全息運算","⌘"],["共鳴","靈感共鳴","✧"],["調查","密探調查","⌕"]] },
+    { cat: "戰場環境・維度象限", items: [["日","日冕高能","☀"],["月","零度潛行","☾"],["葉","聖域休憩","🍃"],["山","絕對壁壘","⛰"],["河","心流航道","≈"],["風","水星順風","〰"],["雷","高壓裁決","⟱"],["冰","靜默冷凍","❄"]] },
+    { cat: "加密特急件・時空調度", items: [["鍛造","核心鍛造","⚒"],["元鑰","萬能元鑰","⚿"],["鎖定","封緘鎖定","🔒"],["沙漏","番茄遠征","⧗"],["排程","燈塔排程","◷"],["鍊金","視覺鍊金","✎"],["藍圖","遠征藍圖","⊞"],["整備","裝備整備","⚙"]] },
+    { cat: "精神與情誼・奉獻契約", items: [["契約","奉獻契約","❖"],["星輝","原初星輝","✶"],["同盟","神域同盟","⚯"],["錨點","時空錨點","⚓"],["調諧","頻率調諧","♪"],["形態","形態切換","◈"],["琥珀","回憶琥珀","✺"],["慶典","戰後慶典","🏆"]] }
+  ];
+
+  const now = new Date();
+  document.getElementById("hdrDate").textContent = `${now.getFullYear()} 年 ${now.getMonth()+1} 月 ${now.getDate()} 日`;
+
+  let state = JSON.parse(localStorage.getItem("omnikey_all_in_one_v3") || "null") || {
+    xp: 0,
+    formIdx: 0,
+    seal: { short: "特等", name: "聖典印記・特等", glyph: "✪" },
+    chronicles: [],
+    quests: [],
+    oaths: [{ id: 101, text: "連續 7 天維持核心作息不中斷", status: "active" }]
+  };
+
+  let currentEnv = "☀ 日冕高能";
+  let currentXP = 50;
+  let tempSteps = [];
+  let oathFilter = "active";
+
+  function save() { localStorage.setItem("omnikey_all_in_one_v3", JSON.stringify(state)); }
+
+  function playChime(freq = 528, dur = 0.24) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.11, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function switchTab(tab) {
+    const titles = {
+      hub: ["OMNI-KEY · CITADEL HUB", "主堡中樞"],
+      quests: ["NEW DISPATCH", "加密特急件"],
+      oaths: ["DEVOTION OATHS", "奉獻契約"],
+      chronicle: ["OMNI-KEY · CHRONICLE", "主堡日誌"],
+      seals: ["CANON SEALS", "聖典印記庫"]
+    };
+    document.getElementById("hdrKicker").textContent = titles[tab][0];
+    document.getElementById("hdrTitle").textContent = titles[tab][1];
+    document.getElementById("hdrDate").style.display = tab === "chronicle" ? "inline-block" : "none";
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + tab).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  }
+
+  function cycleForm() {
+    state.formIdx = (state.formIdx + 1) % FORMS.length;
+    save(); applyForm(); playChime(620, 0.14);
+  }
+  function applyForm() {
+    const f = FORMS[state.formIdx];
+    document.body.dataset.form = f.id;
+    document.getElementById("formLabel").textContent = f.label;
+    document.getElementById("heroGlyph").textContent = f.glyph;
+  }
+
+  function setEnv(env, btn) {
+    currentEnv = env;
+    document.querySelectorAll(".env-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+
+  function saveChronicle() {
+    const highlight = document.getElementById("inpHighlight").value.trim();
+    const lesson = document.getElementById("inpLesson").value.trim();
+    const release = document.getElementById("inpRelease").value.trim();
+    if (!highlight && !lesson) return showToast("請至少填寫「關鍵送達」或「今日洞察」");
+    const dateStr = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    state.chronicles.unshift({ date: dateStr, env: currentEnv, seal: `${state.seal.glyph} ${state.seal.name}`, highlight, lesson, release });
+    state.xp += 30;
+    document.getElementById("inpHighlight").value = "";
+    document.getElementById("inpLesson").value = "";
+    document.getElementById("inpRelease").value = "";
+    playChime(528, 0.25); showToast("✦ 已封存記憶琥珀（+30 XP）");
+    save(); renderAll();
+  }
+
+  function applyExample() {
+    const v = document.getElementById("questExample").value;
+    const map = {
+      plan: ["完成企劃書定版與歸檔校對", "核對所有章節編號與日期標籤，確認原檔備份。"],
+      journal: ["撰寫今日主堡日誌與復盤洞察", "記錄今日最重要的 1 項突破與 1 個待改善訊號。"],
+      train: ["核心體能遠征 30 分鐘", "完成熱身、主訓練與收操拉筋。"],
+      clear: ["清理冥河登記處（逾期任務封緘解除）", "挑選 1 件拖延最久的任務，立即執行 15 分鐘。"]
+    };
+    if (map[v]) {
+      document.getElementById("questTitle").value = map[v][0];
+      document.getElementById("questDesc").value = map[v][1];
+    }
+  }
+
+  function addStep() {
+    const inp = document.getElementById("stepInput");
+    const v = inp.value.trim();
+    if (!v) return;
+    tempSteps.push(v); inp.value = "";
+    renderSteps();
+  }
+  function renderSteps() {
+    document.getElementById("stepsList").innerHTML = tempSteps.map((s, i) => `
+      <div class="step-item"><span>${i+1}. ${s}</span><button onclick="tempSteps.splice(${i},1); renderSteps();">✕</button></div>
+    `).join("");
+  }
+
+  function setXP(val, btn) {
+    currentXP = val;
+    document.querySelectorAll(".xp-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  function toggleOption(id) {
+    const row = document.getElementById(id);
+    const on = row.classList.toggle("on");
+    row.querySelector(".pill").textContent = on ? "已啟用" : "未啟用";
+  }
+
+  function sealQuest() {
+    const title = document.getElementById("questTitle").value.trim() || "未命名特急件";
+    state.quests.unshift({ title, xp: currentXP, glyph: state.seal.glyph, seal: state.seal.name, steps: tempSteps.length });
+    state.xp += currentXP;
+    document.getElementById("questTitle").value = "";
+    document.getElementById("questDesc").value = "";
+    document.getElementById("questExample").value = "";
+    tempSteps = []; renderSteps();
+    playChime(528, 0.25); setTimeout(() => playChime(792, 0.3), 90);
+    showToast(`✦ 已蓋章送達【${title}】+${currentXP} XP`);
+    save(); renderAll();
+  }
+
+  function filterOaths(status, btn) {
+    oathFilter = status;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderOaths();
+  }
+  function addOath() {
+    const inp = document.getElementById("oathInput");
+    const text = inp.value.trim();
+    if (!text) return;
+    state.oaths.unshift({ id: Date.now(), text, status: "active" });
+    inp.value = "";
+    playChime(587, 0.22); showToast("✦ 已立下奉獻契約");
+    save(); renderAll();
+  }
+  function setOathStatus(id, status) {
+    const o = state.oaths.find(x => x.id === id);
+    if (!o) return;
+    o.status = status;
+    if (status === "done") { state.xp += 100; playChime(792, 0.3); showToast("✦ 契約兌現 +100 XP"); }
+    else if (status === "styx") { showToast("已移入冥河登記處（待重啟）"); }
+    save(); renderAll();
+  }
+
+  function renderSeals() {
+    const box = document.getElementById("sealLibrary");
+    box.innerHTML = "";
+    SEALS.forEach(g => {
+      const h = document.createElement("div");
+      h.className = "cat-title"; h.textContent = g.cat;
+      box.appendChild(h);
+      const grid = document.createElement("div");
+      grid.className = "seal-grid";
+      g.items.forEach(([short, name, glyph]) => {
+        const cell = document.createElement("div");
+        cell.className = "seal-cell" + (state.seal.name === name ? " selected" : "");
+        cell.innerHTML = `<div class="seal-ring">${glyph}</div><span>${short}</span>`;
+        cell.onclick = () => {
+          state.seal = { short, name, glyph };
+          save(); renderAll(); playChime(660, 0.12);
+          showToast(`已切換印記：【${name}】`);
+        };
+        grid.appendChild(cell);
+      });
+      box.appendChild(grid);
+    });
+  }
+
+  function renderOaths() {
+    const list = document.getElementById("oathList");
+    const filtered = state.oaths.filter(o => o.status === oathFilter);
+    list.innerHTML = filtered.length ? filtered.map(o => `
+      <div class="oath-item ${o.status}">
+        <span style="font-size:12.5px; font-family:'Noto Sans TC',sans-serif;">${o.text}</span>
+        <div class="oath-actions">
+          ${o.status === 'active' ? `<button onclick="setOathStatus(${o.id},'done')">兌現</button> <button onclick="setOathStatus(${o.id},'styx')">暫存</button>` : ''}
+          ${o.status === 'styx' ? `<button onclick="setOathStatus(${o.id},'active')">重啟</button>` : ''}
+        </div>
+      </div>
+    `).join("") : `<div class="panel-card meta-line" style="text-align:center;">此分類目前沒有奉獻契約</div>`;
+
+    document.getElementById("cntActive").textContent = state.oaths.filter(o => o.status === "active").length;
+    document.getElementById("cntDone").textContent = state.oaths.filter(o => o.status === "done").length;
+    document.getElementById("cntStyx").textContent = state.oaths.filter(o => o.status === "styx").length;
+  }
+
+  function renderAll() {
+    applyForm();
+    const lv = Math.floor(state.xp / 100) + 1;
+    const mod = state.xp % 100;
+    document.getElementById("rankTitle").textContent = `Lv.${lv} ${lv === 1 ? '見習信使' : '標準特派'}`;
+    document.getElementById("xpText").textContent = `${state.xp} XP`;
+    document.getElementById("xpFill").style.width = Math.max(8, mod) + "%";
+    document.getElementById("xpRemain").textContent = `距離升級還需 ${100 - mod} XP`;
+
+    const oActive = state.oaths.filter(o => o.status === "active").length;
+    document.getElementById("todaySummary").textContent = `${state.quests.length} 特急件 • ${oActive} 契約 • ${state.chronicles.length} 日誌`;
+    document.getElementById("hubSealStatus").textContent = `${state.seal.glyph} ${state.seal.short} ›`;
+
+    document.getElementById("questSealIcon").textContent = state.seal.glyph;
+    document.getElementById("questSealName").textContent = state.seal.name;
+    document.getElementById("chronSealIcon").textContent = state.seal.glyph;
+    document.getElementById("chronSealName").textContent = state.seal.name;
+    document.getElementById("deedsSelectedName").textContent = state.seal.name;
+
+    document.getElementById("chronTimeline").innerHTML = state.chronicles.length
+      ? state.chronicles.map(e => `
+        <div class="entry-card">
+          <div class="entry-head"><span>${e.seal} · ${e.env}</span><span>${e.date}</span></div>
+          <div class="entry-body">
+            ${e.highlight ? `<p><strong>關鍵送達：</strong>${e.highlight}</p>` : ""}
+            ${e.lesson ? `<p><strong>戰場洞察：</strong>${e.lesson}</p>` : ""}
+            ${e.release ? `<p><strong>封緘留白：</strong>${e.release}</p>` : ""}
+          </div>
+        </div>
+      `).join("")
+      : `<div class="panel-card meta-line" style="text-align:center;">尚無日誌紀錄，寫下第一篇記憶琥珀吧。</div>`;
+
+    document.getElementById("questLog").innerHTML = state.quests.length
+      ? state.quests.map(q => `
+        <div class="panel-card" style="padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px;">${q.glyph} ${q.title}${q.steps ? ` <span class="meta-line">(${q.steps} 步驟)</span>` : ""}</span>
+          <span style="font-size:11px; color:var(--gold-dark); font-weight:700;">+${q.xp} XP</span>
+        </div>
+      `).join("")
+      : `<div class="panel-card meta-line" style="text-align:center;">尚無已送達的特急件。</div>`;
+
+    renderSeals();
+    renderOaths();
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
