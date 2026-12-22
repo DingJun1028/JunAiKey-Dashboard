@@ -51,29 +51,28 @@
 
 ## 目錄結構
 
+> 以下路徑皆相對於 `esggo-sync-worker/`（專案實際所在目錄）。
+
 ```text
 .
 ├── src/
-│   ├── registry.ts              # 8 種實體 TypeBox Schema 與 AOT 驗證器（單一真理來源）
 │   ├── authMiddleware.ts        # Hono Supabase Auth JWT 驗證中介層
 │   ├── worker.ts                # Cloudflare Workers Hono 主程式（/api/sync, /api/sprite/think）
 │   ├── supabaseFreeTier.ts      # Auth / Storage / Broadcast / Presence / pgvector RPC 整合模組
 │   ├── queueTransport.ts        # Cloudflare Queues Producer / Consumer
-│   └── merkle.ts                # canonicalStringify + Web Crypto SHA-256 Merkle Checksum
-├── frontend/
-│   ├── PersonalSyncWorkbench.tsx # 個人生產力 Bento Box 工作台（含五大獨創機制）
-│   ├── OmniSpriteOrb.tsx        # 萬能精靈膠囊（一鍵打點一切 + Workers AI 對話）
-│   ├── omniSprite.ts            # 萬能精靈狀態評估引擎
-│   ├── usePersonalMetrics.ts    # 近 7 日完成數、煉金次數與平均精力趨勢 Hook
-│   ├── useSyncByType.ts         # React 實體同步 Hook
-│   └── useSupabaseRealtime.ts   # Supabase Realtime 跨裝置訂閱 Hook
+│   ├── client/                  # React 前端原始碼（建置輸出至 ../frontend/dist）
+│   │   ├── SyncWorkbench.tsx    # 個人生產力 Bento Box 工作台（含五大獨創機制）
+│   │   ├── OmniSpriteOrb.tsx    # 萬能精靈膠囊（一鍵打點一切 + Workers AI 對話）
+│   │   ├── omniSprite.ts       # 萬能精靈狀態評估引擎
+│   │   ├── usePersonalMetrics.ts # 近 7 日完成數、煉金次數與平均精力趨勢 Hook
+│   │   ├── useSyncByType.ts     # React 實體同步 Hook
+│   │   └── useSupabaseRealtime.ts # Supabase Realtime 跨裝置訂閱 Hook
+│   └── domain/                  # 契約、HLC、Merkle、Codec 等核心領域模組
+│       ├── registry.ts          # 8 種實體 TypeBox Schema 與 AOT 驗證器（單一真理來源）
+│       ├── merkle.ts            # canonicalStringify + Web Crypto SHA-256 Merkle Checksum
+│       └── __tests__/           # Schema / HLC / Merkle 單元測試
 ├── supabase/
 │   └── functions/sync-webhook/  # Deno Edge Function Webhook 接收端
-├── tests/
-│   ├── registry.test.ts         # Schema 合法/非法邊界與不可變性測試
-│   ├── authMiddleware.test.ts   # JWT 401 攔截與 200 放行測試
-│   ├── sprite.test.ts           # Workers AI 推理端點測試
-│   └── usePersonalMetrics.test.ts
 ├── scripts/
 │   ├── smoke_test.sh            # 正式環境 401/202/200 煙霧測試
 │   └── quick_capture.sh         # 終端機一鍵捕捉寫入 omni_memory
@@ -116,6 +115,7 @@
 2. 本地型別檢查與測試
 
 ```bash
+cd esggo-sync-worker
 npm install
 npm run typecheck
 npx vitest run
@@ -124,6 +124,7 @@ npx vitest run
 3. 部署 Cloudflare Workers 與 Edge Function
 
 ```bash
+cd esggo-sync-worker
 # 建立 Queue 與設定 Secrets
 npx wrangler queues create omniesggo-sync-events
 npx wrangler secret put SUPABASE_URL
@@ -140,6 +141,7 @@ supabase functions deploy sync-webhook
 4. 上線煙霧測試與極速捕捉
 
 ```bash
+cd esggo-sync-worker
 # 驗證 401 攔截與帶 JWT 讀寫
 SUPABASE_JWT="<YOUR_ACCESS_TOKEN>" ./scripts/smoke_test.sh "https://<YOUR_WORKER_URL>"
 
@@ -160,6 +162,6 @@ npx wrangler tail
 
 ## 擴充新實體（只需 3 步）
 
-1. 在 `src/registry.ts` 定義新 `MetaSchema` 並加入 `EntityTypeSchema`、`META_SCHEMAS`、`ENVELOPE_SCHEMAS` 與 `COMPILED_VALIDATORS`。
-2. 在 `tests/registry.test.ts` 補上合法與非法邊界測試。
+1. 在 `src/domain/registry.ts` 定義新 `MetaSchema` 並加入 `EntityTypeSchema`、`META_SCHEMAS`、`ENVELOPE_SCHEMAS` 與 `COMPILED_VALIDATORS`。
+2. 在 `src/domain/__tests__/registry.test.ts` 補上合法與非法邊界測試。
 3. 在前端透過 `useSyncByType(client, '<new_type>')` 掛載新卡片即可，資料庫免 Migration。
