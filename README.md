@@ -110,7 +110,7 @@
 
 在 Supabase SQL Editor 依序執行：
 - 建立 `public.omniesggo_master` 單表、RLS 政策與 Realtime Publication。
-- 啟用 pgvector 擴充、新增 embedding `vector(1536)` 欄位、建立 `match_omniesggo_entities` RPC 函式與 `omniesggo-assets` Storage Bucket。
+- 啟用 pgvector 擴充、新增 embedding `vector(768)` 欄位、建立 `match_omniesggo_entities` RPC 函式與 `omniesggo-assets` Storage Bucket。
 
 2. 本地型別檢查與測試
 

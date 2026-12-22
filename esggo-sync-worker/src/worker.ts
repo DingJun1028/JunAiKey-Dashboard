@@ -8,6 +8,7 @@ import { JunAiKeyService } from './junaikeyService';
 import { AiService } from './aiService';
 import { ModuleIdSchema, type ModuleId } from './domain/junaikey';
 import { createRateLimitMiddleware } from './rateLimitMiddleware';
+import { syncLogger } from './middleware/syncLogger';
 import { Type } from '@sinclair/typebox';
 
 export interface Env extends AuthEnv {
@@ -32,6 +33,9 @@ const validateSpriteThink = TypeCompiler.Compile(SpriteThinkRequestSchema);
 
 export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+
+  // 結構化請求日誌（所有 /api/*）
+  app.use('/api/*', syncLogger());
 
   // 健康檢查端點（無需認證）
   app.get('/health', (c) => {
@@ -123,6 +127,25 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
       },
       (error) => c.json({ ok: false, error }, 500)
     );
+  });
+
+  // 全量資料匯出（資料可攜性）
+  app.get('/api/sync/export', async (c) => {
+    const service = new SyncService(storageFactory(c.env));
+    const allTypes: EntityType[] = [
+      'task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log',
+      'omni_memory', 'omni_comm', 'omni_evolution',
+    ];
+    const result: Record<string, unknown> = {};
+    for (const type of allTypes) {
+      const r = await service.queryByType(type);
+      if (r.isErr()) {
+        return c.json({ ok: false, error: r.error }, 500);
+      }
+      result[type] = r.value;
+    }
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({ ok: true, exportedAt: Date.now(), data: result }, 200);
   });
 
   // 語意向量檢索（pgvector）
