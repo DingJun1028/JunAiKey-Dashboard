@@ -25,7 +25,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   handleReset = (): void => {
-    this.setState({ hasError: false, error: null });
+    // 完整重新載入頁面，避免沿用快取的舊 bundle
+    window.location.reload();
   };
 
   render(): ReactNode {
@@ -38,6 +39,11 @@ export class ErrorBoundary extends Component<Props, State> {
             <p className="text-sm text-slate-400">
               {this.state.error?.message ?? 'Unknown error'}
             </p>
+            {this.state.error?.stack && (
+              <pre className="mt-3 text-[10px] text-slate-500 whitespace-pre-wrap break-all max-h-40 overflow-auto">
+                {this.state.error.stack}
+              </pre>
+            )}
             <button
               onClick={this.handleReset}
               className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition"

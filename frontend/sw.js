@@ -1,4 +1,4 @@
-const CACHE = "junaikeyos-v2";
+const CACHE = "junaikeyos-v3";
 const ASSETS = [
   "/frontend/os.html",
   "/frontend/manifest.json",
