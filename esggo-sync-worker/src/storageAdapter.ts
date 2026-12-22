@@ -26,9 +26,13 @@ interface MasterRow {
 /**
  * 單表多實體 Supabase 儲存適配器
  */
-export function createSupabaseStorage(config: SupabaseStorageConfig): SyncStorage {
+export function createSupabaseStorage(
+  config: SupabaseStorageConfig,
+  // 可注入 mock client 以利測試
+  injectedClient?: any
+): SyncStorage {
   const table = config.tableName ?? 'omniesggo_master';
-  const supabase = createClient(config.url, config.serviceRoleKey, {
+  const supabase = injectedClient ?? createClient(config.url, config.serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
@@ -88,6 +92,12 @@ export function createSupabaseStorage(config: SupabaseStorageConfig): SyncStorag
           });
 
         if (error) {
+          const isDup =
+            (error as { code?: string }).code === '23505' ||
+            /duplicate|unique/i.test(error.message ?? '');
+          if (isDup) {
+            return err({ code: 'CONFLICT', message: 'Record was modified by another client' } as DomainError);
+          }
           return err({
             code: 'INTERNAL_ERROR',
             message: `Supabase upsert failed: ${error.message}`,
