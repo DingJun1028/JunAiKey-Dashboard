@@ -28,7 +28,7 @@ async function api(path: string, init?: RequestInit) {
   return res.json();
 }
 
-const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾', '社群', '世界觀'] as const;
+const TABS = ['角色', '任務', '習慣', '日記', '回憶', '成就', '物品', '卡牌', '碎片', '技能', '建設', '徽章', '稱號', '里程碑', '承諾', '社群', '世界觀', '體悟'] as const;
 const TAB_LABEL: Record<string, string> = {
   '角色': WV.character,
   '任務': WV.task,
@@ -68,10 +68,11 @@ export function RpgPanel() {
   const [commitments, setCommitments] = useState<any[]>([]);
   const [community, setCommunity] = useState<any[]>([]);
   const [worldviews, setWorldviews] = useState<any[]>([]);
+  const [insights, setInsights] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm, co, wv] = await Promise.all([
+    const [ch, tk, hb, dj, mem, ach, it, cd, fr, sk, bd, bg, tl, ms, cm, co, wv, ins] = await Promise.all([
       api('/api/rpg/character'),
       api('/api/rpg/tasks'),
       api('/api/rpg/habits'),
@@ -89,6 +90,7 @@ export function RpgPanel() {
       api('/api/rpg/commitments'),
       api('/api/rpg/community'),
       api('/api/rpg/worldviews'),
+      api('/api/rpg/sprite/insights'),
     ]);
     if (ch?.character) setCharacter(ch.character);
     setTasks(tk?.tasks ?? []);
@@ -107,6 +109,7 @@ export function RpgPanel() {
     setCommitments(cm?.commitments ?? []);
     setCommunity(co?.posts ?? []);
     setWorldviews(wv?.worldviews ?? []);
+    setInsights(ins?.insights ?? []);
   }, []);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
@@ -255,6 +258,13 @@ export function RpgPanel() {
 
   const selectWorldview = async (code: string) => {
     await api('/api/rpg/character/worldview', { method: 'POST', body: JSON.stringify({ code }) });
+    await loadAll();
+  };
+
+  const realize = async () => {
+    const insight = prompt('萬能精靈的體悟');
+    if (!insight) return;
+    await api('/api/rpg/sprite/realize', { method: 'POST', body: JSON.stringify({ insight }) });
     await loadAll();
   };
 
@@ -444,6 +454,15 @@ export function RpgPanel() {
               <button onClick={() => selectWorldview(w.code)} className="text-xs text-emerald-300">套用</button>
             </div>
           ))}
+        </div>
+      )}
+      {tab === '體悟' && (
+        <div className="space-y-2">
+          <button onClick={realize} className="px-3 py-1.5 rounded bg-white/10 text-white text-xs">記錄體悟</button>
+          {insights.map((i) => (
+            <div key={i.id} className="rounded bg-white/5 p-2 text-white text-sm">{i.insight}</div>
+          ))}
+          {insights.length === 0 && <div className="text-white/50 text-xs">尚無體悟</div>}
         </div>
       )}
       {tab === '角色' && (

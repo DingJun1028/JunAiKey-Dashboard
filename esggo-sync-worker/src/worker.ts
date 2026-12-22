@@ -605,6 +605,33 @@ export function createWorkerApp(
     return c.json({ ok: true, character: data }, 200);
   });
 
+  // 萬能精靈體悟 → 世界觀演進
+  app.get('/api/rpg/sprite/insights', async (c) => {
+    const userId = c.get('userId');
+    const sb = makeRpgClient(c);
+    const { data, error } = await sb.from('rpg_sprite_insights').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+    return c.json({ ok: true, insights: data ?? [] }, 200);
+  });
+  app.post('/api/rpg/sprite/realize', async (c) => {
+    const userId = c.get('userId');
+    const body = await c.req.json().catch(() => null);
+    const insight = String(body?.insight ?? '').trim();
+    if (!insight) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'insight required' } }, 400);
+    const sb = makeRpgClient(c);
+    await sb.from('rpg_sprite_insights').insert({ user_id: userId, insight });
+    // 更新目前世界觀的體悟紀錄
+    const { data: ch } = await sb.from('rpg_characters').select('worldview').eq('user_id', userId).maybeSingle();
+    const code = ch?.worldview ?? 'omnikey-origin';
+    const { data: wv } = await sb.from('rpg_worldviews').select('*').eq('user_id', userId).eq('code', code).maybeSingle();
+    const vocab = (wv?.vocab && typeof wv.vocab === 'object') ? wv.vocab : {};
+    const realizations = Array.isArray(vocab.realizations) ? vocab.realizations : [];
+    realizations.push(insight);
+    vocab.realizations = realizations;
+    await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name: wv?.name ?? '萬能元鑰・始源', vocab }, { onConflict: 'user_id,code' });
+    return c.json({ ok: true, insight }, 200);
+  });
+
   // 全量資料匯出（資料可攜性）支援 format=json|md|csv
   app.get('/api/sync/export', async (c) => {
     const format = (c.req.query('format') ?? 'json').toLowerCase();
