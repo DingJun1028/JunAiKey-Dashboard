@@ -7,6 +7,7 @@ import { SyncService, type SyncStorage } from './syncService';
 import { JunAiKeyService } from './junaikeyService';
 import { AiService } from './aiService';
 import { ModuleIdSchema, type ModuleId } from './domain/junaikey';
+import { Type } from '@sinclair/typebox';
 
 export interface Env extends AuthEnv {
   readonly REGION: string;
@@ -18,6 +19,15 @@ export interface Env extends AuthEnv {
 
 const entityTypeChecker = TypeCompiler.Compile(EntityTypeSchema);
 const moduleIdChecker = TypeCompiler.Compile(ModuleIdSchema);
+
+// OmniSprite think request schema
+const SpriteThinkRequestSchema = Type.Object({
+  prompt: Type.String({ minLength: 1, maxLength: 1000 }),
+  valence: Type.Number({ minimum: -1, maximum: 1 }),
+  pendingTaskCount: Type.Integer({ minimum: 0 }),
+  staleInboxCount: Type.Integer({ minimum: 0 }),
+});
+const validateSpriteThink = TypeCompiler.Compile(SpriteThinkRequestSchema);
 
 export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
@@ -47,6 +57,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
   app.use('/api/sync*', supabaseAuthMiddleware);
   app.use('/api/search*', supabaseAuthMiddleware);
   app.use('/api/junaikey*', supabaseAuthMiddleware);
+  app.use('/api/sprite*', supabaseAuthMiddleware);
 
   // 單表多實體統一寫入入口
   app.post('/api/sync', async (c) => {
@@ -181,6 +192,37 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
       body.modules
     );
     return c.json({ ok: true, flow }, 200);
+  });
+
+  // ---- 萬能精靈 (OmniSprite) AI 推理端點 ----
+  app.post('/api/sprite/think', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    if (!validateSpriteThink.Check(raw)) {
+      return c.json(
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid sprite prompt payload' } },
+        400
+      );
+    }
+
+    const ai = new AiService({ ai: c.env.AI });
+    const systemPrompt = [
+      '你是 JunAiKey 個人生產力系統的「萬能精靈 (OmniSprite)」。',
+      '請用繁體中文、溫和俐落且不超過 3 句話回覆使用者。',
+      `使用者目前精力效價 (valence): ${raw.valence}（-1 疲憊 ~ 1 高能）`,
+      `未完成任務數: ${raw.pendingTaskCount}，超過 3 天的收件匣碎片: ${raw.staleInboxCount}`,
+    ].join('\n');
+
+    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 256 });
+
+    return c.json(
+      Object.freeze({
+        ok: true,
+        reply: result.text || '已收到你的狀態，建議先完成手邊最關鍵的一件事。',
+        model: result.model,
+        timestamp: Date.now(),
+      }),
+      200
+    );
   });
 
   // 查詢任務流程結果

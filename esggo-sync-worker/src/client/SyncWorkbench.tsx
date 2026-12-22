@@ -2,6 +2,8 @@ import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { SyncClient } from './syncClient';
 import { useSyncByType } from './useSyncByType';
 import { usePersonalMetrics } from './usePersonalMetrics';
+import { evaluateOmniSprite } from './omniSprite';
+import { OmniSpriteOrb } from './OmniSpriteOrb';
 import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
@@ -64,6 +66,55 @@ export function SyncWorkbench() {
   const [verifying, setVerifying] = useState(false);
 
   const metricsSummary = usePersonalMetrics(memories.items, tasks.items, auditLogs.items);
+
+  const spriteBriefing = useMemo(
+    () => evaluateOmniSprite(memories.items, tasks.items, valence),
+    [memories.items, tasks.items, valence]
+  );
+
+  const handleSpriteAutoOrganize = useCallback(async () => {
+    // (a) 批次歸檔過期碎片
+    for (const stale of spriteBriefing.staleInboxItems) {
+      await auditLogs.upsert(`audit-auto-${Date.now()}-${stale.id}`, {
+        action: 'DELETE',
+        targetEntityId: stale.id,
+        actorId: 'omni-sprite',
+        sourceOrigin: 'omnisprite-auto-organize',
+        summary: `萬能精靈自動熵減歸檔：${stale.meta.title}`,
+      });
+    }
+
+    // (b) 自動執行 Merkle Root 完整性校驗
+    await handleVerifyMerkle();
+
+    // (c) 留下精靈巡檢紀錄
+    await auditLogs.upsert(`audit-sprite-${Date.now()}`, {
+      action: 'VERIFY',
+      targetEntityId: 'personal-workbench',
+      actorId: 'omni-sprite',
+      sourceOrigin: 'omnisprite-auto-organize',
+      summary: `精靈完成巡檢（模式：${spriteBriefing.suggestedAction}，清理 ${spriteBriefing.staleInboxItems.length} 筆碎片）`,
+    });
+  }, [spriteBriefing, auditLogs, handleVerifyMerkle]);
+
+  // Workers AI 對話
+  const askOmniSpriteAI = useCallback(
+    async (prompt: string): Promise<string> => {
+      const res = await fetch('/api/sprite/think', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          valence,
+          pendingTaskCount: tasks.items.filter((t) => t.meta.status !== 'done').length,
+          staleInboxCount: spriteBriefing.staleInboxItems.length,
+        }),
+      });
+      const json = await res.json() as { ok: boolean; reply?: string };
+      return json.ok && json.reply ? json.reply : '精靈暫時連線中斷，請稍後再試。';
+    },
+    [valence, tasks.items, spriteBriefing.staleInboxItems.length]
+  );
 
   // 收件匣：episodic 記憶
   const inboxItems = useMemo(() => memories.items.filter((m) => m.meta.kind === 'episodic'), [memories.items]);
@@ -300,6 +351,14 @@ export function SyncWorkbench() {
           </button>
         </div>
       </header>
+
+      {/* 萬能精靈膠囊 */}
+      <OmniSpriteOrb
+        briefing={spriteBriefing}
+        isLocked={isLocked}
+        onAutoOrganize={handleSpriteAutoOrganize}
+        onAskAI={askOmniSpriteAI}
+      />
 
       {/* 時空回音（Temporal Echo）：每日晨間舊日洞見 */}
       {temporalEcho && (
