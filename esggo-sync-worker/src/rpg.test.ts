@@ -169,6 +169,18 @@ describe('RPG endpoints (focused)', () => {
     expect(body.ok).toBe(true);
   });
 
+  it('POST /api/rpg/cards missing cardCode returns 400', async () => {
+    const app = createWorkerApp(() => createInMemoryStorage(), () => createMockRpgClient());
+    const res = await app.request('/api/rpg/cards', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({}) }, env);
+    expect(res.status).toBe(400);
+  });
+
+  it('POST /api/rpg/items invalid quantity returns 400', async () => {
+    const app = createWorkerApp(() => createInMemoryStorage(), () => createMockRpgClient());
+    const res = await app.request('/api/rpg/items', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ itemCode: 'potion', quantity: 'abc' }) }, env);
+    expect(res.status).toBe(400);
+  });
+
   it('cross-user: user B cannot see user A tasks', async () => {
     const shared = createMockRpgClient();
     const factory = () => shared;

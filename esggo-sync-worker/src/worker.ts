@@ -335,6 +335,7 @@ export function createWorkerApp(
     const item_code = String(body?.itemCode ?? '').trim();
     const quantity = Number(body?.quantity ?? 1);
     if (!item_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'itemCode required' } }, 400);
+    if (!Number.isFinite(quantity)) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'quantity must be a number' } }, 400);
     const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_items').select('*').eq('user_id', userId).eq('item_code', item_code).maybeSingle();
     if (existing) {
@@ -358,7 +359,7 @@ export function createWorkerApp(
     const userId = c.get('userId');
     const body = await c.req.json().catch(() => null);
     const card_code = String(body?.cardCode ?? '').trim();
-    if (!card_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'cardCode required' } }, 200);
+    if (!card_code) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'cardCode required' } }, 400);
     const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_cards').select('*').eq('user_id', userId).eq('card_code', card_code).maybeSingle();
     if (existing) {
@@ -385,6 +386,7 @@ export function createWorkerApp(
     const element = body?.element ?? null;
     const amount = Number(body?.amount ?? 1);
     if (!fragment_type) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'fragmentType required' } }, 400);
+    if (!Number.isFinite(amount)) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'amount must be a number' } }, 400);
     const sb = makeRpgClient(c);
     const { data: existing } = await sb.from('rpg_fragments').select('*').eq('user_id', userId).eq('fragment_type', fragment_type).eq('element', element).maybeSingle();
     if (existing) {
