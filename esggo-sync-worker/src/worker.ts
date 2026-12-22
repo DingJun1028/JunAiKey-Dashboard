@@ -104,7 +104,7 @@ export function createWorkerApp(storageFactory: (env: Env) => SyncStorage) {
 
     return saved.match(
       (record) => c.json({ ok: true, id: record.id, entityType: record.entityType }, 202),
-      (error) => c.json({ ok: false, error }, 502)
+      (error) => c.json({ ok: false, error }, error.code === 'CONFLICT' ? 409 : 502)
     );
   });
 

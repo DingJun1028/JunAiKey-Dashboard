@@ -49,6 +49,12 @@ export function SyncWorkbench() {
   const [isLocked, setIsLocked] = useState(false);
   const [truthHash, setTruthHash] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const errs = [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error];
+    const conflict = errs.find((e) => e?.code === 'CONFLICT');
+    if (conflict) setConflictMsg(conflict.message);
+  }, [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error]);
   const captureInputRef = useRef<HTMLInputElement | null>(null);
   const taskInputRef = useRef<HTMLInputElement | null>(null);
   const cardInputRef = useRef<HTMLInputElement | null>(null);

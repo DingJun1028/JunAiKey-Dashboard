@@ -37,6 +37,16 @@ export function createSupabaseStorage(config: SupabaseStorageConfig): SyncStorag
       record: Immutable<EntityEnvelopeMap[K]>
     ): Promise<Result<void, DomainError>> {
       try {
+        // 衝突偵測：若既有紀錄時間戳更新，回傳 CONFLICT
+        const { data: existing } = await supabase
+          .from(table)
+          .select('timestamp')
+          .eq('id', record.id as string)
+          .maybeSingle();
+        if (existing && (existing as { timestamp: number }).timestamp > (record.timestamp as number)) {
+          return err({ code: 'CONFLICT', message: 'Record was modified by another client' } as DomainError);
+        }
+
         const { error } = await supabase.from(table).upsert(
           {
             id: record.id as string,

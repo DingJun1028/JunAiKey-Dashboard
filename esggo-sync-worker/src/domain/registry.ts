@@ -15,7 +15,8 @@ export type DomainError =
   | { readonly code: 'UNKNOWN_ENTITY_TYPE'; readonly message: string }
   | { readonly code: 'VALIDATION_ERROR'; readonly message: string; readonly paths: readonly string[] }
   | { readonly code: 'TRANSPORT_ERROR'; readonly message: string }
-  | { readonly code: 'INTERNAL_ERROR'; readonly message: string };
+  | { readonly code: 'INTERNAL_ERROR'; readonly message: string }
+  | { readonly code: 'CONFLICT'; readonly message: string };
 
 export type Immutable<T> = {
   readonly [K in keyof T]: T[K] extends object ? Immutable<T[K]> : T[K];
