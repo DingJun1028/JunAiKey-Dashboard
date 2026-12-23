@@ -1,0 +1,405 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  ACHIEVEMENT_DEFS,
+  CITADEL_BUILDINGS,
+  COLLECTION_CATALOG,
+  KEY_SKILLS,
+  SEAL_GROUPS,
+  type CatalogItem,
+  type OmniElementId,
+  type OtherworldRuneDef,
+  type SealItem,
+} from '../rpgCatalog';
+import { resolveWorldview, type RpgAppState } from '../rpgStore';
+import { OtherworldRunesTab } from './OtherworldRunesTab';
+
+const TcgCodex124Tab = lazy(() =>
+  import('./TcgCodex124Tab').then((m) => ({ default: m.TcgCodex124Tab }))
+);
+
+export type VaultSubTab = 'runes' | 'codex' | 'seals' | 'archive' | 'citadel';
+
+interface VaultTabProps {
+  readonly state: RpgAppState;
+  readonly initialSubTab?: VaultSubTab;
+  readonly isLayoutLocked: boolean;
+  readonly lastPulled: readonly CatalogItem[];
+  readonly onSelectSeal: (seal: SealItem) => void;
+  readonly onPullGacha: () => void;
+  readonly onUpgradeBuilding: (code: string) => void;
+  readonly onTrainSkill: (code: string) => void;
+  readonly onEquipTitle: (title: string) => void;
+  readonly onSocketRune: (runeId: string, slotIdx?: number) => void;
+  readonly onUnsocketRune: (slotIdx: number) => void;
+  readonly onInvokeRune: (rune: OtherworldRuneDef) => void;
+  readonly onOpenRuneApp: (rune: OtherworldRuneDef) => void;
+  readonly onForgeCustomRune: (payload: {
+    appName: string;
+    glyph: string;
+    launchUrl: string;
+    integrationEffect: string;
+    actionLabel: string;
+    elementId: OmniElementId;
+  }) => void;
+  readonly onEquipArtifact?: (slot: 'weapon' | 'relic', artifactId: string | null) => void;
+  readonly onUnlockAndEquipArtifact?: (artifactId: string) => void;
+  readonly onShowToast: (msg: string) => void;
+}
+
+export function VaultTab({
+  state,
+  initialSubTab = 'runes',
+  isLayoutLocked,
+  lastPulled,
+  onSelectSeal,
+  onPullGacha,
+  onUpgradeBuilding,
+  onTrainSkill,
+  onEquipTitle,
+  onSocketRune,
+  onUnsocketRune,
+  onInvokeRune,
+  onOpenRuneApp,
+  onForgeCustomRune,
+  onEquipArtifact,
+  onUnlockAndEquipArtifact,
+  onShowToast,
+}: VaultTabProps) {
+  const wv = resolveWorldview(state);
+  const [subTab, setSubTab] = useState<VaultSubTab>(initialSubTab);
+  const [inspectedCard, setInspectedCard] = useState<CatalogItem | null>(null);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  const ownedUniqueCount = Object.values(state.collection).filter((n) => n > 0).length;
+  const socketedCount = state.runeSlots.filter(Boolean).length;
+
+  return (
+    <div className="citadel-fade space-y-2.5">
+      {/* 五分頁：異界符文 / 124正典圖鑑與神器 / 48印記 / 維度抽卡 / 建設成就 */}
+      <div className="grid grid-cols-5 gap-1">
+        <button
+          type="button"
+          onClick={() => setSubTab('runes')}
+          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'runes' ? 'active' : ''}`}
+        >
+          🔮 符文({socketedCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('codex')}
+          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'codex' ? 'active' : ''}`}
+        >
+          🎴 124圖鑑
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('seals')}
+          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'seals' ? 'active' : ''}`}
+        >
+          ✪ 印記
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('archive')}
+          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'archive' ? 'active' : ''}`}
+        >
+          🃏 抽卡
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('citadel')}
+          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'citadel' ? 'active' : ''}`}
+        >
+          🏛️ 建設
+        </button>
+      </div>
+
+      {/* 0.5. 124 張正典圖鑑 ＋ 8 件現實化神器庫 */}
+      {subTab === 'codex' && (
+        <Suspense
+          fallback={
+            <div className="py-10 text-center text-xs citadel-sans text-[var(--ink-muted)] animate-pulse">
+              ✦ 正在展開 124 張《維度信使》正典圖鑑…
+            </div>
+          }
+        >
+          <TcgCodex124Tab
+            state={state}
+            onEquipArtifact={(slot, id) => onEquipArtifact?.(slot, id)}
+            onUnlockAndEquipArtifact={(id) => onUnlockAndEquipArtifact?.(id)}
+          />
+        </Suspense>
+      )}
+
+      {/* 0. 異界符文系統（APP 串接插槽） */}
+      {subTab === 'runes' && (
+        <OtherworldRunesTab
+          state={state}
+          isLayoutLocked={isLayoutLocked}
+          onSocketRune={onSocketRune}
+          onUnsocketRune={onUnsocketRune}
+          onInvokeRune={onInvokeRune}
+          onOpenRuneApp={onOpenRuneApp}
+          onForgeCustomRune={onForgeCustomRune}
+          onShowToast={onShowToast}
+        />
+      )}
+
+      {/* 1. 48 枚聖典印記庫 */}
+      {subTab === 'seals' && (
+        <div className="space-y-2">
+          <div className="citadel-panel text-center py-2">
+            <div className="text-xs font-bold text-[var(--gold-dark)]">
+              當前選中印記：{state.seal.glyph} {state.seal.name}
+            </div>
+            <div className="text-[11px] citadel-sans text-[var(--ink-muted)] mt-0.5">
+              點擊任一雙環印記，即刻套用至特急件與主堡日誌
+            </div>
+          </div>
+
+          {SEAL_GROUPS.map((group) => (
+            <div key={group.cat}>
+              <div className="citadel-divider-title !my-2">{group.cat}</div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {group.items.map((item) => {
+                  const selected = state.seal.name === item.name;
+                  return (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => onSelectSeal(item)}
+                      className={`flex flex-col items-center py-1.5 px-1 rounded-lg border transition cursor-pointer ${
+                        selected
+                          ? 'bg-[rgba(0,168,198,0.12)] border-[var(--accent)]'
+                          : 'border-transparent hover:bg-[rgba(201,161,74,0.12)]'
+                      }`}
+                    >
+                      <div className="citadel-seal-ring mb-1">{item.glyph}</div>
+                      <span className="text-[9.5px] citadel-sans text-[var(--ink)]">{item.short}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 2. 維度檔案庫（抽卡台 & 卡牌寶具圖鑑） */}
+      {subTab === 'archive' && (
+        <div className="space-y-2.5">
+          <div className="citadel-panel space-y-2">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-[13px] font-bold text-[var(--gold-dark)]">🃏 維度檔案庫 · 標準卡包</div>
+                <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)]">
+                  已收錄 {ownedUniqueCount} / {COLLECTION_CATALOG.length} 種 · 持有 {state.shards} {wv.vocab.shards}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onPullGacha}
+                disabled={state.shards < 100}
+                className="citadel-btn-primary !w-auto !px-3 !py-1.5 !text-xs shrink-0"
+              >
+                抽卡 (100)
+              </button>
+            </div>
+            <div className="text-[10px] citadel-sans text-[var(--ink-muted)]">
+              每包 3 張（機率：C/R 65% · SR 22% · SSR 10% · UR/SEC 3%）
+            </div>
+
+            {lastPulled.length > 0 && (
+              <div className="pt-2 border-t border-[var(--border-line)]">
+                <div className="text-[11px] font-bold text-[var(--accent-dark)] mb-1.5">✦ 本次開啟結果</div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {lastPulled.map((card, idx) => (
+                    <button
+                      key={`${card.id}-${idx}`}
+                      type="button"
+                      onClick={() => setInspectedCard(card)}
+                      className={`text-left rounded-lg border-2 p-2 bg-[#fffdf7] transition cursor-pointer rarity-${card.rarity}`}
+                    >
+                      <div className="text-[10px] font-bold text-[var(--gold-dark)]">[{card.rarity}]</div>
+                      <div className="text-[11px] font-bold text-[var(--ink)] leading-snug mt-0.5">{card.name}</div>
+                      <div className="text-[9px] citadel-sans text-[var(--ink-muted)] mt-0.5 truncate">{card.cardType}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {inspectedCard && (
+            <div className={`citadel-panel border-2 space-y-1.5 rarity-${inspectedCard.rarity}`}>
+              <div className="flex justify-between items-start gap-2">
+                <div>
+                  <div className="text-xs font-bold text-[var(--gold-dark)]">
+                    [{inspectedCard.rarity}] {inspectedCard.name}
+                  </div>
+                  <div className="text-[10px] citadel-sans text-[var(--ink-muted)]">
+                    {inspectedCard.cardType} {inspectedCard.faction ? `· ${inspectedCard.faction}` : ''}
+                    {inspectedCard.manaCost != null ? ` · 費用 ${inspectedCard.manaCost}` : ''}
+                    {inspectedCard.attack != null ? ` · 攻 ${inspectedCard.attack} / 血 ${inspectedCard.health}` : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectedCard(null)}
+                  className="text-xs text-[var(--ink-muted)] px-1"
+                >
+                  ✕
+                </button>
+              </div>
+              {inspectedCard.rulesText && (
+                <p className="text-[11.5px] citadel-sans text-[var(--ink)] leading-relaxed">{inspectedCard.rulesText}</p>
+              )}
+              {inspectedCard.productivityBuff && (
+                <p className="text-[11.5px] citadel-sans text-[var(--accent-dark)] font-bold leading-relaxed">
+                  ⚡ 生產力增益：{inspectedCard.productivityBuff}
+                </p>
+              )}
+              <p className="text-[10.5px] italic text-[var(--ink-muted)]">「{inspectedCard.flavorText}」</p>
+            </div>
+          )}
+
+          <div>
+            <div className="citadel-divider-title !my-2">檔案庫圖鑑（點擊檢視效果）</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {COLLECTION_CATALOG.map((item) => {
+                const count = state.collection[item.id] ?? 0;
+                const owned = count > 0;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setInspectedCard(item)}
+                    className={`text-left rounded-lg border p-2 transition cursor-pointer ${
+                      owned
+                        ? `bg-[#fffdf7] rarity-${item.rarity}`
+                        : 'bg-[rgba(236,226,204,0.4)] border-[var(--border-line)] opacity-60'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center text-[10px] citadel-sans">
+                      <strong className="text-[var(--gold-dark)]">[{item.rarity}]</strong>
+                      <span className={owned ? 'text-[var(--accent-dark)] font-bold' : 'text-[var(--ink-muted)]'}>
+                        {owned ? `持有 x${count}` : '未收錄'}
+                      </span>
+                    </div>
+                    <div className="text-[11.5px] font-bold text-[var(--ink)] mt-0.5 truncate">{item.name}</div>
+                    <div className="text-[9.5px] citadel-sans text-[var(--ink-muted)] truncate">{item.cardType}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. 主堡擴建、元鑰技能與成就稱號 */}
+      {subTab === 'citadel' && (
+        <div className="space-y-2.5">
+          <div>
+            <div className="citadel-divider-title !my-1.5">🏛️ 主堡擴建區（消耗 {wv.vocab.shards} 升級）</div>
+            <div className="space-y-1.5">
+              {CITADEL_BUILDINGS.map((b) => {
+                const lv = state.buildings[b.code] ?? 0;
+                const cost = b.baseCost + lv * 40;
+                return (
+                  <div key={b.code} className="citadel-panel flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[var(--ink)]">
+                        {b.glyph} {b.name} <span className="text-[var(--accent-dark)]">Lv.{lv}</span>
+                      </div>
+                      <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)]">{b.bonusLabel}</div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={state.shards < cost}
+                      onClick={() => onUpgradeBuilding(b.code)}
+                      className="citadel-btn-accent shrink-0 disabled:opacity-40"
+                    >
+                      升級 ({cost})
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="citadel-divider-title !my-1.5">⚡ 元鑰技能（每次鍛鍊 30 {wv.vocab.shards}）</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {KEY_SKILLS.map((s) => {
+                const prog = state.skills[s.code] ?? { level: 1, xp: 0 };
+                return (
+                  <div key={s.code} className="citadel-panel space-y-1">
+                    <div className="flex justify-between items-center text-xs font-bold">
+                      <span>{s.glyph} {s.name}</span>
+                      <span className="text-[var(--accent-dark)]">Lv.{prog.level}</span>
+                    </div>
+                    <div className="text-[10px] citadel-sans text-[var(--ink-muted)]">{s.desc}</div>
+                    <button
+                      type="button"
+                      disabled={state.shards < 30 || prog.level >= 10}
+                      onClick={() => onTrainSkill(s.code)}
+                      className="citadel-btn-ghost w-full !text-[10.5px] disabled:opacity-40"
+                    >
+                      {prog.level >= 10 ? '已達滿級' : '鍛鍊 (+25 熟練)'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="citadel-divider-title !my-1.5">
+              🏆 聖典成就與稱號（已解鎖 {state.achievements.length}/{ACHIEVEMENT_DEFS.length}）
+            </div>
+            <div className="space-y-1.5">
+              {ACHIEVEMENT_DEFS.map((a) => {
+                const unlocked = state.achievements.includes(a.code);
+                const equipped = a.rewardTitle && state.equippedTitle === a.rewardTitle;
+                return (
+                  <div
+                    key={a.code}
+                    className={`citadel-panel flex items-center justify-between gap-2 ${
+                      unlocked ? `rarity-${a.rarity}` : 'opacity-65'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[var(--ink)]">
+                        {unlocked ? a.glyph : '🔒'} {a.name}{' '}
+                        <span className="text-[10px] text-[var(--gold-dark)]">[{a.rarity}]</span>
+                      </div>
+                      <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)]">{a.conditionText}</div>
+                      {a.rewardTitle && (
+                        <div className="text-[10px] citadel-sans text-[var(--accent-dark)]">
+                          獎勵稱號：【{a.rewardTitle}】 · +{a.rewardShards} {wv.vocab.shards}
+                        </div>
+                      )}
+                    </div>
+                    {unlocked && a.rewardTitle && (
+                      <button
+                        type="button"
+                        disabled={Boolean(equipped)}
+                        onClick={() => onEquipTitle(a.rewardTitle!)}
+                        className={equipped ? 'citadel-btn-ghost opacity-60 shrink-0' : 'citadel-btn-accent shrink-0'}
+                      >
+                        {equipped ? '已配戴' : '配戴稱號'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -58,7 +58,7 @@ export function createWorkerApp(
         const allowList = raw.split(',').map((s: string) => s.trim());
         return allowList.includes(origin) ? origin : null;
       },
-      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization'],
       maxAge: 86400,
     })
@@ -192,6 +192,37 @@ export function createWorkerApp(
     return c.json({ ok: true, streak, reward }, 200);
   });
 
+  async function grantCharacterXp(sb: any, userId: string, amount: number, reason: string, spriteAmount = 0) {
+    if (amount > 0) {
+      await sb.from('rpg_xp_events').insert({ user_id: userId, amount, reason });
+    }
+    const { data: ch } = await sb.from('rpg_characters').select('*').eq('user_id', userId).maybeSingle();
+    if (!ch) {
+      const xp = Math.max(0, amount);
+      const spriteXp = Math.max(0, spriteAmount);
+      await sb.from('rpg_characters').insert({
+        user_id: userId,
+        xp,
+        level: Math.max(1, Math.floor(xp / 100) + 1),
+        sprite_xp: spriteXp,
+        sprite_level: Math.max(1, Math.floor(spriteXp / 100) + 1),
+        worldview: 'omnikey-origin',
+      });
+    } else {
+      const newXp = Number(ch.xp ?? 0) + amount;
+      const newLevel = Math.max(1, Math.floor(newXp / 100) + 1);
+      const newSpriteXp = Number(ch.sprite_xp ?? 0) + spriteAmount;
+      const newSpriteLevel = Math.max(1, Math.floor(newSpriteXp / 100) + 1);
+      await sb.from('rpg_characters').update({
+        xp: newXp,
+        level: newLevel,
+        sprite_xp: newSpriteXp,
+        sprite_level: newSpriteLevel,
+        updated_at: new Date().toISOString(),
+      }).eq('user_id', userId);
+    }
+  }
+
   // 任務 CRUD
   app.get('/api/rpg/tasks', async (c) => {
     const userId = c.get('userId');
@@ -229,7 +260,7 @@ export function createWorkerApp(
     const { data, error } = await sb.from('rpg_tasks').update(updates).eq('id', id).eq('user_id', userId).select().maybeSingle();
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     if (body?.completed === true && data) {
-      await sb.from('rpg_xp_events').insert({ user_id: userId, amount: data.xp_reward ?? 10, reason: 'task_complete' });
+      await grantCharacterXp(sb, userId, Number(data.xp_reward ?? 10), 'task_complete', 5);
     }
     return c.json({ ok: true, task: data }, 200);
   });
@@ -260,6 +291,7 @@ export function createWorkerApp(
     const { data: h } = await sb.from('rpg_habits').select('streak').eq('id', id).eq('user_id', userId).maybeSingle();
     const newStreak = (h?.streak ?? 0) + 1;
     await sb.from('rpg_habits').update({ streak: newStreak, last_checkin: new Date().toISOString() }).eq('id', id).eq('user_id', userId);
+    await grantCharacterXp(sb, userId, 15, 'habit_checkin', 5);
     return c.json({ ok: true, streak: newStreak }, 200);
   });
 
@@ -525,14 +557,15 @@ export function createWorkerApp(
   app.post('/api/rpg/commitments', async (c) => {
     const userId = c.get('userId');
     const body = await c.req.json().catch(() => null);
-    const title = String(body?.title ?? '').trim();
-    if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
     const sb = makeRpgClient(c);
     if (body?.id && body?.complete) {
       const { data, error } = await sb.from('rpg_commitments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', body.id).eq('user_id', userId).select().maybeSingle();
       if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
+      if (data) await grantCharacterXp(sb, userId, 100, 'commitment_complete', 25);
       return c.json({ ok: true, commitment: data }, 200);
     }
+    const title = String(body?.title ?? '').trim();
+    if (!title) return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'title required' } }, 400);
     const { data, error } = await sb.from('rpg_commitments').insert({
       user_id: userId,
       title,
@@ -629,6 +662,7 @@ export function createWorkerApp(
     realizations.push(insight);
     vocab.realizations = realizations;
     await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name: wv?.name ?? '萬能元鑰・始源', vocab }, { onConflict: 'user_id,code' });
+    await grantCharacterXp(sb, userId, 20, 'sprite_realization', 30);
     return c.json({ ok: true, insight }, 200);
   });
 
@@ -832,13 +866,14 @@ export function createWorkerApp(
 
     const ai = new AiService({ ai: c.env.AI });
     const systemPrompt = [
-      '你是 JunAiKey 個人生產力系統的「萬能精靈 (OmniSprite)」。',
-      '請用繁體中文、溫和俐落且不超過 3 句話回覆使用者。',
+      '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniSprite)」。',
+      '你深度掌握系統全局：玩家固定扮演光輝陣營荷米斯（本命 60 技能星盤）＋血誓同盟化身（雅典娜/機甲索爾/量子拉/天照大御神 60 技能星盤）、3×5 戰術矩陣、💎元素水晶出牌與🔷法力施法、STR/VIT/INT/WIS/LUK 任務星盤印記、以及四大神域被動放置。',
+      '請以繁體中文條理俐落地回答，優先給出：① 最佳策略、② 明確下一步、③ 必要時的戰況結算或卡牌連攜解析。',
       `使用者目前精力效價 (valence): ${raw.valence}（-1 疲憊 ~ 1 高能）`,
-      `未完成任務數: ${raw.pendingTaskCount}，超過 3 天的收件匣碎片: ${raw.staleInboxCount}`,
+      `未完成任務數: ${raw.pendingTaskCount}，封緘／滯留任務數: ${raw.staleInboxCount}`,
     ].join('\n');
 
-    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 256 });
+    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 420 });
 
     return c.json(
       Object.freeze({

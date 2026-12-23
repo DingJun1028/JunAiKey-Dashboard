@@ -206,4 +206,57 @@ describe('RPG endpoints (focused)', () => {
     const body = await res.json() as any;
     expect(body.task).toBeNull();
   });
+
+  it('CORS preflight permits PATCH method for /api/rpg/tasks/:id', async () => {
+    const app = createWorkerApp(() => createInMemoryStorage(), () => createMockRpgClient());
+    const res = await app.request('/api/rpg/tasks/123', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://esggo.co', 'Access-Control-Request-Method': 'PATCH' },
+    }, env);
+    expect(res.headers.get('access-control-allow-methods')).toContain('PATCH');
+  });
+
+  it('completing task updates character xp/level and completing commitment by id succeeds without title', async () => {
+    const shared = createMockRpgClient();
+    const app = createWorkerApp(() => createInMemoryStorage(), () => shared);
+    currentUserId = 'user-xp-01';
+
+    await app.request('/api/rpg/character', { headers: authHeaders }, env);
+    const tRes = await app.request('/api/rpg/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ title: '交付關鍵報告', xpReward: 60 }),
+    }, env);
+    const { task } = await tRes.json() as any;
+    await app.request(`/api/rpg/tasks/${task.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ completed: true }),
+    }, env);
+
+    const cRes = await app.request('/api/rpg/commitments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ title: '連續 7 天早起' }),
+    }, env);
+    const { commitment } = await cRes.json() as any;
+
+    const completeRes = await app.request('/api/rpg/commitments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ id: commitment.id, complete: true }),
+    }, env);
+    expect(completeRes.status).toBe(200);
+
+    await app.request('/api/rpg/sprite/realize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ insight: '穩定推進勝過間歇爆發' }),
+    }, env);
+
+    const chAfter = await (await app.request('/api/rpg/character', { headers: authHeaders }, env)).json() as any;
+    expect(chAfter.character.xp).toBe(180); // 60 + 100 + 20
+    expect(chAfter.character.level).toBe(2);
+    expect(chAfter.character.sprite_xp).toBe(60); // 5 + 25 + 30
+  });
 });

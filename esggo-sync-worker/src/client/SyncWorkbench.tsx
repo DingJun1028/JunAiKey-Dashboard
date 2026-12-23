@@ -8,6 +8,12 @@ import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '..
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
 import { t, setLocale, getLocale, type Locale } from './i18n';
 import { RpgPanel } from './RpgPanel';
+import {
+  askSpriteCloudOrLocal,
+  loadRpgState,
+  readRpgBridgeSnapshot,
+  type UnifiedBridgeSnapshot,
+} from './rpgStore';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
 // Chart.js is lazy-loaded to reduce initial bundle size
 let ChartModule: typeof import('chart.js') | null = null;
@@ -19,7 +25,7 @@ async function loadChart() {
   return ChartModule;
 }
 
-export function SyncWorkbench() {
+export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void } = {}) {
   const client = useMemo(
     () =>
       new SyncClient({
@@ -128,23 +134,27 @@ export function SyncWorkbench() {
     });
   }, [spriteBriefing, auditLogs, handleVerifyMerkle]);
 
-  // Workers AI 對話
+  const [rpgBridge, setRpgBridge] = useState<UnifiedBridgeSnapshot | null>(() => readRpgBridgeSnapshot());
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const bc = new BroadcastChannel('omnikey-unified-bridge');
+    bc.onmessage = (ev) => {
+      if (ev.data?.type === 'rpg_snapshot' && ev.data.snapshot) {
+        setRpgBridge(ev.data.snapshot as UnifiedBridgeSnapshot);
+      }
+    };
+    return () => bc.close();
+  }, []);
+
+  // Workers AI 對話（帶 JWT 連線邊緣 Workers AI，離線時自動無縫降級為本地萬能精靈共振）
   const askOmniSpriteAI = useCallback(
     async (prompt: string): Promise<string> => {
-      const res = await fetch('/api/sprite/think', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt,
-          valence,
-          pendingTaskCount: tasks.items.filter((t) => t.meta.status !== 'done').length,
-          staleInboxCount: spriteBriefing.staleInboxItems.length,
-        }),
-      });
-      const json = await res.json() as { ok: boolean; reply?: string };
-      return json.ok && json.reply ? json.reply : '精靈暫時連線中斷，請稍後再試。';
+      const rpgState = { ...loadRpgState(), valence };
+      const res = await askSpriteCloudOrLocal(prompt, rpgState);
+      return res.reply;
     },
-    [valence, tasks.items, spriteBriefing.staleInboxItems.length]
+    [valence]
   );
 
   // 收件匣：episodic 記憶
@@ -356,19 +366,21 @@ export function SyncWorkbench() {
   };
 
   if (view === 'rpg') {
-    return (
-      <div className="p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-white">萬能元鑰・始源</h2>
-          <button onClick={() => setView('sync')} className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs">返回同步</button>
-        </div>
-        <RpgPanel />
-      </div>
-    );
+    return <RpgPanel onSwitchToWorkbench={() => setView('sync')} />;
   }
 
+  const totalEntityCount =
+    tasks.items.length +
+    metrics.items.length +
+    templates.items.length +
+    cards.items.length +
+    auditLogs.items.length +
+    memories.items.length +
+    comms.items.length +
+    evolutions.items.length;
+
   return (
-    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-20" role="main" aria-label={t('app.title')}>
+    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-28" role="main" aria-label={t('app.title')}>
       {conflictMsg && (
         <div role="alert" aria-live="assertive" className="p-3 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-sm flex items-center justify-between">
           <span>{t('conflict.prefix')} {conflictMsg}</span>
@@ -417,7 +429,12 @@ export function SyncWorkbench() {
             <option value="png">PNG</option>
             <option value="pdf">PDF</option>
           </select>
-          <button onClick={() => setView('rpg')} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">元鑰</button>
+          <button
+            onClick={() => (onOpenRpg ? onOpenRpg() : setView('rpg'))}
+            className="px-3 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#e3c04f] text-slate-950 text-xs font-bold transition shadow-sm"
+          >
+            ⚿ 萬能精靈 RPG
+          </button>
           <button
             onClick={() => void handleExport()}
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"
@@ -480,14 +497,63 @@ export function SyncWorkbench() {
         />
       </section>
 
+      {/* 萬能精靈 RPG 即時共振橋接（承上啟下無縫接軌） */}
+      {rpgBridge && (
+        <section className="p-4 rounded-xl bg-gradient-to-r from-[#2b2316]/85 via-[#1c1a16]/85 to-[#0b2a33]/85 border border-[#D4AF37]/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5">
+            <div className="font-semibold text-[#ebd49a] flex items-center gap-2 flex-wrap">
+              <span>⚿ 萬能精靈 RPG 共振橋接 · 《{rpgBridge.worldviewName}》</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#ebd49a] text-[10px]">
+                Lv.{rpgBridge.level} ({rpgBridge.xp} XP)
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 text-[10px]">
+                ✨ 精靈 Lv.{rpgBridge.spriteLevel} · {rpgBridge.spriteStage}
+              </span>
+            </div>
+            <div className="text-slate-300 text-[11px]">
+              碎片 {rpgBridge.shards} · 連勝 {rpgBridge.streak} 天 · 特急件 {rpgBridge.deliveredQuests} 已送達 / {rpgBridge.activeQuests} 進行中 · 7日共鳴 +{rpgBridge.weeklyEvolution.totalXp} XP
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={isLocked}
+              onClick={() =>
+                void evolutions.upsert(`evo-rpg-${Date.now()}`, {
+                  period: rpgBridge.weeklyEvolution.periodLabel || 'weekly',
+                  metrics: {
+                    tasksCompleted: rpgBridge.weeklyEvolution.questsCompleted,
+                    deepWorkHours: Number((rpgBridge.weeklyEvolution.pomodorosCompleted * 0.42).toFixed(1)),
+                    knowledgeOutput: rpgBridge.chroniclesCount,
+                    apiCost: 0,
+                  },
+                  improvements: [`RPG 7日共鳴 +${rpgBridge.weeklyEvolution.totalXp} XP`, `精靈階段：${rpgBridge.spriteStage}`],
+                  technicalDebt: 0,
+                  delta: Number((rpgBridge.weeklyEvolution.totalXp / 500).toFixed(2)),
+                })
+              }
+              className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 font-medium transition disabled:opacity-40"
+            >
+              寫入進化週報 → omni_evolution
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* 模組健康狀態圖表 */}
       <section className="p-4 rounded-xl bg-white/5 border border-white/10">
         <h2 className="font-medium text-sm text-slate-300 mb-2">
           <i className="fa-solid fa-chart-bar mr-2 text-amber-400"></i>
-          {t('entity.counts')}
+          {t('entity.counts')} ({totalEntityCount})
         </h2>
-        <div className="h-48">
+        <div className="h-48 relative">
           <canvas ref={chartRef} />
+          {totalEntityCount === 0 && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-xs text-slate-400 bg-slate-950/60 rounded-lg pointer-events-none px-4">
+              <div className="text-slate-300 font-medium mb-1">尚未載入雲端同步實體</div>
+              <div>可點擊下方各區塊「新增」建立本地記錄，或由上方「寫入進化週報」匯入萬能精靈 RPG 數據。</div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -536,7 +602,7 @@ export function SyncWorkbench() {
       </section>
 
       {/* Bento Box 四宮格：四大實體即時操作 */}
-      <main className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 1. task */}
         <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
           <div className="flex items-center justify-between">
@@ -808,7 +874,7 @@ export function SyncWorkbench() {
             ))}
           </ul>
         </section>
-      </main>
+      </div>
 
       {/* 428 懸浮機能鍵 (FloatingCoreDeck)：底部液態玻璃控制列 */}
       <nav

@@ -6,6 +6,7 @@ import type {
   DomainError,
 } from '../domain/registry';
 import type { SyncClient } from './syncClient';
+import { indexedDbAdapter } from './indexedDbAdapter';
 
 export interface UseSyncByTypeResult<K extends EntityType> {
   readonly items: readonly Immutable<EntityEnvelopeMap[K]>[];
@@ -29,13 +30,29 @@ export function useSyncByType<K extends EntityType>(
   const refresh = useCallback(async () => {
     setLoading(true);
     const res = await client.listByType(entityType);
-    res.match(
-      (data) => {
-        setItems(data);
-        setError(null);
-      },
-      (err) => setError(err)
-    );
+    if (res.isOk()) {
+      setItems(res.value);
+      setError(null);
+    } else {
+      // 離線或未登入時自動由共用底層 IndexedDB (omniesggo_master) 讀取「無中生有」投影實體
+      if (typeof indexedDB !== 'undefined') {
+        try {
+          const allLocal = await indexedDbAdapter.loadAllRecords();
+          const matched = allLocal.filter(
+            (r): r is Immutable<EntityEnvelopeMap[K]> => r.entityType === entityType
+          );
+          if (matched.length > 0) {
+            setItems(matched);
+            setError(null);
+            setLoading(false);
+            return;
+          }
+        } catch {
+          // ignore IDB fallback errors
+        }
+      }
+      setError(res.error);
+    }
     setLoading(false);
   }, [client, entityType]);
 

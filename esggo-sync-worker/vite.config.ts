@@ -7,12 +7,33 @@ export default defineConfig({
   build: {
     outDir: '../frontend/dist',
     emptyOutDir: true,
+    target: 'es2022',
+    minify: 'esbuild',
     rollupOptions: {
       input: 'src/client/main.tsx',
       output: {
         entryFileNames: 'assets/main.js',
         chunkFileNames: 'assets/[name].js',
         assetFileNames: 'assets/[name].[ext]',
+        manualChunks(id) {
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/scheduler')) {
+            return 'react-vendor';
+          }
+          if (id.includes('node_modules/@supabase')) {
+            return 'supabase-vendor';
+          }
+          if (
+            id.includes('node_modules/@sinclair/typebox') ||
+            id.includes('node_modules/msgpackr') ||
+            id.includes('node_modules/neverthrow')
+          ) {
+            return 'kernel-vendor';
+          }
+          if (id.includes('node_modules/chart.js')) {
+            return 'chart-vendor';
+          }
+          return undefined;
+        },
       },
     },
   },

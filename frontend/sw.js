@@ -1,8 +1,9 @@
-const CACHE = "junaikeyos-v3";
+const CACHE = "omnicitadel-v12";
 const ASSETS = [
-  "/frontend/os.html",
-  "/frontend/manifest.json",
-  "/frontend/icon-512.png",
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon-512.png",
 ];
 
 self.addEventListener("install", (event) => {

@@ -1,3 +1,748 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ==========================================================================
+   《萬能元鑰・始源》新藝術主堡中樞樣式系統 (Art Nouveau Citadel Theme)
+   ========================================================================== */
+
+.citadel-shell {
+  --parchment: #f6f0e2;
+  --parchment-deep: #ece2cc;
+  --ink: #2a241c;
+  --ink-muted: #6e604b;
+  --gold: #c9a14a;
+  --gold-dark: #8f6b28;
+  --gold-light: #ebd49a;
+  --accent: #00a8c6;
+  --accent-dark: #006f85;
+  --border-line: rgba(143, 107, 40, 0.35);
+  --card-shadow: 0 22px 54px rgba(15, 10, 4, 0.48);
+
+  background: #171511 radial-gradient(circle at 50% 0%, #2b261d 0%, #110f0c 100%);
+  color: var(--ink);
+  min-height: 100vh;
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+}
+
+/* 四重形態動態主題 */
+.citadel-shell[data-form="platinum"] {
+  --accent: #00a8c6;
+  --accent-dark: #006f85;
+  --gold: #c9a14a;
+  --gold-dark: #8f6b28;
+  --gold-light: #ebd49a;
+}
+.citadel-shell[data-form="silver"] {
+  --accent: #6b7280;
+  --accent-dark: #374151;
+  --gold: #9ca3af;
+  --gold-dark: #4b5563;
+  --gold-light: #e5e7eb;
+}
+.citadel-shell[data-form="auric"] {
+  --accent: #d97706;
+  --accent-dark: #92400e;
+  --gold: #d4af37;
+  --gold-dark: #8c6614;
+  --gold-light: #f3df9b;
+}
+.citadel-shell[data-form="urban"] {
+  --accent: #1e6049;
+  --accent-dark: #143d2f;
+  --gold: #9a6642;
+  --gold-dark: #5e3a22;
+  --gold-light: #dfbfa6;
+}
+
+.citadel-sans {
+  font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* 新藝術直式拱框主容器（支援標準雙欄與桌機寬景戰場桌墊模式） */
+.citadel-stage {
+  max-width: 980px;
+  transition: max-width 0.25s ease;
+}
+.citadel-shell[data-playmat="true"] .citadel-stage {
+  max-width: 1220px;
+}
+
+.citadel-frame-outer {
+  width: 100%;
+  max-width: 484px;
+  background: var(--parchment);
+  background-image:
+    radial-gradient(circle at 20% 8%, rgba(255, 255, 255, 0.78), transparent 55%),
+    radial-gradient(circle at 80% 92%, rgba(201, 161, 74, 0.16), transparent 50%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(143, 107, 40, 0.016) 0px,
+      rgba(143, 107, 40, 0.016) 2px,
+      transparent 2px,
+      transparent 8px
+    );
+  border: 2px solid var(--gold-dark);
+  border-radius: 28px 28px 16px 16px;
+  padding: 8px;
+  box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  height: clamp(580px, calc(100dvh - 68px), 820px);
+  transition: max-width 0.25s ease;
+}
+.citadel-shell[data-playmat="true"] .citadel-frame-outer {
+  max-width: 668px;
+}
+
+@media (max-width: 1023px) {
+  .citadel-frame-outer,
+  .citadel-shell[data-playmat="true"] .citadel-frame-outer {
+    max-width: 492px;
+    height: calc(100dvh - 64px);
+    min-height: 540px;
+  }
+}
+
+.citadel-frame-inner {
+  flex: 1;
+  min-height: 0;
+  border: 1.5px solid var(--gold);
+  border-radius: 20px 20px 10px 10px;
+  background: rgba(250, 246, 236, 0.88);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 側邊精靈指揮面板（桌機版） */
+.citadel-side-outer {
+  width: 100%;
+  max-width: 468px;
+  background: var(--parchment);
+  background-image:
+    radial-gradient(circle at 80% 10%, rgba(255, 255, 255, 0.74), transparent 55%),
+    radial-gradient(circle at 15% 88%, rgba(201, 161, 74, 0.16), transparent 50%);
+  border: 2px solid var(--gold-dark);
+  border-radius: 24px 24px 16px 16px;
+  padding: 8px;
+  box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+  display: flex;
+  flex-direction: column;
+  height: clamp(580px, calc(100dvh - 68px), 820px);
+  transition: max-width 0.25s ease;
+}
+.citadel-shell[data-playmat="true"] .citadel-side-outer {
+  max-width: 520px;
+}
+
+.citadel-side-inner {
+  flex: 1;
+  min-height: 0;
+  border: 1.5px solid var(--gold);
+  border-radius: 17px 17px 10px 10px;
+  background: rgba(250, 246, 236, 0.88);
+  padding: 13px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  overflow-y: auto;
+}
+.citadel-side-inner::-webkit-scrollbar {
+  width: 5px;
+}
+.citadel-side-inner::-webkit-scrollbar-thumb {
+  background: rgba(143, 107, 40, 0.35);
+  border-radius: 99px;
+}
+
+.citadel-corner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  opacity: 0.72;
+  z-index: 2;
+}
+.citadel-corner-tl { top: 4px; left: 4px; }
+.citadel-corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+
+.citadel-top-header {
+  text-align: center;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--border-line);
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.9), transparent);
+}
+
+.citadel-kicker {
+  font-size: 9px;
+  letter-spacing: 2.6px;
+  color: var(--accent-dark);
+  font-family: "Noto Sans TC", sans-serif;
+  font-weight: 700;
+}
+
+.citadel-page-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.citadel-date-badge {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--gold-dark);
+  font-family: "Noto Sans TC", sans-serif;
+  border: 1px solid var(--border-line);
+  background: rgba(255, 253, 248, 0.88);
+  padding: 1px 10px;
+  border-radius: 99px;
+}
+
+.citadel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 13px 15px 18px;
+}
+
+.citadel-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.citadel-scroll::-webkit-scrollbar-thumb {
+  background: rgba(143, 107, 40, 0.35);
+  border-radius: 99px;
+}
+
+.citadel-fade {
+  animation: citadelFadeIn 0.22s ease;
+}
+
+@keyframes citadelFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.citadel-avatar-ring {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 2.5px solid var(--gold-dark);
+  background: radial-gradient(circle, #fffdf7 0%, #e4d5b1 100%);
+  box-shadow: 0 0 0 3px var(--gold-light), 0 0 18px rgba(0, 168, 198, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.citadel-avatar-ring:hover {
+  transform: scale(1.04);
+}
+
+.citadel-form-pill {
+  margin-top: 8px;
+  font-size: 11px;
+  font-family: "Noto Sans TC", sans-serif;
+  color: var(--accent-dark);
+  border: 1px solid var(--accent);
+  background: rgba(255, 253, 248, 0.94);
+  padding: 2px 11px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.citadel-form-pill:hover {
+  background: rgba(0, 168, 198, 0.1);
+}
+
+.citadel-panel {
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid var(--border-line);
+  border-radius: 11px;
+  padding: 10px 12px;
+}
+
+.citadel-virtue-ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-dark);
+  background: radial-gradient(circle, #fffdf7 0%, #ebe0c6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+
+.citadel-xp-bg {
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--parchment-deep);
+  overflow: hidden;
+  border: 1px solid rgba(143, 107, 40, 0.22);
+}
+.citadel-xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dark), var(--gold), var(--accent));
+  transition: width 0.35s ease;
+}
+
+.citadel-input,
+.citadel-textarea,
+.citadel-select {
+  width: 100%;
+  background: rgba(255, 253, 248, 0.96);
+  border: 1px solid var(--border-line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--ink);
+  font-family: "Noto Sans TC", sans-serif;
+  outline: none;
+}
+.citadel-input:focus,
+.citadel-textarea:focus,
+.citadel-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 168, 198, 0.14);
+}
+
+.citadel-btn-primary {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--gold-dark);
+  background: linear-gradient(135deg, #d7b462 0%, #9b7326 100%);
+  color: #fffdf7;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(143, 107, 40, 0.28);
+  transition: filter 0.16s ease, transform 0.12s ease;
+}
+.citadel-btn-primary:hover {
+  filter: brightness(1.05);
+}
+.citadel-btn-primary:active {
+  transform: translateY(1px);
+}
+.citadel-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.citadel-btn-accent {
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--accent-dark);
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  color: #fffdf7;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: "Noto Sans TC", sans-serif;
+  cursor: pointer;
+  transition: filter 0.16s ease;
+}
+.citadel-btn-accent:hover {
+  filter: brightness(1.08);
+}
+
+.citadel-btn-ghost {
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-line);
+  background: rgba(255, 253, 248, 0.9);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: "Noto Sans TC", sans-serif;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.citadel-btn-ghost:hover {
+  border-color: var(--accent);
+  background: rgba(0, 168, 198, 0.08);
+}
+
+/* 精煉 SVG 圖示功能鍵（依 Icon 設計規格書：24×24 SVG · 44×44px 觸控目標 · 狀態色統一） */
+.citadel-icon-btn,
+.citadel-icon-btn-sm {
+  border-radius: 11px;
+  border: 1px solid var(--border-line);
+  background: rgba(255, 253, 248, 0.94);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.citadel-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+}
+.citadel-icon-btn-sm {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 9px;
+  padding: 0 5px;
+}
+.citadel-icon-btn:hover,
+.citadel-icon-btn-sm:hover {
+  border-color: var(--accent);
+  background: rgba(0, 168, 198, 0.12);
+}
+.citadel-icon-btn:active,
+.citadel-icon-btn-sm:active {
+  transform: scale(0.94);
+}
+.citadel-icon-btn:disabled,
+.citadel-icon-btn-sm:disabled,
+.citadel-toolbar-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.citadel-icon-btn.accent,
+.citadel-icon-btn-accent,
+.citadel-icon-btn-active {
+  border-color: var(--accent-dark);
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  color: #fffdf7;
+}
+.citadel-icon-btn.gold {
+  border-color: var(--gold-dark);
+  background: linear-gradient(135deg, #d7b462, #9b7326);
+  color: #fffdf7;
+}
+
+.citadel-toolbar-icon {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 161, 74, 0.38);
+  background: rgba(255, 255, 255, 0.09);
+  color: #f6f0e2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
+}
+.citadel-toolbar-icon:hover {
+  background: rgba(201, 161, 74, 0.24);
+  border-color: rgba(235, 212, 154, 0.72);
+}
+.citadel-toolbar-icon:active {
+  transform: scale(0.94);
+}
+@media (max-width: 1023px) {
+  .citadel-toolbar-icon.citadel-desktop-only {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .citadel-toolbar-icon.citadel-tablet-up {
+    display: none;
+  }
+}
+.citadel-toolbar-icon-active,
+.citadel-toolbar-icon.accent {
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  border-color: rgba(164, 238, 252, 0.65);
+  color: #ffffff;
+}
+
+.citadel-icon-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: var(--gold-dark);
+  color: #fffdf7;
+  font-size: 8.5px;
+  font-weight: 700;
+  font-family: "Noto Sans TC", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.citadel-divider-title {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-dark);
+  letter-spacing: 1px;
+  border-left: 3px solid var(--accent);
+  padding-left: 7px;
+}
+
+.citadel-tab-btn {
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border-line);
+  background: rgba(255, 253, 248, 0.78);
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: "Noto Sans TC", sans-serif;
+  transition: all 0.16s ease;
+}
+.citadel-tab-btn.active {
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: #2a241c;
+  border-color: var(--gold-dark);
+}
+
+.citadel-env-btn {
+  padding: 7px 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border-line);
+  background: rgba(255, 253, 248, 0.85);
+  font-size: 11px;
+  font-family: "Noto Sans TC", sans-serif;
+  cursor: pointer;
+  color: var(--ink-muted);
+}
+.citadel-env-btn.active {
+  border-color: var(--accent);
+  background: rgba(0, 168, 198, 0.13);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.citadel-xp-btn {
+  padding: 7px 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-line);
+  background: rgba(255, 253, 248, 0.9);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.citadel-xp-btn.active {
+  background: linear-gradient(135deg, #d7b462, #a87e2d);
+  color: #fff;
+  border-color: var(--gold-dark);
+}
+
+.citadel-seal-ring {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-dark);
+  background: #fffdf7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.citadel-bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: 1.5px solid var(--gold);
+  background: linear-gradient(180deg, rgba(236, 226, 204, 0.94), rgba(246, 240, 226, 0.99));
+  padding: 6px 3px max(8px, env(safe-area-inset-bottom));
+  flex-shrink: 0;
+}
+
+.citadel-nav-btn {
+  background: none;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  color: var(--ink-muted);
+  padding: 3px 1px;
+  min-height: 44px;
+  transition: transform 0.12s ease, color 0.16s ease;
+}
+.citadel-nav-btn:active {
+  transform: scale(0.95);
+}
+.citadel-nav-btn .ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  background: rgba(255, 253, 248, 0.78);
+  transition: all 0.18s ease;
+}
+.citadel-nav-btn.active {
+  color: var(--ink);
+}
+.citadel-nav-btn.active .ico {
+  border-color: var(--gold-dark);
+  background: linear-gradient(135deg, #fffdf7, var(--gold-light));
+  box-shadow: 0 0 10px rgba(0, 168, 198, 0.3);
+}
+
+.citadel-shell button:focus-visible,
+.citadel-shell input:focus-visible,
+.citadel-shell textarea:focus-visible,
+.citadel-shell select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 卡牌稀有度光暈與金屬箔光微互動 */
+.rarity-C   { border-color: #9ca3af; }
+.rarity-R   { border-color: #38bdf8; }
+.rarity-SR  { border-color: #10b981; }
+.rarity-SSR { border-color: #00a8c6; box-shadow: 0 0 12px rgba(0, 168, 198, 0.25); }
+.rarity-UR  { border-color: #d4af37; box-shadow: 0 0 14px rgba(212, 175, 55, 0.38); }
+.rarity-SEC { border-color: #9333ea; box-shadow: 0 0 16px rgba(147, 51, 234, 0.38); }
+
+/* 質感分層面板與英雄銘牌 */
+.citadel-panel {
+  box-shadow: 0 2px 10px rgba(42, 36, 28, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.16s ease;
+}
+.citadel-hero-plaque {
+  background: linear-gradient(135deg, rgba(255, 253, 248, 0.98) 0%, rgba(243, 233, 208, 0.9) 100%);
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 18px rgba(143, 107, 40, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* 全息卡面微光掃描 (Strategy Hand / 5×3 Slots / Codex Cards) */
+.tcg-foil-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.tcg-foil-card::after {
+  content: "";
+  position: absolute;
+  inset: -40% -80%;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 253, 240, 0.45) 50%, transparent 58%);
+  transform: translateX(-65%);
+  transition: transform 0.45s ease;
+  pointer-events: none;
+}
+.tcg-foil-card:hover::after {
+  transform: translateX(65%);
+}
+.tcg-foil-card:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 14px rgba(42, 36, 28, 0.12);
+}
+
+/* DC01-006 白金雙蛇手提箱專注計時器外觀 */
+.citadel-briefcase-skin {
+  background: linear-gradient(145deg, #f8fafc 0%, #e5ecf2 48%, #f4ecd8 100%);
+  border: 1.5px solid #94a3b8;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
+}
+
+/* DC01-013 埃癸斯全息神盾專注光環 */
+.citadel-aegis-shield {
+  box-shadow: 0 0 0 2px rgba(0, 168, 198, 0.32), 0 0 20px rgba(0, 168, 198, 0.22);
+  border-color: var(--accent) !important;
+}
+
+/* 5×3 戰術矩陣單格質感 */
+.tactical-slot-card {
+  border-radius: 11px;
+  min-height: 62px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.tactical-slot-card:hover {
+  transform: translateY(-1px);
+}
+
+/* 獎勵浮動慶祝標籤 */
+.citadel-float-burst {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 140;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #d7b462, #008ca5);
+  color: #fffdf7;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: "Noto Sans TC", sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 111, 133, 0.35);
+  animation: citadelBurstRise 1.6s ease forwards;
+}
+@keyframes citadelBurstRise {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); }
+  18% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+  75% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -22px) scale(0.96); }
+}
+
+.citadel-toast {
+  position: fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20, 34, 44, 0.94);
+  backdrop-filter: blur(8px);
+  color: #f6f0e2;
+  border: 1px solid var(--gold);
+  padding: 10px 18px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-family: "Noto Sans TC", sans-serif;
+  z-index: 130;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  animation: citadelFadeIn 0.2s ease;
+  max-width: 92vw;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citadel-fade,
+  .citadel-toast,
+  .citadel-xp-fill,
+  .citadel-nav-btn,
+  .citadel-float-burst,
+  .tcg-foil-card,
+  .tcg-foil-card::after,
+  .tactical-slot-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}

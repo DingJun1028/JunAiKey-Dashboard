@@ -1,16 +1,16 @@
 {
-  "name": "junaikeyOS",
-  "short_name": "junaikeyOS",
-  "description": "JunAiKey desktop OS shell in the browser",
-  "start_url": "/frontend/os.html",
-  "scope": "/",
+  "name": "萬能精靈｜JunAiKey RPG 生產力 APP",
+  "short_name": "萬能精靈 RPG",
+  "description": "《萬能元鑰・始源》新藝術主堡中樞 × 萬能精靈 RPG 生產力系統",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#171511",
+  "theme_color": "#171511",
   "lang": "zh-TW",
   "icons": [
-    { "src": "/frontend/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/frontend/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
