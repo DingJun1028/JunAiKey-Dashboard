@@ -8,6 +8,7 @@ import {
   type CatalogItem,
   type OmniElementId,
   type OtherworldRuneDef,
+  type RuneIntegrationConfig,
   type SealItem,
 } from '../rpgCatalog';
 import { resolveWorldview, type RpgAppState } from '../rpgStore';
@@ -30,8 +31,11 @@ interface VaultTabProps {
   readonly onTrainSkill: (code: string) => void;
   readonly onEquipTitle: (title: string) => void;
   readonly onSocketRune: (runeId: string, slotIdx?: number) => void;
+  readonly onSocketAllRunes?: () => void;
   readonly onUnsocketRune: (slotIdx: number) => void;
   readonly onInvokeRune: (rune: OtherworldRuneDef) => void;
+  readonly onRuneQuickAction?: (rune: OtherworldRuneDef, actionId: string) => void;
+  readonly onUpdateRuneConfig?: (runeId: string, patch: Partial<RuneIntegrationConfig>) => void;
   readonly onOpenRuneApp: (rune: OtherworldRuneDef) => void;
   readonly onForgeCustomRune: (payload: {
     appName: string;
@@ -57,8 +61,11 @@ export function VaultTab({
   onTrainSkill,
   onEquipTitle,
   onSocketRune,
+  onSocketAllRunes,
   onUnsocketRune,
   onInvokeRune,
+  onRuneQuickAction,
+  onUpdateRuneConfig,
   onOpenRuneApp,
   onForgeCustomRune,
   onEquipArtifact,
@@ -140,8 +147,11 @@ export function VaultTab({
           state={state}
           isLayoutLocked={isLayoutLocked}
           onSocketRune={onSocketRune}
+          onSocketAllRunes={onSocketAllRunes}
           onUnsocketRune={onUnsocketRune}
           onInvokeRune={onInvokeRune}
+          onRuneQuickAction={onRuneQuickAction}
+          onUpdateRuneConfig={onUpdateRuneConfig}
           onOpenRuneApp={onOpenRuneApp}
           onForgeCustomRune={onForgeCustomRune}
           onShowToast={onShowToast}

@@ -429,11 +429,19 @@
   color: #fffdf7;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .citadel-toolbar-icon {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 8px;
-  border-radius: 12px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 7px;
+  border-radius: 11px;
   border: 1px solid rgba(201, 161, 74, 0.38);
   background: rgba(255, 255, 255, 0.09);
   color: #f6f0e2;
@@ -441,6 +449,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
+  flex-shrink: 0;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;

@@ -40,6 +40,20 @@ export const OMNI_12_ELEMENTS: readonly OmniElementDef[] = [
   { id: 'omni_evolve', name: '進化引擎', short: '進化', glyph: '🦋', color: '#9333ea', role: '每週迭代與世界觀演化' },
 ];
 
+export interface RuneIntegrationConfig {
+  readonly endpointOrUrl?: string; // 目標網址 / 雲端資料夾 / Worker 端點
+  readonly accountOrRepo?: string; // 帳號 / 倉庫 slug (如 DingJun1028/JunAiKey-Dashboard)
+  readonly queryOrTag?: string; // 搜尋過濾語法 / 標籤前綴 / 分支名稱
+  readonly autoCreateQuest?: boolean; // 觸發集成時自動建立追蹤特急件
+  readonly autoChronicle?: boolean; // 觸發集成時自動寫入主堡日誌留痕
+}
+
+export interface RuneQuickActionDef {
+  readonly id: string;
+  readonly glyph: string;
+  readonly label: string;
+}
+
 export interface OtherworldRuneDef {
   readonly id: string;
   readonly appName: string;
@@ -53,6 +67,9 @@ export interface OtherworldRuneDef {
   readonly actionLabel: string;
   readonly actionXp: number;
   readonly actionShards: number;
+  readonly fullIntegrationPerks?: readonly string[];
+  readonly defaultConfig?: RuneIntegrationConfig;
+  readonly quickActions?: readonly RuneQuickActionDef[];
   readonly isCustom?: boolean;
 }
 
@@ -68,10 +85,26 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
     elementId: 'omni_comm',
     accentColor: '#dc2626',
     launchUrl: 'https://mail.google.com/',
-    integrationEffect: '開啟 Gmail 完全集成：解鎖「收件匣清零結算 (+35 XP)」與信件轉加密特急件通道。',
+    integrationEffect: '開啟 Gmail 完全集成：解鎖收件匣清零結算 (+35 XP)、未讀精準直連、戰報快信預填與自動轉特急件。',
     actionLabel: '收件匣清零結算',
     actionXp: 35,
     actionShards: 15,
+    fullIntegrationPerks: [
+      '精準未讀篩選直達（自訂 Gmail 搜尋語法如 is:unread label:inbox）',
+      '一鍵預填今日戰報摘要開啟 Gmail 撰寫快信',
+      '可開啟「清零自動建特急件」與「自動封存通訊日誌」',
+    ],
+    defaultConfig: {
+      endpointOrUrl: 'https://mail.google.com/',
+      accountOrRepo: 'dingjunhong1028@gmail.com',
+      queryOrTag: 'is:unread label:inbox',
+      autoCreateQuest: false,
+      autoChronicle: true,
+    },
+    quickActions: [
+      { id: 'gmail-unread', glyph: '📥', label: '未讀收件匣' },
+      { id: 'gmail-compose', glyph: '✍️', label: '撰寫戰報快信' },
+    ],
   },
   {
     id: 'rune-gcalendar',
@@ -82,10 +115,25 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
     elementId: 'omni_coord',
     accentColor: '#2563eb',
     launchUrl: 'https://calendar.google.com/',
-    integrationEffect: '開啟日曆完全集成：解鎖一鍵匯出今日特急件 `.ics` 時空排程檔與行事曆直達。',
+    integrationEffect: '開啟日曆完全集成：解鎖今日特急件 `.ics` 排程匯出與一鍵建立 Google Calendar 專注區塊事件。',
     actionLabel: '匯出 .ics 時空排程',
     actionXp: 25,
     actionShards: 12,
+    fullIntegrationPerks: [
+      '一鍵將前排待辦打包成標準 `.ics` 行事曆檔匯入排程',
+      '自動帶入前排首件任務標題開啟 Google Calendar 新增專注時段',
+      '自訂時區與排程日誌自動留痕',
+    ],
+    defaultConfig: {
+      endpointOrUrl: 'https://calendar.google.com/',
+      accountOrRepo: 'Asia/Taipei',
+      queryOrTag: '30m 深度專注區塊',
+      autoCreateQuest: false,
+      autoChronicle: true,
+    },
+    quickActions: [
+      { id: 'gcal-new-block', glyph: '🗓️', label: '建立專注事件' },
+    ],
   },
   {
     id: 'rune-notion',
@@ -96,10 +144,25 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
     elementId: 'omni_memory',
     accentColor: '#374151',
     launchUrl: 'https://www.notion.so/',
-    integrationEffect: '開啟 Notion 完全集成：一鍵複製格式化記憶琥珀與知識卡 Markdown 寫入第二大腦。',
+    integrationEffect: '開啟 Notion 完全集成：一鍵複製或下載 `.md` 萬能筆記與知識卡典籍直匯第二大腦。',
     actionLabel: '複製 Notion 典籍 MD',
     actionXp: 30,
     actionShards: 15,
+    fullIntegrationPerks: [
+      '一鍵複製含 OmniNote、知識卡與日誌的標準 Notion Markdown',
+      '直接下載 `.md` 典籍檔拖入 Notion Import 零格式流失',
+      '可綁定專屬 Notion 知識庫頁面網址與同步標籤前綴',
+    ],
+    defaultConfig: {
+      endpointOrUrl: 'https://www.notion.so/',
+      accountOrRepo: 'OmniCitadel 第二大腦',
+      queryOrTag: '#OmniCitadel',
+      autoCreateQuest: false,
+      autoChronicle: true,
+    },
+    quickActions: [
+      { id: 'notion-download-md', glyph: '📄', label: '下載 .md 典籍檔' },
+    ],
   },
   {
     id: 'rune-github',
@@ -110,10 +173,26 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
     elementId: 'omni_create',
     accentColor: '#7c3aed',
     launchUrl: 'https://github.com/DingJun1028/JunAiKey-Dashboard',
-    integrationEffect: '開啟 GitHub 完全集成：直連倉庫進度並記錄「原碼推進送達 (+40 XP)」。',
+    integrationEffect: '開啟 GitHub 完全集成：直連倉庫 Actions 部署監控、帶入任務快速開立 Issue 與原碼推進 (+40 XP)。',
     actionLabel: '記錄原碼推進',
     actionXp: 40,
     actionShards: 18,
+    fullIntegrationPerks: [
+      '一鍵直達綁定倉庫的 GitHub Actions CI/CD 與部署狀態',
+      '將前排特急件標題自動帶入 GitHub New Issue 建立追蹤',
+      '記錄原碼推進並自動成長主角經驗與主堡鍛造日誌',
+    ],
+    defaultConfig: {
+      endpointOrUrl: 'https://github.com/DingJun1028/JunAiKey-Dashboard',
+      accountOrRepo: 'DingJun1028/JunAiKey-Dashboard',
+      queryOrTag: 'main',
+      autoCreateQuest: false,
+      autoChronicle: true,
+    },
+    quickActions: [
+      { id: 'github-actions', glyph: '⚙️', label: '檢視 Actions' },
+      { id: 'github-issue', glyph: '🐛', label: '帶任務開 Issue' },
+    ],
   },
   {
     id: 'rune-gdrive',
@@ -124,10 +203,25 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
     elementId: 'omni_perception',
     accentColor: '#059669',
     launchUrl: 'https://drive.google.com/',
-    integrationEffect: '開啟雲端硬碟完全集成：一鍵直達檔案聖庫並執行雲端知識歸檔 (+25 XP)。',
+    integrationEffect: '開啟雲端硬碟完全集成：一鍵打包全量 JSON 聖庫快照歸檔至專屬 Drive 資料夾 (+25 XP)。',
     actionLabel: '雲端聖庫歸檔',
     actionXp: 25,
     actionShards: 12,
+    fullIntegrationPerks: [
+      '一鍵打包 RPG、星盤、OmniNote 與符文設定為完整 JSON 聖庫檔',
+      '綁定個人 Google Drive 專屬聖庫資料夾網址直達上傳',
+      '支援自訂歸檔檔名前綴與自動日誌留痕',
+    ],
+    defaultConfig: {
+      endpointOrUrl: 'https://drive.google.com/',
+      accountOrRepo: 'dingjunhong1028@gmail.com',
+      queryOrTag: 'omnikey-vault',
+      autoCreateQuest: false,
+      autoChronicle: true,
+    },
+    quickActions: [
+      { id: 'gdrive-pack', glyph: '📦', label: '打包全量聖庫 JSON' },
+    ],
   },
   {
     id: 'rune-edge',
@@ -137,11 +231,26 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
     category: '核心基座',
     elementId: 'omni_govern',
     accentColor: '#00a8c6',
-    launchUrl: 'https://sync.esggo.co/health',
-    integrationEffect: '開啟邊緣雲端完全集成：強化 Workers AI 推理、單表同步與 SHA-256 真相鎖校驗。',
-    actionLabel: '執行邊緣共振巡檢',
+    launchUrl: 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev/health',
+    integrationEffect: '開啟邊緣雲端完全集成：即時探測 Cloudflare Worker × Supabase 健康延遲並驅動 Workers AI 同步。',
+    actionLabel: '邊緣健康探測巡檢',
     actionXp: 30,
     actionShards: 15,
+    fullIntegrationPerks: [
+      '即時發起 `/health` 延遲探測，回報 HTTP 狀態與回應毫秒 (ms)',
+      '連動 Supabase 雲端同步與 Cloudflare Workers AI 邊緣大腦',
+      '可自訂 Worker 端點網址並自動記錄巡檢結果',
+    ],
+    defaultConfig: {
+      endpointOrUrl: 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev',
+      accountOrRepo: 'achguefnmctyfprajdsl (Supabase)',
+      queryOrTag: 'ap-east-1',
+      autoCreateQuest: false,
+      autoChronicle: true,
+    },
+    quickActions: [
+      { id: 'edge-health-ping', glyph: '📡', label: '即時 /health 探測' },
+    ],
   },
 ];
 

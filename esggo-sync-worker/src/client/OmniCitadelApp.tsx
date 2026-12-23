@@ -5,6 +5,7 @@ import {
   type KnowledgeTier,
   type OmniElementId,
   type OtherworldRuneDef,
+  type RuneIntegrationConfig,
   type SealItem,
 } from './rpgCatalog';
 import {
@@ -29,6 +30,7 @@ import {
   deliverQuest,
   forgeCustomRune,
   getAllRunes,
+  getRuneConfig,
   getSoundEnabled,
   getTodayKey,
   hydrateRpgFromCloud,
@@ -52,12 +54,14 @@ import {
   sealDelayQuest,
   setSoundEnabled,
   shareOathToCommunity,
+  socketAllCanonicalRunes,
   socketRune,
   synthesizeElementCard,
   toggleQuestStep,
   trainSkill,
   transitionOath,
   unsocketRune,
+  updateRuneConfig,
   upgradeBuilding,
   useSilverCaneUnseal,
   type OathStatus,
@@ -203,6 +207,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [playmatView, setPlaymatView] = useState(false);
   const [battleCardOpen, setBattleCardOpen] = useState(false);
   const [starChartOpen, setStarChartOpen] = useState(false);
+  const [toolbarMoreOpen, setToolbarMoreOpen] = useState(false);
   const [energyNextSec, setEnergyNextSec] = useState(30);
   const [rewardBurst, setRewardBurst] = useState<string | null>(null);
   const [isLayoutLocked, setIsLayoutLocked] = useState(false);
@@ -954,6 +959,109 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     );
   };
 
+  const handleSocketAllRunes = () => {
+    const res = socketAllCanonicalRunes(state);
+    setState(res.state);
+    playHarmonicChime(740, 0.24);
+    window.setTimeout(() => playHarmonicChime(987, 0.3), 100);
+    triggerBurst('🔮 6 槽全滿！十二元素全覺醒 (+25% XP)');
+    showToast('🔮 已一鍵插入全部 6 枚正典異界符文！開啟完全集成共鳴與十二元素全覺醒！');
+  };
+
+  const handleUpdateRuneConfig = (runeId: string, patch: Partial<RuneIntegrationConfig>) => {
+    setState((prev) => updateRuneConfig(prev, runeId, patch));
+    playHarmonicChime(620, 0.14);
+  };
+
+  const handleRuneQuickAction = (rune: OtherworldRuneDef, actionId: string) => {
+    const cfg = getRuneConfig(state, rune.id);
+    const activeFirst = state.quests.find((q) => q.status === 'active');
+
+    if (actionId === 'gmail-unread') {
+      const q = encodeURIComponent(cfg.queryOrTag || 'is:unread label:inbox');
+      window.open(`https://mail.google.com/mail/u/0/#search/${q}`, '_blank', 'noopener,noreferrer');
+      showToast(`📥 已開啟 Gmail 精準篩選：${cfg.queryOrTag || 'is:unread label:inbox'}`);
+      return;
+    }
+    if (actionId === 'gmail-compose') {
+      const su = encodeURIComponent(`【萬能精靈戰報】${getTodayKey()} 任務推進摘要`);
+      const body = encodeURIComponent(
+        `今日待辦：${state.quests.filter((q) => q.status === 'active').map((q) => `- ${q.title}`).join('\n') || '全部完成！'}\n\n— 由 OmniCitadel Gmail 符文完全集成發送`
+      );
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${su}&body=${body}`, '_blank', 'noopener,noreferrer');
+      showToast('✍️ 已預填今日戰報摘要並開啟 Gmail 撰寫視窗！');
+      return;
+    }
+    if (actionId === 'gcal-new-block') {
+      const title = encodeURIComponent(
+        activeFirst ? `⚔️ ${activeFirst.title}` : `⧗ ${cfg.queryOrTag || '萬能精靈深度專注區塊'}`
+      );
+      const details = encodeURIComponent('由《萬能元鑰・始源》Calendar 符文完全集成建立之專注排程。');
+      window.open(
+        `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}`,
+        '_blank',
+        'noopener,noreferrer'
+      );
+      showToast('🗓️ 已帶入前排首件任務並開啟 Google Calendar 新增專注事件！');
+      return;
+    }
+    if (actionId === 'notion-download-md') {
+      const md = buildNotionMarkdown(state);
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `omnikey-notion-codex-${getTodayKey()}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📄 已下載 Notion 典籍 .md 檔，可直接拖入 Notion Import！');
+      return;
+    }
+    if (actionId === 'github-actions') {
+      const repo = (cfg.accountOrRepo || 'DingJun1028/JunAiKey-Dashboard').trim();
+      window.open(`https://github.com/${repo}/actions`, '_blank', 'noopener,noreferrer');
+      showToast(`⚙️ 已開啟 GitHub Actions 部署監控：${repo}`);
+      return;
+    }
+    if (actionId === 'github-issue') {
+      const repo = (cfg.accountOrRepo || 'DingJun1028/JunAiKey-Dashboard').trim();
+      const title = encodeURIComponent(activeFirst ? activeFirst.title : 'OmniCitadel 新功能追蹤');
+      const body = encodeURIComponent('由《萬能元鑰・始源》GitHub 符文完全集成派發。');
+      window.open(`https://github.com/${repo}/issues/new?title=${title}&body=${body}`, '_blank', 'noopener,noreferrer');
+      showToast(`🐛 已帶入前排任務開啟 GitHub New Issue (${repo})`);
+      return;
+    }
+    if (actionId === 'gdrive-pack') {
+      const prefix = (cfg.queryOrTag || 'omnikey-vault').trim();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${prefix}-${getTodayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`📦 已打包全量聖庫 JSON（${prefix}-${getTodayKey()}.json），可直接拖入 Google Drive 歸檔！`);
+      return;
+    }
+    if (actionId === 'edge-health-ping') {
+      const base = (cfg.endpointOrUrl || 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev').replace(/\/+$/, '');
+      const started = performance.now();
+      showToast(`📡 正在探測邊緣節點 ${base}/health…`);
+      void fetch(`${base}/health`)
+        .then((r) => {
+          const ms = Math.round(performance.now() - started);
+          showToast(
+            r.ok
+              ? `✅ Supabase × CF 邊緣節點健康 (HTTP ${r.status} · ${ms}ms)！`
+              : `⚠️ 邊緣節點回應 HTTP ${r.status} (${ms}ms)`
+          );
+        })
+        .catch(() => {
+          showToast('📡 邊緣節點目前為離線或尚未開啟 CORS，本機 IndexedDB 同步仍正常運作');
+        });
+    }
+  };
+
   const handleInvokeRune = (rune: OtherworldRuneDef) => {
     const res = invokeRuneIntegration(state, rune.id);
     if (!res.ok) {
@@ -974,14 +1082,18 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       a.download = `omnikey-schedule-${getTodayKey()}.ics`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`📅 Calendar 符文完全集成！已匯出 .ics 時空排程（+${res.xpGain} XP · +${res.shardGain} 碎片）`);
+      showToast(`📅 Calendar 符文完全集成！已匯出 .ics 時空排程（+${res.xpGain} XP · +${res.shardGain} 碎片 · +1 🍀LUK）`);
     } else if (rune.id === 'rune-notion') {
       const md = buildNotionMarkdown(res.state);
       if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(md);
-      showToast(`📓 Notion 符文完全集成！已複製萬能筆記與典籍 Markdown（+${res.xpGain} XP · +${res.shardGain} 碎片）`);
+      showToast(`📓 Notion 符文完全集成！已複製萬能筆記與典籍 Markdown（+${res.xpGain} XP · +${res.shardGain} 碎片 · +1 🍀LUK）`);
+    } else if (rune.id === 'rune-gdrive') {
+      handleRuneQuickAction(rune, 'gdrive-pack');
+    } else if (rune.id === 'rune-edge') {
+      handleRuneQuickAction(rune, 'edge-health-ping');
     } else {
       showToast(
-        `${rune.glyph} ${rune.appName} 完全集成執行：【${rune.actionLabel}】+${res.xpGain} ${wv.vocab.xp} · +${res.shardGain} ${wv.vocab.shards}`
+        `${rune.glyph} ${rune.appName} 完全集成執行：【${rune.actionLabel}】+${res.xpGain} ${wv.vocab.xp} · +${res.shardGain} ${wv.vocab.shards} · +1 🍀LUK`
       );
     }
     void pushRpgCloudEvent('/api/rpg/xp', { amount: res.xpGain, reason: `rune_${rune.id}` });
@@ -993,8 +1105,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   };
 
   const handleOpenRuneApp = (rune: OtherworldRuneDef) => {
-    if (rune.launchUrl && /^https?:\/\//i.test(rune.launchUrl)) {
-      window.open(rune.launchUrl, '_blank', 'noopener,noreferrer');
+    const cfg = getRuneConfig(state, rune.id);
+    const targetUrl = (cfg.endpointOrUrl && /^https?:\/\//i.test(cfg.endpointOrUrl) ? cfg.endpointOrUrl : rune.launchUrl);
+    if (targetUrl && /^https?:\/\//i.test(targetUrl)) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
       showToast(`↗ 已開啟已集成的異界通道：${rune.appName}`);
     }
   };
@@ -1627,26 +1741,30 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       data-form={currentForm.id}
       data-playmat={playmatView ? 'true' : 'false'}
     >
-      {/* 頂部全域工具條（全面統一 24×24 SVG 44×44px 圖示鍵，相鄰間距 8px，長按可直達 Icon 說明頁） */}
-      <div className="citadel-stage mx-auto mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-sm font-bold tracking-wider text-[#ebd49a] truncate">
-            ⚿ {locale === 'en' ? tc('appBadge', locale) : `《${wv.name}》${tc('appBadge', locale)}`}
+      {/* 頂部全域單排極簡快捷列（嚴格單排 flex-nowrap，次要設定收納於 ⋯ 彈層，確保桌機與手機皆永不換行） */}
+      <div className="citadel-stage mx-auto mb-3 flex items-center justify-between gap-2 px-0.5 flex-nowrap relative z-30">
+        <div className="flex items-center gap-1.5 min-w-0 shrink">
+          <span className="text-xs sm:text-sm font-bold tracking-wider text-[#ebd49a] truncate">
+            ⚿ {locale === 'en' ? tc('appBadge', locale) : `《${wv.name.split('：')[0]}》`}
           </span>
           <span
-            className="text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-[#c9a14a]/40 text-[#ebd49a]/90 bg-black/30 shrink-0"
+            className="hidden sm:inline-flex text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-[#c9a14a]/40 text-[#ebd49a]/90 bg-black/30 shrink-0"
             title={cloudReady ? tc('statusCloud', locale) : tc('statusLocal', locale)}
           >
             {cloudReady ? tc('statusCloud', locale) : tc('statusLocal', locale)}
           </span>
           {state.sideboardMode === 'holiday' && (
-            <span className="hidden sm:inline-flex text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-emerald-400/50 text-emerald-200 bg-emerald-950/60 shrink-0">
+            <span className="hidden md:inline-flex text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-emerald-400/50 text-emerald-200 bg-emerald-950/60 shrink-0">
               🌿 假日備牌
             </span>
           )}
         </div>
 
-        <div className="flex items-center flex-wrap gap-2 citadel-sans" role="toolbar" aria-label={tc('appBadge', locale)}>
+        <div
+          className="flex items-center flex-nowrap gap-1.5 citadel-sans shrink-0"
+          role="toolbar"
+          aria-label={tc('appBadge', locale)}
+        >
           <OmniIconButton
             icon="icon-cmd-palette"
             variant="toolbar"
@@ -1689,31 +1807,84 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             onClick={() => setBattleCardOpen(true)}
           />
           <OmniIconButton
-            icon={soundOn ? 'icon-sound-on' : 'icon-sound-off'}
+            icon="icon-icon-help"
             variant="toolbar"
             locale={locale}
-            active={soundOn}
-            onClick={handleToggleSound}
+            expanded={iconGuideOpen}
+            onClick={() => {
+              setGuideHighlightIcon(null);
+              setIconGuideOpen(true);
+            }}
           />
-          <OmniIconButton
-            icon="icon-lang-switch"
-            variant="toolbar"
-            locale={locale}
-            badge={locale === 'en' ? 'EN' : '繁'}
-            onClick={handleToggleLocale}
-          />
-          <OmniIconButton
-            icon="icon-backup-export"
-            variant="toolbar"
-            locale={locale}
-            onClick={handleExportJson}
-          />
-          <OmniIconButton
-            icon="icon-backup-import"
-            variant="toolbar"
-            locale={locale}
-            onClick={() => fileInputRef.current?.click()}
-          />
+
+          {/* 收納式系統工具彈層（音效／語系／匯出／匯入，保持頂部嚴格單排） */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setToolbarMoreOpen((v) => !v)}
+              aria-expanded={toolbarMoreOpen}
+              aria-label={locale === 'en' ? 'More Tools' : '更多系統工具'}
+              title={locale === 'en' ? 'Sound · Language · Backup' : '音效・語系・匯出與還原'}
+              className={`citadel-toolbar-icon ${toolbarMoreOpen ? 'citadel-toolbar-icon-active' : ''}`}
+            >
+              <span className="text-sm font-bold leading-none">⋯</span>
+            </button>
+            {toolbarMoreOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-12 z-50 w-48 rounded-xl border border-[#c9a14a]/50 bg-[#1a1610]/95 backdrop-blur-xl p-1.5 shadow-2xl space-y-1 text-xs text-[#f6f0e2]"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    handleToggleSound();
+                    setToolbarMoreOpen(false);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg hover:bg-white/10 flex items-center justify-between cursor-pointer"
+                >
+                  <span>{soundOn ? '🔊 和弦音效：開' : '🔇 靜音模式'}</span>
+                  <span className="text-[10px] text-[#ebd49a]">{soundOn ? 'ON' : 'OFF'}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    handleToggleLocale();
+                    setToolbarMoreOpen(false);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg hover:bg-white/10 flex items-center justify-between cursor-pointer"
+                >
+                  <span>🌐 {locale === 'en' ? 'Language' : '切換語系'}</span>
+                  <span className="text-[10px] text-[#ebd49a]">{locale === 'en' ? 'EN → 繁' : '繁 → EN'}</span>
+                </button>
+                <div className="border-t border-white/10 my-1" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    handleExportJson();
+                    setToolbarMoreOpen(false);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg hover:bg-white/10 text-left cursor-pointer"
+                >
+                  📥 {locale === 'en' ? 'Export JSON Backup' : '匯出完整 JSON 備份'}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setToolbarMoreOpen(false);
+                    fileInputRef.current?.click();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg hover:bg-white/10 text-left cursor-pointer"
+                >
+                  📤 {locale === 'en' ? 'Import JSON Backup' : '匯入 JSON 存檔還原'}
+                </button>
+              </div>
+            )}
+          </div>
+
           <input
             ref={fileInputRef}
             type="file"
@@ -1725,16 +1896,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               e.target.value = '';
             }}
           />
-          <OmniIconButton
-            icon="icon-icon-help"
-            variant="toolbar"
-            locale={locale}
-            expanded={iconGuideOpen}
-            onClick={() => {
-              setGuideHighlightIcon(null);
-              setIconGuideOpen(true);
-            }}
-          />
+
           {onSwitchToWorkbench && (
             <OmniIconButton
               icon="icon-workbench"
@@ -2418,8 +2580,11 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       void pushRpgCloudEvent('/api/rpg/titles', { titleCode: title, equip: true });
                     }}
                     onSocketRune={handleSocketRune}
+                    onSocketAllRunes={handleSocketAllRunes}
                     onUnsocketRune={handleUnsocketRune}
                     onInvokeRune={handleInvokeRune}
+                    onRuneQuickAction={handleRuneQuickAction}
+                    onUpdateRuneConfig={handleUpdateRuneConfig}
                     onOpenRuneApp={handleOpenRuneApp}
                     onForgeCustomRune={handleForgeCustomRune}
                     onEquipArtifact={handleEquipArtifact}

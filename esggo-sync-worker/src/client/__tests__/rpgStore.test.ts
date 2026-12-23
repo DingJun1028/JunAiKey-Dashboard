@@ -1019,6 +1019,47 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
       expect(meta!.descZh.length).toBeGreaterThan(5);
     }
   });
+
+  it('supports Otherworld Runes Full Integration config updates, 6-slot full awakening, and auto-quest/chronicle triggers', async () => {
+    const {
+      computeRuneResonance,
+      getRuneConfig,
+      invokeRuneIntegration,
+      socketAllCanonicalRunes,
+      updateRuneConfig,
+    } = await import('../rpgStore');
+
+    let state = createInitialRpgState();
+    // 1. Default Gmail config exists
+    const defaultGmail = getRuneConfig(state, 'rune-gmail');
+    expect(defaultGmail.accountOrRepo).toContain('@gmail.com');
+    expect(defaultGmail.queryOrTag).toContain('is:unread');
+
+    // 2. 1-click 6-slot full awakening sockets all 6 canonical runes
+    const awakened = socketAllCanonicalRunes(state);
+    expect(awakened.socketedCount).toBe(6);
+    state = awakened.state;
+    const resonance = computeRuneResonance(state);
+    expect(resonance.all12Awakened).toBe(true);
+
+    // 3. Customizing config with autoCreateQuest + autoChronicle triggers real quest & chronicle on invoke
+    state = updateRuneConfig(state, 'rune-gmail', {
+      queryOrTag: 'is:unread is:starred',
+      autoCreateQuest: true,
+      autoChronicle: true,
+    });
+    expect(getRuneConfig(state, 'rune-gmail').queryOrTag).toBe('is:unread is:starred');
+
+    const prevQuests = state.quests.length;
+    const prevChronicles = state.chronicles.length;
+    const prevLuk = state.heroStats.luk;
+
+    const inv = invokeRuneIntegration(state, 'rune-gmail', '2026-12-23');
+    expect(inv.ok).toBe(true);
+    expect(inv.state.quests.length).toBe(prevQuests + 1);
+    expect(inv.state.chronicles.length).toBe(prevChronicles + 1);
+    expect(inv.state.heroStats.luk).toBe(prevLuk + 1);
+  });
 });
 
 

@@ -12,6 +12,7 @@ import {
   type KnowledgeTier,
   type OmniElementId,
   type OtherworldRuneDef,
+  type RuneIntegrationConfig,
   type SealItem,
   type WorldviewDefinition,
   type WorldviewId,
@@ -254,6 +255,7 @@ export interface RpgAppState {
   readonly runeSlots: readonly (string | null)[];
   readonly customRunes: readonly OtherworldRuneDef[];
   readonly runeUsageCount: Readonly<Record<string, number>>;
+  readonly runeConfigs: Readonly<Record<string, RuneIntegrationConfig>>;
   readonly styxRestartsCompleted: number;
   readonly pomodoroCount: number;
   // v8.0 萬能卡牌現實化引擎核心欄位
@@ -596,6 +598,7 @@ export function createInitialRpgState(): RpgAppState {
     runeSlots: Array.from({ length: RUNE_SLOT_COUNT }, () => null),
     customRunes: [],
     runeUsageCount: {},
+    runeConfigs: {},
     styxRestartsCompleted: 0,
     pomodoroCount: 0,
     starlight: 3,
@@ -738,6 +741,8 @@ export function loadRpgState(): RpgAppState {
         customRunes: Array.isArray(parsed.customRunes) ? parsed.customRunes : [],
         runeUsageCount:
           parsed.runeUsageCount && typeof parsed.runeUsageCount === 'object' ? parsed.runeUsageCount : {},
+        runeConfigs:
+          parsed.runeConfigs && typeof parsed.runeConfigs === 'object' ? parsed.runeConfigs : {},
         starlight: typeof parsed.starlight === 'number' ? Math.max(0, Math.min(9, parsed.starlight)) : base.starlight,
         soulEnergy: typeof parsed.soulEnergy === 'number' ? Math.max(0, Math.min(9, parsed.soulEnergy)) : base.soulEnergy,
         overloadLevel:
@@ -2525,6 +2530,61 @@ export function forgeCustomRune(
   return { state: next, rune, autoSocketed };
 }
 
+export function getRuneConfig(
+  state: Pick<RpgAppState, 'runeConfigs' | 'customRunes'>,
+  runeId: string
+): RuneIntegrationConfig {
+  const rune = getAllRunes(state).find((r) => r.id === runeId);
+  const base: RuneIntegrationConfig = rune?.defaultConfig ?? {
+    endpointOrUrl: rune?.launchUrl ?? '',
+    accountOrRepo: '',
+    queryOrTag: '',
+    autoCreateQuest: false,
+    autoChronicle: true,
+  };
+  const saved = state.runeConfigs?.[runeId];
+  return saved ? { ...base, ...saved } : base;
+}
+
+export function updateRuneConfig(
+  state: RpgAppState,
+  runeId: string,
+  patch: Partial<RuneIntegrationConfig>
+): RpgAppState {
+  const current = getRuneConfig(state, runeId);
+  return {
+    ...state,
+    runeConfigs: {
+      ...state.runeConfigs,
+      [runeId]: {
+        ...current,
+        ...patch,
+      },
+    },
+  };
+}
+
+export function socketAllCanonicalRunes(state: RpgAppState): {
+  state: RpgAppState;
+  socketedCount: number;
+} {
+  const nextSlots = OTHERWORLD_RUNES.slice(0, RUNE_SLOT_COUNT).map((r) => r.id);
+  const nextElements = chargeElements(
+    state.elements,
+    OMNI_12_ELEMENTS.map((e) => e.id),
+    1
+  );
+  return {
+    state: {
+      ...state,
+      runeSlots: nextSlots,
+      elements: nextElements,
+      spriteXp: state.spriteXp + 30,
+    },
+    socketedCount: nextSlots.length,
+  };
+}
+
 export function invokeRuneIntegration(
   state: RpgAppState,
   runeId: string,
@@ -2551,6 +2611,7 @@ export function invokeRuneIntegration(
   }
 
   const resonance = computeRuneResonance(state);
+  const cfg = getRuneConfig(state, runeId);
   const xpGain = Math.round(rune.actionXp * (1 + resonance.xpBonusPct / 100));
   const shardGain = rune.actionShards + resonance.shardBonus;
   const nextElements = resonance.all12Awakened
@@ -2561,19 +2622,48 @@ export function invokeRuneIntegration(
       )
     : chargeElements(state.elements, [rune.elementId, 'omni_coord'], 1);
 
-  return {
-    state: {
-      ...state,
-      xp: state.xp + xpGain,
-      spriteXp: state.spriteXp + 15,
-      shards: state.shards + shardGain,
-      dailyLog: recordDailyActivity(state.dailyLog, { xp: xpGain }, todayStr),
-      elements: nextElements,
-      runeUsageCount: {
-        ...state.runeUsageCount,
-        [runeId]: (state.runeUsageCount[runeId] ?? 0) + 1,
-      },
+  let nextState: RpgAppState = {
+    ...state,
+    xp: state.xp + xpGain,
+    spriteXp: state.spriteXp + 15,
+    shards: state.shards + shardGain,
+    omniElementShards: state.omniElementShards + 6,
+    starChartShards: state.starChartShards + 2,
+    heroStats: gainHeroStat(state.heroStats, 'luk', 1),
+    dailyLog: recordDailyActivity(state.dailyLog, { xp: xpGain }, todayStr),
+    elements: nextElements,
+    runeUsageCount: {
+      ...state.runeUsageCount,
+      [runeId]: (state.runeUsageCount[runeId] ?? 0) + 1,
     },
+  };
+
+  if (cfg.autoCreateQuest) {
+    const qRes = addQuest(nextState, {
+      title: `${rune.glyph} ${rune.appName} 後續追蹤：${rune.actionLabel}`,
+      description: `由異界符文【${rune.runeName}】完全集成自動派發（${cfg.accountOrRepo || rune.appName}）`,
+      xp: 35,
+      deliverNow: false,
+    });
+    nextState = qRes.state;
+  }
+
+  if (cfg.autoChronicle) {
+    const logRes = addChronicle(
+      nextState,
+      {
+        env: `🔮 異界符文・${rune.appName}`,
+        highlight: `完全集成執行「${rune.actionLabel}」（綁定：${cfg.accountOrRepo || rune.appName}）`,
+        lesson: `跨界共鳴 +${xpGain} XP、+${shardGain} 碎片、+1 🍀LUK`,
+        release: cfg.queryOrTag || '已同步留痕',
+      },
+      todayStr
+    );
+    nextState = logRes.state;
+  }
+
+  return {
+    state: nextState,
     ok: true,
     xpGain,
     shardGain,

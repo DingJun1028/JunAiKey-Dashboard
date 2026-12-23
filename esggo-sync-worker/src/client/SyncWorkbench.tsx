@@ -9,13 +9,17 @@ import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseReal
 import { t, setLocale, getLocale, type Locale } from './i18n';
 import { RpgPanel } from './RpgPanel';
 import {
+  addQuest,
   askSpriteCloudOrLocal,
   loadRpgState,
   readRpgBridgeSnapshot,
+  saveRpgState,
   type UnifiedBridgeSnapshot,
 } from './rpgStore';
+import { OmniSvgIcon } from './citadel/OmniIcons';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
-// Chart.js is lazy-loaded to reduce initial bundle size
+
+// Chart.js lazy-load to keep initial bundle lean
 let ChartModule: typeof import('chart.js') | null = null;
 async function loadChart() {
   if (!ChartModule) {
@@ -25,11 +29,15 @@ async function loadChart() {
   return ChartModule;
 }
 
+type WorkbenchTab = 'focus' | 'analytics' | 'vault';
+type CaptureMode = 'memory' | 'task' | 'card' | 'comm';
+type TaskStatusFilter = 'all' | 'active' | 'done';
+
 export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void } = {}) {
   const client = useMemo(
     () =>
       new SyncClient({
-        baseUrl: 'https://sync.esggo.co',
+        baseUrl: 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev',
         region: 'ap-east-1',
         nodeId: 'browser-workbench-01',
         getAccessToken: async () => {
@@ -42,7 +50,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     []
   );
 
-  // 四大實體同步 Hooks（共享同一個 BroadcastChannel）
+  // 八大統一實體同步 Hooks（共享 BroadcastChannel 與 IndexedDB 離線回退）
   const tasks = useSyncByType(client, 'task');
   const metrics = useSyncByType(client, 'esg_metric');
   const templates = useSyncByType(client, 'space_template');
@@ -53,25 +61,70 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const evolutions = useSyncByType(client, 'omni_evolution');
 
   const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [valence, setValence] = useState(0);
+  const [verifying, setVerifying] = useState(false);
+  const [valence, setValence] = useState(0.2);
   const [isLocked, setIsLocked] = useState(false);
   const [truthHash, setTruthHash] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
   const [locale, setLocaleState] = useState<Locale>(() => getLocale());
-  const [exportFormat, setExportFormat] = useState<'json' | 'md' | 'csv' | 'png' | 'pdf'>('json');
   const [view, setView] = useState<'sync' | 'rpg'>('sync');
+  const [activeTab, setActiveTab] = useState<WorkbenchTab>('focus');
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // 極速統合輸入列狀態（真正綁定 Alt+1 / Alt+2 / Alt+3）
+  const [captureMode, setCaptureMode] = useState<CaptureMode>('memory');
+  const [captureText, setCaptureText] = useState('');
+  const [taskFilter, setTaskFilter] = useState<TaskStatusFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [auditFilter, setAuditFilter] = useState('');
+  const [echoOffset, setEchoOffset] = useState(0);
+
+  // 數據分頁自訂新增表單
+  const [metricCodeInput, setMetricCodeInput] = useState('');
+  const [metricValueInput, setMetricValueInput] = useState('');
+  const [templateNameInput, setTemplateNameInput] = useState('');
+
+  const captureInputRef = useRef<HTMLInputElement | null>(null);
+  const chartRef = useRef<HTMLCanvasElement | null>(null);
+  const chartInstance = useRef<unknown>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2600);
+  }, []);
 
   useEffect(() => {
-    const errs = [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error];
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const errs = [
+      tasks.error,
+      metrics.error,
+      templates.error,
+      cards.error,
+      auditLogs.error,
+      memories.error,
+      comms.error,
+      evolutions.error,
+    ];
     const conflict = errs.find((e) => e?.code === 'CONFLICT');
     if (conflict) setConflictMsg(conflict.message);
-  }, [tasks.error, metrics.error, templates.error, cards.error, auditLogs.error, memories.error, comms.error, evolutions.error]);
-  const captureInputRef = useRef<HTMLInputElement | null>(null);
-  const taskInputRef = useRef<HTMLInputElement | null>(null);
-  const cardInputRef = useRef<HTMLInputElement | null>(null);
-  const chartRef = useRef<HTMLCanvasElement | null>(null);
-  const chartInstance = useRef<any>(null);
+  }, [
+    tasks.error,
+    metrics.error,
+    templates.error,
+    cards.error,
+    auditLogs.error,
+    memories.error,
+    comms.error,
+    evolutions.error,
+  ]);
 
   // Supabase Realtime 跨裝置即時同步
   useSupabaseRealtime('task', () => void tasks.refresh());
@@ -82,59 +135,18 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   useSupabaseRealtime('omni_memory', () => void memories.refresh());
   useSupabaseRealtime('omni_comm', () => void comms.refresh());
   useSupabaseRealtime('omni_evolution', () => void evolutions.refresh());
-  const [verifying, setVerifying] = useState(false);
+
+  // 清理 BroadcastChannel
+  useEffect(() => () => client.dispose(), [client]);
 
   const metricsSummary = usePersonalMetrics(memories.items, tasks.items, auditLogs.items);
-
   const spriteBriefing = useMemo(
     () => evaluateOmniSprite(memories.items, tasks.items, valence),
     [memories.items, tasks.items, valence]
   );
 
-  // 計算當前全表 Merkle Checksum（需在 handleSpriteAutoOrganize 之前定義，避免 TDZ）
-  const handleVerifyMerkle = useCallback(async () => {
-    setVerifying(true);
-    const allRecords = [
-      ...tasks.items,
-      ...metrics.items,
-      ...templates.items,
-      ...cards.items,
-      ...auditLogs.items,
-      ...memories.items,
-      ...comms.items,
-      ...evolutions.items,
-    ] as Immutable<EntityEnvelopeMap[EntityType]>[];
-    const snap = await buildMerkleSnapshot<EntityType>(allRecords);
-    setSnapshot(snap);
-    setVerifying(false);
-  }, [tasks.items, metrics.items, templates.items, cards.items, auditLogs.items, memories.items, comms.items, evolutions.items]);
-
-  const handleSpriteAutoOrganize = useCallback(async () => {
-    // (a) 批次歸檔過期碎片
-    for (const stale of spriteBriefing.staleInboxItems) {
-      await auditLogs.upsert(`audit-auto-${Date.now()}-${stale.id}`, {
-        action: 'DELETE',
-        targetEntityId: stale.id,
-        actorId: 'omni-sprite',
-        sourceOrigin: 'omnisprite-auto-organize',
-        summary: `萬能精靈自動熵減歸檔：${stale.meta.title}`,
-      });
-    }
-
-    // (b) 自動執行 Merkle Root 完整性校驗
-    await handleVerifyMerkle();
-
-    // (c) 留下精靈巡檢紀錄
-    await auditLogs.upsert(`audit-sprite-${Date.now()}`, {
-      action: 'VERIFY',
-      targetEntityId: 'personal-workbench',
-      actorId: 'omni-sprite',
-      sourceOrigin: 'omnisprite-auto-organize',
-      summary: `精靈完成巡檢（模式：${spriteBriefing.suggestedAction}，清理 ${spriteBriefing.staleInboxItems.length} 筆碎片）`,
-    });
-  }, [spriteBriefing, auditLogs, handleVerifyMerkle]);
-
   const [rpgBridge, setRpgBridge] = useState<UnifiedBridgeSnapshot | null>(() => readRpgBridgeSnapshot());
+  const rpgLiveState = useMemo(() => loadRpgState(), [rpgBridge]);
 
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return;
@@ -147,7 +159,71 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     return () => bc.close();
   }, []);
 
-  // Workers AI 對話（帶 JWT 連線邊緣 Workers AI，離線時自動無縫降級為本地萬能精靈共振）
+  // 全表 Merkle Root 完整性校驗
+  const handleVerifyMerkle = useCallback(async () => {
+    setVerifying(true);
+    try {
+      const allRecords = [
+        ...tasks.items,
+        ...metrics.items,
+        ...templates.items,
+        ...cards.items,
+        ...auditLogs.items,
+        ...memories.items,
+        ...comms.items,
+        ...evolutions.items,
+      ] as Immutable<EntityEnvelopeMap[EntityType]>[];
+      const snap = await buildMerkleSnapshot<EntityType>(allRecords);
+      setSnapshot(snap);
+      showToast(
+        locale === 'en'
+          ? `Merkle Verified: ${snap.rootHash.slice(0, 12)}… (${snap.count} items)`
+          : `🛡️ Merkle Root 校驗通過：${snap.rootHash.slice(0, 12)}…（共 ${snap.count} 筆）`
+      );
+    } finally {
+      setVerifying(false);
+    }
+  }, [
+    tasks.items,
+    metrics.items,
+    templates.items,
+    cards.items,
+    auditLogs.items,
+    memories.items,
+    comms.items,
+    evolutions.items,
+    locale,
+    showToast,
+  ]);
+
+  const handleSpriteAutoOrganize = useCallback(async () => {
+    for (const stale of spriteBriefing.staleInboxItems) {
+      const preview = String(stale.meta.content ?? stale.id).slice(0, 32);
+      await auditLogs.upsert(`audit-auto-${Date.now()}-${stale.id}`, {
+        action: 'DELETE',
+        targetEntityId: stale.id,
+        actorId: 'omni-sprite',
+        sourceOrigin: 'omnisprite-auto-organize',
+        summary: `萬能精靈自動熵減歸檔：${preview}`,
+      });
+    }
+
+    await handleVerifyMerkle();
+
+    await auditLogs.upsert(`audit-sprite-${Date.now()}`, {
+      action: 'VERIFY',
+      targetEntityId: 'personal-workbench',
+      actorId: 'omni-sprite',
+      sourceOrigin: 'omnisprite-auto-organize',
+      summary: `精靈完成巡檢（模式：${spriteBriefing.suggestedAction}，清理 ${spriteBriefing.staleInboxItems.length} 筆碎片）`,
+    });
+    showToast(
+      locale === 'en'
+        ? `Auto-organize complete (${spriteBriefing.staleInboxItems.length} archived)`
+        : `✨ 精靈巡檢完成，已整理 ${spriteBriefing.staleInboxItems.length} 筆陳舊碎片並更新 Merkle 指紋`
+    );
+  }, [spriteBriefing, auditLogs, handleVerifyMerkle, locale, showToast]);
+
   const askOmniSpriteAI = useCallback(
     async (prompt: string): Promise<string> => {
       const rpgState = { ...loadRpgState(), valence };
@@ -157,55 +233,223 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     [valence]
   );
 
-  // 收件匣：episodic 記憶
-  const inboxItems = useMemo(() => memories.items.filter((m) => m.meta.kind === 'episodic'), [memories.items]);
-
-  // 精力濾鏡模式：依當前 valence 滑桿動態決定推薦任務與卡牌
+  // 精力效價共振模式
   const energyMode = useMemo(() => {
-    if (valence >= 0.4) return { label: 'PEAK 高能衝刺', tier: 'PEAK', color: 'text-amber-300' };
-    if (valence <= -0.2) return { label: 'ROOT 低耗整理', tier: 'ROOT', color: 'text-emerald-300' };
-    return { label: 'CORE 穩定推進', tier: 'CORE', color: 'text-cyan-300' };
-  }, [valence]);
+    if (valence >= 0.4) {
+      return {
+        label: locale === 'en' ? 'PEAK Sprint' : 'PEAK 高能衝刺',
+        tier: 'PEAK' as const,
+        badgeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+        color: 'text-amber-300',
+      };
+    }
+    if (valence <= -0.2) {
+      return {
+        label: locale === 'en' ? 'ROOT Recovery' : 'ROOT 低耗整理',
+        tier: 'ROOT' as const,
+        badgeClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+        color: 'text-emerald-300',
+      };
+    }
+    return {
+      label: locale === 'en' ? 'CORE Steady' : 'CORE 穩定推進',
+      tier: 'CORE' as const,
+      badgeClass: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
+      color: 'text-cyan-300',
+    };
+  }, [valence, locale]);
 
-  // 依當前精力模式排序並推薦最合適的卡牌
+  // 聚焦極速輸入（供頂部鍵與 Alt+1/2/3 共用）
+  const focusCapture = useCallback((mode: CaptureMode) => {
+    setActiveTab('focus');
+    setCaptureMode(mode);
+    window.setTimeout(() => captureInputRef.current?.focus(), 30);
+  }, []);
+
+  // 全域快捷鍵 Alt+1/2/3/M/L
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey) return;
+      if (e.key === '1') {
+        e.preventDefault();
+        focusCapture('memory');
+      } else if (e.key === '2') {
+        e.preventDefault();
+        focusCapture('task');
+      } else if (e.key === '3') {
+        e.preventDefault();
+        focusCapture('card');
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        void handleVerifyMerkle();
+      } else if (e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        setIsLocked((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [focusCapture, handleVerifyMerkle]);
+
+  // 資料切片與篩選
+  const inboxItems = useMemo(
+    () => memories.items.filter((m) => m.meta.kind === 'episodic'),
+    [memories.items]
+  );
+
+  const completedTasksCount = useMemo(
+    () => tasks.items.filter((item) => item.meta.status === 'done').length,
+    [tasks.items]
+  );
+
+  const taskCompletionPct = useMemo(
+    () => (tasks.items.length > 0 ? Math.round((completedTasksCount / tasks.items.length) * 100) : 0),
+    [completedTasksCount, tasks.items.length]
+  );
+
+  const filteredTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return tasks.items.filter((item) => {
+      if (taskFilter === 'active' && item.meta.status === 'done') return false;
+      if (taskFilter === 'done' && item.meta.status !== 'done') return false;
+      if (valence <= -0.2 && taskFilter === 'all' && item.meta.status === 'done') return false;
+      if (q && !item.meta.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [tasks.items, taskFilter, valence, searchQuery]);
+
   const recommendedCards = useMemo(() => {
     const matched = cards.items.filter((c) => c.meta.tier === energyMode.tier);
     const rest = cards.items.filter((c) => c.meta.tier !== energyMode.tier);
     return [...matched, ...rest];
   }, [cards.items, energyMode.tier]);
 
-  // 精力濾鏡：依 valence 過濾任務
-  const filteredTasks = useMemo(() => {
-    if (valence <= -0.2) {
-      return tasks.items.filter((t) => t.meta.status === 'todo');
-    }
-    return tasks.items;
-  }, [tasks.items, valence]);
-
-  // activeTasks：非 done 的任務
-  const activeTasks = useMemo(() => tasks.items.filter((t) => t.meta.status !== 'done'), [tasks.items]);
-
-  // 時空回音（Temporal Echo）：優先挑選非今日的舊筆記或 ROOT 原則卡
-  const temporalEcho = useMemo(() => {
-    const oneDayAgo = Date.now() - 86_400_000;
-    const oldMem = memories.items.find(
-      (m) => m.meta.kind !== 'emotion' && m.timestamp < oneDayAgo
+  const filteredAudits = useMemo(() => {
+    const q = auditFilter.trim().toLowerCase();
+    if (!q) return auditLogs.items;
+    return auditLogs.items.filter((log) =>
+      `${log.meta.action} ${log.meta.targetEntityId} ${log.meta.summary ?? ''} ${log.meta.sourceOrigin}`
+        .toLowerCase()
+        .includes(q)
     );
-    if (oldMem) {
-      return { source: '舊日記憶', text: oldMem.meta.content as string, tag: oldMem.meta.kind as string };
-    }
-    const rootCard = cards.items.find((c) => c.meta.tier === 'ROOT');
-    if (rootCard) {
-      return { source: 'ROOT 原則卡', text: rootCard.meta.cardName as string, tag: 'ROOT' };
-    }
-    return null;
-  }, [memories.items, cards.items]);
+  }, [auditLogs.items, auditFilter]);
 
-  // 真相鎖（Truth Lock）：對目前工作台關鍵狀態做 SHA-256 封印並留痕
+  // 時空回音輪播池
+  const temporalEchoPool = useMemo(() => {
+    const pool: { source: string; text: string; tag: string }[] = [];
+    for (const m of memories.items) {
+      if (m.meta.kind !== 'emotion' && m.meta.content) {
+        pool.push({
+          source: locale === 'en' ? 'Past Memory' : '記憶琥珀',
+          text: String(m.meta.content),
+          tag: String(m.meta.kind),
+        });
+      }
+    }
+    for (const c of cards.items) {
+      pool.push({
+        source: locale === 'en' ? `${c.meta.tier} Card` : `${c.meta.tier} 原則卡`,
+        text: String(c.meta.cardName),
+        tag: c.meta.tier,
+      });
+    }
+    if (pool.length === 0) {
+      pool.push({
+        source: locale === 'en' ? 'Origin Axiom' : '始源箴言',
+        text:
+          locale === 'en'
+            ? 'Capture fleeting sparks fast, alchemize into tasks or cards, and seal truth with SHA-256.'
+            : '以極速捕捉收集靈感，以熵減煉金轉化行動，以 SHA-256 真相鎖見證每一次聚焦。',
+        tag: 'ROOT',
+      });
+    }
+    return pool;
+  }, [memories.items, cards.items, locale]);
+
+  const temporalEcho = temporalEchoPool[echoOffset % temporalEchoPool.length]!;
+
+  // 統一極速輸入送出
+  const handleQuickSubmit = async () => {
+    const clean = captureText.trim();
+    if (!clean || isLocked) return;
+
+    if (captureMode === 'memory') {
+      await memories.upsert(`mem-${Date.now()}`, {
+        kind: 'episodic',
+        content: clean,
+        tags: ['quick-capture', energyMode.tier.toLowerCase()],
+        importance: 0.75,
+      });
+      showToast(locale === 'en' ? `Spark captured: ${clean}` : `💡 已捕捉靈感至煉金爐：${clean}`);
+    } else if (captureMode === 'task') {
+      await tasks.upsert(`task-${Date.now()}`, {
+        title: clean,
+        status: 'todo',
+      });
+      showToast(locale === 'en' ? `Task created: ${clean}` : `✅ 已建立工作任務：${clean}`);
+    } else if (captureMode === 'card') {
+      await cards.upsert(`card-${Date.now()}`, {
+        cardName: clean,
+        tier: energyMode.tier,
+        elementIndex: cards.items.length % 12,
+        cost: energyMode.tier === 'PEAK' ? 3 : energyMode.tier === 'CORE' ? 2 : 1,
+      });
+      showToast(locale === 'en' ? `Card forged: ${clean}` : `🃏 已鍛造 ${energyMode.tier} 知識卡：${clean}`);
+    } else {
+      await comms.upsert(`comm-${Date.now()}`, {
+        operation: 'outbound',
+        content: clean,
+        language: locale,
+        status: 'draft',
+      });
+      showToast(locale === 'en' ? `Draft saved: ${clean}` : `✉️ 已存入溝通草稿箱：${clean}`);
+    }
+    setCaptureText('');
+  };
+
+  // 切換任務狀態 (todo <-> done)
+  const handleToggleTaskStatus = async (task: (typeof tasks.items)[number]) => {
+    if (isLocked) return;
+    const nextStatus = task.meta.status === 'done' ? 'todo' : 'done';
+    await tasks.upsert(task.id, {
+      ...task.meta,
+      status: nextStatus,
+    });
+    showToast(
+      nextStatus === 'done'
+        ? locale === 'en'
+          ? `Completed: ${task.meta.title}`
+          : `✅ 已完成任務：${task.meta.title}`
+        : locale === 'en'
+          ? `Reopened: ${task.meta.title}`
+          : `↩️ 已重啟任務：${task.meta.title}`
+    );
+  };
+
+  // 雙向互通：將工作台任務推送至萬能精靈 RPG 3×5 戰術矩陣
+  const handleSendTaskToRpg = (title: string) => {
+    const cur = loadRpgState();
+    const res = addQuest(cur, {
+      title,
+      description: '由 JunAiKey 個人工作生產台同步派發',
+      xp: 45,
+      deliverNow: false,
+    });
+    saveRpgState(res.state);
+    setRpgBridge(readRpgBridgeSnapshot());
+    showToast(
+      locale === 'en'
+        ? `Sent "${title}" to OmniCitadel RPG Quests!`
+        : `⚿ 已同步派發【${title}】至萬能精靈 RPG 3×5 戰術矩陣！`
+    );
+  };
+
+  // 真相鎖（SHA-256 封印）
   const handleTruthLock = async () => {
     if (isLocked) return;
+    const activeIds = tasks.items.filter((i) => i.meta.status !== 'done').map((i) => i.id);
     const payload = canonicalStringify({
-      tasks: activeTasks.map((t) => t.id),
+      tasks: activeIds,
       mode: energyMode.tier,
       ts: Date.now(),
     });
@@ -222,42 +466,13 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       sourceOrigin: 'truth-lock-sha256',
       summary: `Hash Lock 封印 [${energyMode.tier}]：${hashHex.slice(0, 16)}…`,
     });
+    showToast(`🔐 SHA-256 真相鎖已封印：${hashHex.slice(0, 12)}…`);
   };
 
-  // 428 懸浮機能鍵：全域 Alt 快捷鍵監聽
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!e.altKey) return;
-      if (e.key === '1') {
-        e.preventDefault();
-        captureInputRef.current?.focus();
-      } else if (e.key === '2') {
-        e.preventDefault();
-        taskInputRef.current?.focus();
-      } else if (e.key === '3') {
-        e.preventDefault();
-        cardInputRef.current?.focus();
-      } else if (e.key.toLowerCase() === 'm') {
-        e.preventDefault();
-        void handleVerifyMerkle();
-      } else if (e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        setIsLocked((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleVerifyMerkle]);
-
-  // --- 熵減煉金爐三大操作 ---
-
-  // A. 收件匣一鍵轉為任務 (omni_memory -> task)
+  // 熵減煉金爐三大流轉動作
   const handlePromoteToTask = async (mem: (typeof inboxItems)[number]) => {
-    const title = (mem.meta.content as string).slice(0, 24);
-    await tasks.upsert(`task-${Date.now()}`, {
-      title,
-      status: 'todo',
-    });
+    const title = String(mem.meta.content ?? '').slice(0, 36);
+    await tasks.upsert(`task-${Date.now()}`, { title, status: 'todo' });
     await auditLogs.upsert(`audit-${Date.now()}`, {
       action: 'UPDATE',
       targetEntityId: mem.id,
@@ -265,15 +480,15 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       sourceOrigin: 'entropy-alchemy-forge',
       summary: `收件匣轉任務：${title}`,
     });
+    showToast(`⚡ 已轉化為任務：${title}`);
   };
 
-  // B. 收件匣一鍵昇華為知識卡牌 (omni_memory -> tcg_card)
   const handlePromoteToCard = async (mem: (typeof inboxItems)[number]) => {
-    const title = (mem.meta.content as string).slice(0, 20);
+    const title = String(mem.meta.content ?? '').slice(0, 24);
     await cards.upsert(`card-${Date.now()}`, {
       cardName: title,
-      tier: energyMode.tier as 'ROOT' | 'CORE' | 'PEAK',
-      elementIndex: 0,
+      tier: energyMode.tier,
+      elementIndex: cards.items.length % 12,
       cost: energyMode.tier === 'PEAK' ? 3 : energyMode.tier === 'CORE' ? 2 : 1,
     });
     await auditLogs.upsert(`audit-${Date.now()}`, {
@@ -283,11 +498,11 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       sourceOrigin: 'entropy-alchemy-forge',
       summary: `煉金晉升為 ${energyMode.tier} 卡牌：${title}`,
     });
+    showToast(`🃏 已煉成為 ${energyMode.tier} 知識卡：${title}`);
   };
 
-  // C. 熵減歸檔（寫入不可竄改的 esg_audit_log 留痕）
   const handleArchiveMemory = async (mem: (typeof inboxItems)[number]) => {
-    const title = (mem.meta.content as string).slice(0, 30);
+    const title = String(mem.meta.content ?? '').slice(0, 30);
     await auditLogs.upsert(`audit-${Date.now()}`, {
       action: 'DELETE',
       targetEntityId: mem.id,
@@ -295,31 +510,48 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       sourceOrigin: 'entropy-alchemy-forge',
       summary: `熵減歸檔：${title}`,
     });
+    showToast(`📦 已熵減歸檔留痕：${title}`);
   };
 
-  // 清理 BroadcastChannel 資源（無漏真智）
+  // 數據分析分頁 Chart.js（僅在 analytics 分頁渲染時啟動，節省記憶體與首屏效能）
   useEffect(() => {
-    return () => client.dispose();
-  }, [client]);
-
-  // 模組健康狀態圖表（lazy-loaded Chart.js）
-  useEffect(() => {
-    if (!chartRef.current) return;
+    if (activeTab !== 'analytics' || !chartRef.current) return;
     let cancelled = false;
     loadChart().then((mod) => {
       if (cancelled || !chartRef.current) return;
-      if (chartInstance.current) chartInstance.current.destroy();
+      if (chartInstance.current && typeof (chartInstance.current as { destroy: () => void }).destroy === 'function') {
+        (chartInstance.current as { destroy: () => void }).destroy();
+      }
       const ctx = chartRef.current.getContext('2d');
       if (!ctx) return;
       chartInstance.current = new mod.Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log', 'omni_memory', 'omni_comm', 'omni_evolution'],
+          labels: ['任務', 'ESG指標', '空間範本', '知識卡', '稽核軌跡', '記憶靈感', '溝通草稿', '進化週報'],
           datasets: [
             {
-              label: '實體數量',
-              data: [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length, memories.items.length, comms.items.length, evolutions.items.length],
-              backgroundColor: ['#38bdf8', '#34d399', '#fbbf24', '#22d3ee', '#2dd4bf', '#a78bfa', '#fb7185', '#f97316'],
+              label: locale === 'en' ? 'Entities' : '實體數量',
+              data: [
+                tasks.items.length,
+                metrics.items.length,
+                templates.items.length,
+                cards.items.length,
+                auditLogs.items.length,
+                memories.items.length,
+                comms.items.length,
+                evolutions.items.length,
+              ],
+              borderRadius: 6,
+              backgroundColor: [
+                '#38bdf8',
+                '#34d399',
+                '#fbbf24',
+                '#d4af37',
+                '#2dd4bf',
+                '#a78bfa',
+                '#fb7185',
+                '#f97316',
+              ],
             },
           ],
         },
@@ -327,42 +559,120 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              ticks: { stepSize: 1, color: '#94a3b8' },
+              grid: { color: 'rgba(148,163,184,0.12)' },
+            },
+          },
         },
       });
     });
     return () => {
       cancelled = true;
-      if (chartInstance.current) {
-        chartInstance.current.destroy();
+      if (chartInstance.current && typeof (chartInstance.current as { destroy: () => void }).destroy === 'function') {
+        (chartInstance.current as { destroy: () => void }).destroy();
         chartInstance.current = null;
       }
     };
-  }, [tasks.items.length, metrics.items.length, templates.items.length, cards.items.length, auditLogs.items.length, memories.items.length, comms.items.length, evolutions.items.length]);
+  }, [
+    activeTab,
+    locale,
+    tasks.items.length,
+    metrics.items.length,
+    templates.items.length,
+    cards.items.length,
+    auditLogs.items.length,
+    memories.items.length,
+    comms.items.length,
+    evolutions.items.length,
+  ]);
 
-
-  const handleExport = async () => {
-    if (exportFormat === 'png') {
-      if (chartRef.current) {
-        const a = document.createElement('a');
-        a.href = chartRef.current.toDataURL('image/png');
-        a.download = 'junaikey-chart.png';
-        a.click();
-      }
-      return;
-    }
-    if (exportFormat === 'pdf') {
+  // 100% 前端可用匯出引擎（離線與 GitHub Pages 皆保證成功）
+  const handleExportFormat = (fmt: 'json' | 'md' | 'csv' | 'png' | 'pdf') => {
+    setExportMenuOpen(false);
+    if (fmt === 'pdf') {
       window.print();
       return;
     }
-    const res = await fetch(`/api/sync/export?format=${exportFormat}`);
-    const blob = await res.blob();
+    if (fmt === 'png') {
+      if (chartRef.current) {
+        const a = document.createElement('a');
+        a.href = chartRef.current.toDataURL('image/png');
+        a.download = `junaikey-analytics-${new Date().toISOString().slice(0, 10)}.png`;
+        a.click();
+        showToast('🖼️ 已下載實體統計圖表 PNG');
+      } else {
+        setActiveTab('analytics');
+        showToast('📊 已切換至數據分析分頁，請再按一次下載圖表 PNG');
+      }
+      return;
+    }
+
+    const stamp = new Date().toISOString().slice(0, 10);
+    let content = '';
+    let mime = 'application/json;charset=utf-8';
+
+    if (fmt === 'json') {
+      content = JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          merkleRoot: snapshot?.rootHash ?? null,
+          truthHash,
+          rpgBridge,
+          entities: {
+            tasks: tasks.items,
+            memories: memories.items,
+            cards: cards.items,
+            metrics: metrics.items,
+            templates: templates.items,
+            comms: comms.items,
+            evolutions: evolutions.items,
+            auditLogs: auditLogs.items,
+          },
+        },
+        null,
+        2
+      );
+    } else if (fmt === 'md') {
+      mime = 'text/markdown;charset=utf-8';
+      const lines = [
+        `# JunAiKey 個人工作生產台快照（${stamp}）`,
+        '',
+        `- Merkle Root: \`${snapshot?.rootHash ?? '未校驗'}\``,
+        `- 本週完成任務：${metricsSummary.completedThisWeek} 項｜煉金卡牌：${metricsSummary.alchemyCount} 張`,
+        `- 精力效價：${energyMode.label} (${valence.toFixed(1)})`,
+        '',
+        '## 任務清單',
+        ...tasks.items.map((x) => `- [${x.meta.status === 'done' ? 'x' : ' '}] ${x.meta.title}`),
+        '',
+        '## 知識與技能卡牌',
+        ...cards.items.map((c) => `- **[${c.meta.tier}]** ${c.meta.cardName} (Cost ${c.meta.cost})`),
+      ];
+      content = lines.join('\n');
+    } else {
+      mime = 'text/csv;charset=utf-8';
+      const rows = [
+        ['entityType', 'id', 'titleOrContent', 'statusOrTier', 'timestamp'],
+        ...tasks.items.map((x) => ['task', x.id, x.meta.title, x.meta.status, String(x.timestamp)]),
+        ...cards.items.map((c) => ['tcg_card', c.id, c.meta.cardName, c.meta.tier, String(c.timestamp)]),
+        ...memories.items.map((m) => ['omni_memory', m.id, String(m.meta.content ?? ''), m.meta.kind, String(m.timestamp)]),
+      ];
+      content = rows
+        .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+    }
+
+    const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `junaikey-export.${exportFormat}`;
+    a.download = `junaikey-workbench-${stamp}.${fmt}`;
     a.click();
     URL.revokeObjectURL(url);
+    showToast(`📥 已匯出 ${fmt.toUpperCase()} 工作台報告`);
   };
 
   if (view === 'rpg') {
@@ -380,558 +690,994 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     evolutions.items.length;
 
   return (
-    <div className="p-4 space-y-4 bg-slate-950 text-slate-100 min-h-screen pb-28" role="main" aria-label={t('app.title')}>
-      {conflictMsg && (
-        <div role="alert" aria-live="assertive" className="p-3 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-sm flex items-center justify-between">
-          <span>{t('conflict.prefix')} {conflictMsg}</span>
-          <button onClick={() => setConflictMsg(null)} aria-label={t('conflict.close')} className="text-amber-300 hover:text-amber-100">✕</button>
-        </div>
-      )}
-      {/* 頂部狀態列與 Merkle Checksum 觸發 */}
-      <header className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/5 backdrop-blur-md border border-white/10">
-        <div>
-          <h1 className="text-lg font-semibold text-amber-400">
-            {t('app.title')}
-          </h1>
-          <p className="text-xs text-slate-400">
-            {t('typebox.line')}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1">
-            {t('summary.week')} <span className="text-emerald-300 font-medium">{metricsSummary.completedThisWeek}</span> {t('summary.items')} ·
-            {t('summary.alchemy')} <span className="text-[#D4AF37] font-medium">{metricsSummary.alchemyCount}</span> {t('summary.cards')} ·
-            {t('summary.archive')} <span className="text-slate-300 font-medium">{metricsSummary.archivedCount}</span> {t('summary.records')} ·
-            {t('summary.energy')}<span className="text-cyan-300">{metricsSummary.energyTrendLabel}</span>
-          </p>
-        </div>
+    <div
+      className="min-h-screen bg-[#0a0f18] bg-[radial-gradient(circle_at_top,#152238_0%,#0a0f18_58%)] text-slate-100 pb-10"
+      role="main"
+      aria-label={t('app.title')}
+    >
+      {/* ====================================================================
+          一、頂部單排極簡主控快捷列（嚴格單排 flex-nowrap，絕不換行！）
+         ==================================================================== */}
+      <header className="sticky top-0 z-40 border-b border-[#d4af37]/25 bg-[#0a0f18]/90 backdrop-blur-xl">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2 flex-nowrap">
+          {/* 左側品牌與連線狀態 */}
+          <div className="flex items-center gap-2 min-w-0 shrink">
+            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#d4af37] to-[#9b7326] text-slate-950 font-black flex items-center justify-center text-sm shrink-0 shadow">
+              ⚿
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xs sm:text-sm font-bold text-[#ebd49a] tracking-wide truncate">
+                {locale === 'en' ? 'JunAiKey Workbench' : 'JunAiKey 個人工作生產台'}
+              </h1>
+              <div className="hidden md:flex items-center gap-1.5 text-[10px] text-slate-400">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>{totalEntityCount} {locale === 'en' ? 'entities' : '筆同步實體'}</span>
+                {snapshot && (
+                  <span className="text-emerald-300 font-mono">
+                    · Merkle {snapshot.rootHash.slice(0, 8)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-3">
-          {snapshot && (
-            <code className="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs">
-              {t('merkle.label')}: {snapshot.rootHash.slice(0, 12)}… ({snapshot.count} {t('merkle.items')})
-            </code>
-          )}
-          <button
-            onClick={() => void handleVerifyMerkle()}
-            disabled={verifying}
-            className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium transition disabled:opacity-50"
+          {/* 右側單排快捷鍵列（嚴格 flex-nowrap，手機桌機皆保持一排） */}
+          <nav
+            aria-label="Workbench Single-Row Shortcuts"
+            className="flex items-center flex-nowrap gap-1.5 shrink-0"
           >
-            {verifying ? t('merkle.calculating') : t('merkle.verify')}
-          </button>
-          <select
-            value={exportFormat}
-            onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}
-            className="px-2 py-1.5 rounded-lg bg-white/10 text-white text-xs"
-            aria-label={t('export')}
-          >
-            <option value="json">JSON</option>
-            <option value="md">MD</option>
-            <option value="csv">CSV</option>
-            <option value="png">PNG</option>
-            <option value="pdf">PDF</option>
-          </select>
-          <button
-            onClick={() => (onOpenRpg ? onOpenRpg() : setView('rpg'))}
-            className="px-3 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#e3c04f] text-slate-950 text-xs font-bold transition shadow-sm"
-          >
-            ⚿ 萬能精靈 RPG
-          </button>
-          <button
-            onClick={() => void handleExport()}
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"
-          >
-            {t('export')}
-          </button>
-          <button
-            onClick={() => {
-              const next: Locale = locale === 'zh-TW' ? 'en' : 'zh-TW';
-              setLocale(next);
-              setLocaleState(next);
-            }}
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition"
-          >
-            {t('locale.toggle')}
-          </button>
+            <button
+              type="button"
+              onClick={() => focusCapture('memory')}
+              title={locale === 'en' ? 'Quick Capture (Alt+1)' : '極速捕捉 (Alt+1)'}
+              aria-label={locale === 'en' ? 'Quick Capture' : '極速捕捉'}
+              className="citadel-toolbar-icon"
+            >
+              <OmniSvgIcon name="icon-spark-capture" size={18} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleVerifyMerkle()}
+              disabled={verifying}
+              title={locale === 'en' ? 'Verify Merkle Root (Alt+M)' : '校驗 Merkle Root (Alt+M)'}
+              aria-label={t('merkle.verify')}
+              className={`citadel-toolbar-icon ${snapshot ? '!border-emerald-400/60 !text-emerald-200' : ''}`}
+            >
+              <OmniSvgIcon name="icon-kernel-lock" size={18} spinning={verifying} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsLocked((prev) => !prev)}
+              aria-pressed={isLocked}
+              title={isLocked ? t('unlock') : t('lock')}
+              aria-label={isLocked ? t('unlock') : t('lock')}
+              className={`citadel-toolbar-icon ${isLocked ? 'citadel-toolbar-icon-active' : ''}`}
+            >
+              <OmniSvgIcon name="icon-layout-lock" size={18} filled={isLocked} />
+            </button>
+
+            {/* 匯出下拉選單（不佔橫向寬度） */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                aria-expanded={exportMenuOpen}
+                aria-label={t('export')}
+                title={locale === 'en' ? 'Export Data (JSON/MD/CSV/PNG/PDF)' : '匯出報告（JSON/MD/CSV/PNG/PDF）'}
+                className={`citadel-toolbar-icon ${exportMenuOpen ? 'citadel-toolbar-icon-active' : ''}`}
+              >
+                <OmniSvgIcon name="icon-backup-export" size={18} />
+              </button>
+              {exportMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-12 z-50 w-44 rounded-xl border border-[#d4af37]/40 bg-[#0f172a]/95 backdrop-blur-xl p-1.5 shadow-2xl space-y-1 text-xs"
+                >
+                  {(
+                    [
+                      ['json', '📦 JSON 完整快照'],
+                      ['md', '📝 Markdown 週報'],
+                      ['csv', '📊 CSV 表格資料'],
+                      ['png', '🖼️ 實體統計圖 PNG'],
+                      ['pdf', '🖨️ 列印 / 存為 PDF'],
+                    ] as const
+                  ).map(([fmt, label]) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleExportFormat(fmt)}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-slate-100 cursor-pointer"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next: Locale = locale === 'zh-TW' ? 'en' : 'zh-TW';
+                setLocale(next);
+                setLocaleState(next);
+              }}
+              aria-label={t('locale.toggle')}
+              title={t('locale.toggle')}
+              className="citadel-toolbar-icon relative"
+            >
+              <OmniSvgIcon name="icon-lang-switch" size={18} />
+              <span className="citadel-icon-badge" aria-hidden="true">
+                {locale === 'en' ? 'EN' : '繁'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => (onOpenRpg ? onOpenRpg() : setView('rpg'))}
+              className="h-10 px-3 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#b58c22] hover:brightness-110 text-slate-950 text-xs font-bold transition shadow-sm flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <span>⚿</span>
+              <span className="hidden sm:inline">{locale === 'en' ? 'OmniSprite RPG' : '萬能精靈 RPG'}</span>
+              <span className="sm:hidden">RPG</span>
+            </button>
+          </nav>
         </div>
       </header>
 
-      {/* 萬能精靈膠囊 */}
-      <OmniSpriteOrb
-        briefing={spriteBriefing}
-        isLocked={isLocked}
-        onAutoOrganize={handleSpriteAutoOrganize}
-        onAskAI={askOmniSpriteAI}
-      />
-
-      {/* 時空回音（Temporal Echo）：每日晨間舊日洞見 */}
-      {temporalEcho && (
-        <div className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#003262]/80 to-[#0ABAB5]/15 border border-[#D4AF37]/30 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 truncate">
-            <span className="px-1.5 py-0.5 rounded bg-[#D4AF37]/20 text-[#D4AF37] font-medium shrink-0">
-              {t('temporal.echo')} · {temporalEcho.source}
+      <div className="max-w-[1380px] mx-auto px-3 sm:px-5 pt-4 space-y-4">
+        {/* 衝突通知橫幅 */}
+        {conflictMsg && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs flex items-center justify-between gap-2"
+          >
+            <span>
+              {t('conflict.prefix')} {conflictMsg}
             </span>
-            <span className="text-slate-200 truncate">{temporalEcho.text}</span>
-          </div>
-          <span className="text-slate-400 shrink-0">#{temporalEcho.tag}</span>
-        </div>
-      )}
-
-      {/* 精力濾鏡滑桿 */}
-      <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="font-medium text-sm text-slate-300">
-            <i className="fa-solid fa-bolt mr-2 text-amber-400"></i>
-            {t('energy.filter')} {valence.toFixed(2)})
-          </h2>
-          <span className={`text-xs font-medium ${energyMode.color}`}>
-            {t('energy.resonance')} {energyMode.label}
-          </span>
-        </div>
-        <input
-          type="range"
-          min="-1"
-          max="1"
-          step="0.1"
-          value={valence}
-          onChange={(e) => setValence(parseFloat(e.target.value))}
-          className="w-full accent-amber-400"
-        />
-      </section>
-
-      {/* 萬能精靈 RPG 即時共振橋接（承上啟下無縫接軌） */}
-      {rpgBridge && (
-        <section className="p-4 rounded-xl bg-gradient-to-r from-[#2b2316]/85 via-[#1c1a16]/85 to-[#0b2a33]/85 border border-[#D4AF37]/40 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="space-y-0.5">
-            <div className="font-semibold text-[#ebd49a] flex items-center gap-2 flex-wrap">
-              <span>⚿ 萬能精靈 RPG 共振橋接 · 《{rpgBridge.worldviewName}》</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#ebd49a] text-[10px]">
-                Lv.{rpgBridge.level} ({rpgBridge.xp} XP)
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 text-[10px]">
-                ✨ 精靈 Lv.{rpgBridge.spriteLevel} · {rpgBridge.spriteStage}
-              </span>
-            </div>
-            <div className="text-slate-300 text-[11px]">
-              碎片 {rpgBridge.shards} · 連勝 {rpgBridge.streak} 天 · 特急件 {rpgBridge.deliveredQuests} 已送達 / {rpgBridge.activeQuests} 進行中 · 7日共鳴 +{rpgBridge.weeklyEvolution.totalXp} XP
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={isLocked}
-              onClick={() =>
-                void evolutions.upsert(`evo-rpg-${Date.now()}`, {
-                  period: rpgBridge.weeklyEvolution.periodLabel || 'weekly',
-                  metrics: {
-                    tasksCompleted: rpgBridge.weeklyEvolution.questsCompleted,
-                    deepWorkHours: Number((rpgBridge.weeklyEvolution.pomodorosCompleted * 0.42).toFixed(1)),
-                    knowledgeOutput: rpgBridge.chroniclesCount,
-                    apiCost: 0,
-                  },
-                  improvements: [`RPG 7日共鳴 +${rpgBridge.weeklyEvolution.totalXp} XP`, `精靈階段：${rpgBridge.spriteStage}`],
-                  technicalDebt: 0,
-                  delta: Number((rpgBridge.weeklyEvolution.totalXp / 500).toFixed(2)),
-                })
-              }
-              className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 font-medium transition disabled:opacity-40"
+              onClick={() => setConflictMsg(null)}
+              aria-label={t('conflict.close')}
+              className="px-2 py-0.5 rounded hover:bg-amber-400/20 text-amber-200 cursor-pointer"
             >
-              寫入進化週報 → omni_evolution
+              ✕
             </button>
           </div>
-        </section>
-      )}
+        )}
 
-      {/* 模組健康狀態圖表 */}
-      <section className="p-4 rounded-xl bg-white/5 border border-white/10">
-        <h2 className="font-medium text-sm text-slate-300 mb-2">
-          <i className="fa-solid fa-chart-bar mr-2 text-amber-400"></i>
-          {t('entity.counts')} ({totalEntityCount})
-        </h2>
-        <div className="h-48 relative">
-          <canvas ref={chartRef} />
-          {totalEntityCount === 0 && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-xs text-slate-400 bg-slate-950/60 rounded-lg pointer-events-none px-4">
-              <div className="text-slate-300 font-medium mb-1">尚未載入雲端同步實體</div>
-              <div>可點擊下方各區塊「新增」建立本地記錄，或由上方「寫入進化週報」匯入萬能精靈 RPG 數據。</div>
+        {/* ==================================================================
+            二、今日執行脈搏 KPI 帶（4 張高資訊密度決策卡）
+           ================================================================== */}
+        <section aria-label="KPI Pulse Strip" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* KPI 1：任務執行進度 */}
+          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+            <div className="flex items-center justify-between text-[11px] text-slate-400">
+              <span>✅ {locale === 'en' ? 'Task Velocity' : '任務推進完成率'}</span>
+              <span className="text-sky-300 font-bold tabular-nums">{taskCompletionPct}%</span>
             </div>
-          )}
-        </div>
-      </section>
+            <div className="text-xl font-bold text-white tabular-nums">
+              {completedTasksCount} <span className="text-xs font-normal text-slate-400">/ {tasks.items.length}</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300"
+                style={{ width: `${taskCompletionPct}%` }}
+              />
+            </div>
+          </div>
 
-      {/* 熵減煉金爐：episodic 收件匣 */}
-      <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-        <h2 className="font-medium text-sm text-violet-300">
-          <i className="fa-solid fa-fire mr-2"></i>
-          {t('inbox.title')} ({memories.items.filter((m) => m.meta.kind === 'episodic').length})
-        </h2>
-        <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-          {inboxItems.map((m) => (
-            <li
-              key={m.id}
-              className="p-2 rounded bg-black/20 flex items-center justify-between gap-2"
-            >
-              <span className="truncate flex-1">{m.meta.content as string}</span>
-              <div className="flex items-center gap-1 shrink-0">
+          {/* KPI 2：熵減煉金收件匣 */}
+          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-slate-400">
+              <span>🔥 {locale === 'en' ? 'Alchemy Inbox' : '熵減收件匣待煉金'}</span>
+              <span className="text-violet-300 font-semibold">{metricsSummary.alchemyCount} 卡</span>
+            </div>
+            <div className="text-xl font-bold text-white tabular-nums">
+              {inboxItems.length}{' '}
+              <span className="text-xs font-normal text-slate-400">
+                {locale === 'en' ? 'sparks' : '筆靈感待處理'}
+              </span>
+            </div>
+            <div className="text-[10.5px] text-slate-400 truncate">
+              {locale === 'en'
+                ? `Archived: ${metricsSummary.archivedCount} · Cards: ${cards.items.length}`
+                : `本週歸檔 ${metricsSummary.archivedCount} 筆 · 知識卡庫 ${cards.items.length} 張`}
+            </div>
+          </div>
+
+          {/* KPI 3：萬能精靈 RPG 即時共振橋接 */}
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#2a2114]/90 to-[#0e2630]/90 border border-[#d4af37]/35 space-y-1.5">
+            <div className="flex items-center justify-between gap-1 text-[11px] text-[#ebd49a] font-semibold">
+              <span className="truncate">⚿ {locale === 'en' ? 'RPG Live Bridge' : '萬能精靈 RPG 橋接'}</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#d4af37]/20 text-[10px] shrink-0">
+                Lv.{rpgBridge?.level ?? 1}
+              </span>
+            </div>
+            <div className="text-xs text-slate-100 font-semibold tabular-nums">
+              💎 {rpgLiveState.elementalCrystals} 水晶 · 🔷 {rpgLiveState.spriteMana} 法力 · 🔥 {rpgBridge?.streak ?? 0} 天
+            </div>
+            <div className="flex items-center justify-between gap-1 pt-0.5">
+              <span className="text-[10px] text-slate-300 truncate">
+                {rpgBridge ? `7日 +${rpgBridge.weeklyEvolution.totalXp} XP` : '本地即時同步'}
+              </span>
+              {rpgBridge && (
                 <button
-                  onClick={() => void handlePromoteToTask(m)}
+                  type="button"
                   disabled={isLocked}
-                  title={t('inbox.title.task')}
-                  className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40 disabled:opacity-40"
+                  onClick={() => {
+                    void evolutions.upsert(`evo-rpg-${Date.now()}`, {
+                      period: rpgBridge.weeklyEvolution.periodLabel || 'weekly',
+                      metrics: {
+                        tasksCompleted: rpgBridge.weeklyEvolution.questsCompleted,
+                        deepWorkHours: Number((rpgBridge.weeklyEvolution.pomodorosCompleted * 0.42).toFixed(1)),
+                        knowledgeOutput: rpgBridge.chroniclesCount,
+                        apiCost: 0,
+                      },
+                      improvements: [
+                        `RPG 7日共鳴 +${rpgBridge.weeklyEvolution.totalXp} XP`,
+                        `精靈階段：${rpgBridge.spriteStage}`,
+                      ],
+                      technicalDebt: 0,
+                      delta: Number((rpgBridge.weeklyEvolution.totalXp / 500).toFixed(2)),
+                    });
+                    showToast('📈 已將 RPG 7 日進化戰果寫入 omni_evolution！');
+                  }}
+                  className="px-2 py-0.5 rounded-md bg-amber-400/20 hover:bg-amber-400/35 border border-amber-300/40 text-amber-100 text-[10px] font-bold cursor-pointer disabled:opacity-40 shrink-0"
                 >
-                  {t('inbox.promote.task')}
+                  寫入週報
                 </button>
-                <button
-                  onClick={() => void handlePromoteToCard(m)}
+              )}
+            </div>
+          </div>
+
+          {/* KPI 4：精力模式與 SHA-256 真相鎖 */}
+          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1.5">
+            <div className="flex items-center justify-between gap-1 text-[11px] text-slate-400">
+              <span>⚡ {locale === 'en' ? 'Resonance & Lock' : '精力共振＆真相鎖'}</span>
+              <span className={`px-1.5 py-0.5 rounded-full border text-[9.5px] font-bold ${energyMode.badgeClass}`}>
+                {energyMode.tier}
+              </span>
+            </div>
+            <div className="text-xs font-semibold text-slate-100 truncate">
+              {truthHash ? `🔐 ${truthHash.slice(0, 14)}…` : energyMode.label}
+            </div>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[10px] text-slate-400 truncate">
+                {locale === 'en' ? metricsSummary.energyTrendLabel : `趨勢：${metricsSummary.energyTrendLabel}`}
+              </span>
+              <button
+                type="button"
+                disabled={isLocked}
+                onClick={() => void handleTruthLock()}
+                className="px-2 py-0.5 rounded-md bg-[#0abab5]/20 hover:bg-[#0abab5]/35 border border-[#0abab5]/40 text-cyan-200 text-[10px] font-bold cursor-pointer disabled:opacity-40 shrink-0"
+              >
+                {truthHash ? '重新封印' : '🔐 真相鎖'}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================================================================
+            三、主畫布 12 欄 Bento 佈局（左 8 主工作區 + 右 4 常駐智慧幕僚欄）
+           ================================================================== */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* 左側主工作區（8 cols） */}
+          <div className="lg:col-span-8 space-y-4">
+            {/* 極速統合輸入列（支援 Alt+1 靈感 / Alt+2 任務 / Alt+3 知識卡 / 溝通草稿） */}
+            <section className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(
+                    [
+                      ['memory', '💡 捕捉靈感', 'Alt+1'],
+                      ['task', '✅ 新增任務', 'Alt+2'],
+                      ['card', '🃏 鍛造知識卡', 'Alt+3'],
+                      ['comm', '✉️ 溝通草稿', ''],
+                    ] as const
+                  ).map(([mode, label, hint]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setCaptureMode(mode)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer border ${
+                        captureMode === mode
+                          ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#ebd49a]'
+                          : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {label} {hint && <span className="opacity-65 text-[9.5px] ml-0.5">{hint}</span>}
+                    </button>
+                  ))}
+                </div>
+                {isLocked && (
+                  <span className="text-[10.5px] text-amber-300 font-semibold">
+                    🔒 版面已鎖定（Alt+L 解鎖）
+                  </span>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  ref={captureInputRef}
+                  type="text"
+                  value={captureText}
                   disabled={isLocked}
-                  title={t('inbox.title.card')}
-                  className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/40 disabled:opacity-40"
-                >
-                  {t('inbox.promote.card')}
-                </button>
+                  onChange={(e) => setCaptureText(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && void handleQuickSubmit()}
+                  placeholder={
+                    captureMode === 'memory'
+                      ? '閃現靈感、文章筆記或待處理想法…（按 Enter 投入熵減煉金爐）'
+                      : captureMode === 'task'
+                        ? '輸入具體下一步行動任務…（按 Enter 新增，可再一鍵派發至 RPG）'
+                        : captureMode === 'card'
+                          ? `輸入知識原則名稱…（將以當前 ${energyMode.tier} 精力階級鍛造卡牌）`
+                          : '輸入對外溝通訊息或公告草稿…（按 Enter 存檔）'
+                  }
+                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#d4af37] disabled:opacity-40"
+                />
                 <button
-                  onClick={() => void handleArchiveMemory(m)}
-                  disabled={isLocked}
-                  title={t('inbox.title.archive')}
-                  className="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400 hover:bg-slate-500/40 disabled:opacity-40"
+                  type="button"
+                  disabled={isLocked || !captureText.trim()}
+                  onClick={() => void handleQuickSubmit()}
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0abab5] to-[#00829c] hover:brightness-110 text-slate-950 font-bold text-xs transition shrink-0 cursor-pointer disabled:opacity-40"
                 >
-                  {t('inbox.archive')}
+                  {locale === 'en' ? 'Create' : '送出建立'}
                 </button>
               </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </section>
 
-      {/* Bento Box 四宮格：四大實體即時操作 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* 1. task */}
-        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-sky-300">
-              task ({filteredTasks.length}/{tasks.items.length})
-            </h2>
-            <button
-              onClick={() =>
-                void tasks.upsert(`task-${Date.now()}`, {
-                  title: '檢視邊緣同步延遲',
-                  status: 'todo',
-                })
-              }
-              disabled={isLocked}
-              className="px-2 py-1 text-xs rounded bg-sky-600/80 hover:bg-sky-500 disabled:opacity-40"
+            {/* 三大工作情境分頁列（清晰分流，終結 8 張凌亂原始表） */}
+            <div
+              className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/10"
+              role="tablist"
+              aria-label="Workbench Views"
             >
-              {t('btn.add')}
-            </button>
-          </div>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {filteredTasks.map((t) => (
-              <li key={t.id} className="flex justify-between p-2 rounded bg-black/20">
-                <span>{t.meta.title}</span>
-                <span className="text-slate-400">{t.meta.status}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 2. esg_metric */}
-        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-emerald-300">
-              esg_metric ({metrics.items.length})
-            </h2>
-            <button
-              onClick={() =>
-                void metrics.upsert(`esg-${Date.now()}`, {
-                  metricCode: 'ISO-14064-1-S1',
-                  value: 12.4,
-                  unit: 'tCO2e',
-                  reportingPeriod: '2026-Q4',
-                  sourceOrigin: 'erp-iot-01',
-                })
-              }
-              className="px-2 py-1 text-xs rounded bg-emerald-600/80 hover:bg-emerald-500"
-            >
-              {t('btn.add')}
-            </button>
-          </div>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {metrics.items.map((m) => (
-              <li key={m.id} className="flex justify-between p-2 rounded bg-black/20">
-                <span>{m.meta.metricCode}</span>
-                <span className="text-emerald-400">
-                  {m.meta.value} {m.meta.unit}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 3. space_template */}
-        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-amber-300">
-              space_template ({templates.items.length})
-            </h2>
-            <button
-              onClick={() =>
-                void templates.upsert(`tpl-${Date.now()}`, {
-                  name: 'ESG 指揮 Bento',
-                  mode: 'bento',
-                  slotCount: 4,
-                  locked: true,
-                })
-              }
-              className="px-2 py-1 text-xs rounded bg-amber-600/80 hover:bg-amber-500"
-            >
-              {t('btn.add')}
-            </button>
-          </div>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {templates.items.map((tpl) => (
-              <li key={tpl.id} className="flex justify-between p-2 rounded bg-black/20">
-                <span>
-                  {tpl.meta.name} {tpl.meta.locked ? <i className="fa-solid fa-lock text-amber-400"></i> : ''}
-                </span>
-                <span className="text-slate-400">
-                  {tpl.meta.mode} · {tpl.meta.slotCount} slots
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 4. tcg_card */}
-        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-[#D4AF37]">
-              {t('card.knowledge')} ({cards.items.length})
-            </h2>
-            <span className={`text-[11px] font-medium ${energyMode.color}`}>
-              {t('energy.resonance')} {energyMode.label}
-            </span>
-          </div>
-          <button
-            onClick={() =>
-              void cards.upsert(`card-${Date.now()}`, {
-                cardName: '萬能元鑰·核心',
-                tier: 'CORE',
-                elementIndex: 5,
-                cost: 2,
-              })
-            }
-            className="px-2 py-1 text-xs rounded bg-cyan-600/80 hover:bg-cyan-500"
-          >
-            + 新增
-          </button>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {recommendedCards.map((c) => {
-              const isMatched = c.meta.tier === energyMode.tier;
-              return (
-                <li
-                  key={c.id}
-                  className={`flex justify-between p-2 rounded border transition ${
-                    isMatched
-                      ? 'bg-amber-500/10 border-[#D4AF37]/40'
-                      : 'bg-black/20 border-transparent opacity-70'
+              {(
+                [
+                  ['focus', locale === 'en' ? '⚡ Focus & Alchemy' : '⚡ 行動與煉金'],
+                  ['analytics', locale === 'en' ? '📊 Analytics & Evo' : '📊 數據與進化'],
+                  ['vault', locale === 'en' ? '🛡️ Vault & Audit' : '🛡️ 稽核與系統'],
+                ] as const
+              ).map(([tabId, label]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tabId}
+                  onClick={() => setActiveTab(tabId)}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    activeTab === tabId
+                      ? 'bg-[#d4af37] text-slate-950 shadow'
+                      : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <span>
-                    <span className="text-[#D4AF37] font-medium">[{c.meta.tier}]</span>{' '}
-                    {c.meta.cardName}
-                  </span>
-                  <span className="text-slate-400">
-                    {isMatched ? t('card.recommended') : `${t('card.element')}${c.meta.elementIndex}`}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                  {label}
+                </button>
+              ))}
+            </div>
 
-        {/* 5. esg_audit_log */}
-        <section className="md:col-span-2 p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-teal-300">
-              esg_audit_log ({auditLogs.items.length})
-            </h2>
-            <button
-              onClick={() =>
-                void auditLogs.upsert(`audit-${Date.now()}`, {
-                  action: 'VERIFY',
-                  targetEntityId: 'esg-2026-q4-01',
-                  actorId: 'workbench-user',
-                  sourceOrigin: 'manual-check',
-                  summary: '手動觸發 Merkle 查驗',
-                })
-              }
-              className="px-2 py-1 text-xs rounded bg-teal-600/80 hover:bg-teal-500"
-            >
-              {t('btn.add.audit')}
-            </button>
+            {/* --------------------------------------------------------------
+                TAB 1：⚡ 行動與煉金（任務清單 + 熵減煉金爐 + 知識卡牌庫）
+               -------------------------------------------------------------- */}
+            {activeTab === 'focus' && (
+              <div className="space-y-4">
+                {/* 1. 任務執行面板 */}
+                <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-sky-300 flex items-center gap-2">
+                      <span>✅ {locale === 'en' ? 'Action Tasks' : '核心執行任務'}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-[11px] text-sky-200 tabular-nums">
+                        {filteredTasks.length}/{tasks.items.length}
+                      </span>
+                    </h2>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={locale === 'en' ? 'Filter tasks…' : '搜尋任務…'}
+                        className="w-32 sm:w-44 px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+                      />
+                      {(['all', 'active', 'done'] as const).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setTaskFilter(f)}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition ${
+                            taskFilter === f
+                              ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
+                              : 'bg-white/5 text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {f === 'all' ? '全部' : f === 'active' ? '進行中' : '已完成'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {filteredTasks.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-slate-400 rounded-xl bg-black/20 border border-dashed border-white/10">
+                      目前尚無符合條件的任務，可在上方切至「✅ 新增任務」立即建立！
+                    </div>
+                  ) : (
+                    <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                      {filteredTasks.map((item) => {
+                        const isDone = item.meta.status === 'done';
+                        return (
+                          <li
+                            key={item.id}
+                            className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
+                              isDone
+                                ? 'bg-emerald-950/20 border-emerald-500/20 opacity-75'
+                                : 'bg-black/25 border-white/10 hover:border-sky-400/40'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => void handleToggleTaskStatus(item)}
+                              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer disabled:opacity-40"
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11px] shrink-0 ${
+                                  isDone
+                                    ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold'
+                                    : 'border-sky-400/60 text-transparent hover:border-sky-300'
+                                }`}
+                              >
+                                ✓
+                              </span>
+                              <span
+                                className={`text-xs sm:text-sm truncate ${
+                                  isDone ? 'line-through text-slate-400' : 'text-slate-100 font-medium'
+                                }`}
+                              >
+                                {item.meta.title}
+                              </span>
+                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {!isDone && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSendTaskToRpg(item.meta.title)}
+                                  title="同步派發至萬能精靈 RPG 3×5 戰術矩陣"
+                                  className="px-2 py-1 rounded-lg bg-[#d4af37]/15 hover:bg-[#d4af37]/30 border border-[#d4af37]/40 text-[#ebd49a] text-[10.5px] font-semibold cursor-pointer"
+                                >
+                                  ⚿ 送進 RPG
+                                </button>
+                              )}
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                  isDone
+                                    ? 'bg-emerald-500/20 text-emerald-300'
+                                    : 'bg-sky-500/15 text-sky-300'
+                                }`}
+                              >
+                                {isDone ? '已完成' : '待辦'}
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+
+                {/* 2. 熵減煉金爐 + 知識卡牌雙欄 */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* 熵減煉金爐 */}
+                  <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-bold text-violet-300">
+                        🔥 {t('inbox.title')} ({inboxItems.length})
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => focusCapture('memory')}
+                        className="text-[11px] text-violet-300 hover:text-violet-100 cursor-pointer"
+                      >
+                        + 投入靈感
+                      </button>
+                    </div>
+                    {inboxItems.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-slate-400 rounded-xl bg-black/20 border border-dashed border-white/10">
+                        收件匣已清空零熵！靈感隨時按 <kbd className="px-1 rounded bg-white/10">Alt+1</kbd> 捕捉。
+                      </div>
+                    ) : (
+                      <ul className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        {inboxItems.map((m) => (
+                          <li
+                            key={m.id}
+                            className="p-2.5 rounded-xl bg-black/25 border border-white/10 space-y-2"
+                          >
+                            <div className="text-xs text-slate-200 leading-relaxed break-words">
+                              {String(m.meta.content ?? '')}
+                            </div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => void handlePromoteToTask(m)}
+                                disabled={isLocked}
+                                className="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                              >
+                                ✅ {t('inbox.promote.task')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handlePromoteToCard(m)}
+                                disabled={isLocked}
+                                className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-[#ebd49a] text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                              >
+                                🃏 {t('inbox.promote.card')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleArchiveMemory(m)}
+                                disabled={isLocked}
+                                className="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-slate-500/35 text-slate-300 text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                              >
+                                📦 {t('inbox.archive')}
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+
+                  {/* 知識與技能卡牌 */}
+                  <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-sm font-bold text-[#ebd49a]">
+                        🃏 {t('card.knowledge')} ({cards.items.length})
+                      </h2>
+                      <span className={`text-[10.5px] font-semibold ${energyMode.color}`}>
+                        {energyMode.tier} 優先
+                      </span>
+                    </div>
+                    {recommendedCards.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-slate-400 rounded-xl bg-black/20 border border-dashed border-white/10">
+                        尚無知識卡，按 <kbd className="px-1 rounded bg-white/10">Alt+3</kbd> 或從左側煉金爐昇華建立！
+                      </div>
+                    ) : (
+                      <ul className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                        {recommendedCards.map((c) => {
+                          const isMatched = c.meta.tier === energyMode.tier;
+                          return (
+                            <li
+                              key={c.id}
+                              className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-xs transition ${
+                                isMatched
+                                  ? 'bg-[#d4af37]/15 border-[#d4af37]/45 text-white'
+                                  : 'bg-black/25 border-white/5 text-slate-300 opacity-80'
+                              }`}
+                            >
+                              <span className="truncate">
+                                <span className="text-[#ebd49a] font-bold mr-1">[{c.meta.tier}]</span>
+                                {c.meta.cardName}
+                              </span>
+                              <span className="text-[10px] shrink-0 px-2 py-0.5 rounded-full bg-black/30 text-slate-300">
+                                {isMatched ? '★ 推薦' : `費 ${c.meta.cost}`}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </section>
+                </div>
+              </div>
+            )}
+
+            {/* --------------------------------------------------------------
+                TAB 2：📊 數據與進化（圖表 + 進化週報 + ESG 指標 + 空間範本）
+               -------------------------------------------------------------- */}
+            {activeTab === 'analytics' && (
+              <div className="space-y-4">
+                <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#ebd49a]">
+                      📊 八大核心實體健康分佈（共 {totalEntityCount} 筆）
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => handleExportFormat('png')}
+                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-slate-200 cursor-pointer"
+                    >
+                      🖼️ 下載圖表 PNG
+                    </button>
+                  </div>
+                  <div className="h-52 relative">
+                    <canvas ref={chartRef} />
+                    {totalEntityCount === 0 && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-xs text-slate-400 bg-slate-950/60 rounded-xl pointer-events-none px-4">
+                        <div className="text-slate-200 font-semibold mb-1">尚未建立工作台同步實體</div>
+                        <div>可在「⚡ 行動與煉金」新增任務或靈感，或點擊 KPI 卡「寫入週報」匯入 RPG 成長數據。</div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* 進化週報 */}
+                <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-orange-300">
+                      🚀 自我進化週報 · omni_evolution ({evolutions.items.length})
+                    </h2>
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => {
+                        void evolutions.upsert(`evo-${Date.now()}`, {
+                          period: `W-${new Date().toISOString().slice(0, 10)}`,
+                          metrics: {
+                            tasksCompleted: completedTasksCount,
+                            deepWorkHours: Number((completedTasksCount * 0.75).toFixed(1)),
+                            knowledgeOutput: cards.items.length,
+                            apiCost: 0,
+                          },
+                          improvements: ['依據當前工作台實況自動結算進化指標'],
+                          technicalDebt: 0,
+                          delta: Number(((completedTasksCount + cards.items.length) * 0.05).toFixed(2)),
+                        });
+                        showToast('🚀 已依當前實況結算並寫入一筆進化週報！');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-orange-500/20 hover:bg-orange-500/35 border border-orange-400/40 text-orange-200 text-xs font-semibold cursor-pointer disabled:opacity-40"
+                    >
+                      + 立即結算週報
+                    </button>
+                  </div>
+                  <ul className="space-y-1.5 text-xs max-h-48 overflow-y-auto">
+                    {evolutions.items.map((e) => (
+                      <li key={e.id} className="p-2.5 rounded-xl bg-black/25 border border-white/10 flex justify-between gap-2">
+                        <span>
+                          <span className="text-orange-300 font-bold">[{e.meta.period}]</span>{' '}
+                          任務 {e.meta.metrics?.tasksCompleted} · 深度工作 {e.meta.metrics?.deepWorkHours}h · 知識產出{' '}
+                          {e.meta.metrics?.knowledgeOutput}
+                        </span>
+                        <span className="text-emerald-300 font-mono shrink-0">Δ +{e.meta.delta}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                {/* ESG 指標 & 空間範本 */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+                    <h2 className="text-sm font-bold text-emerald-300">
+                      🌿 ESG 指標監測 ({metrics.items.length})
+                    </h2>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={metricCodeInput}
+                        onChange={(e) => setMetricCodeInput(e.target.value)}
+                        placeholder="指標代碼（如 ISO-14064）"
+                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/35 border border-white/10 text-xs text-white"
+                      />
+                      <input
+                        type="number"
+                        value={metricValueInput}
+                        onChange={(e) => setMetricValueInput(e.target.value)}
+                        placeholder="數值"
+                        className="w-20 px-2 py-1.5 rounded-lg bg-black/35 border border-white/10 text-xs text-white"
+                      />
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => {
+                          const code = metricCodeInput.trim() || 'ISO-14064-1-S1';
+                          const val = Number(metricValueInput) || 12.4;
+                          void metrics.upsert(`esg-${Date.now()}`, {
+                            metricCode: code,
+                            value: val,
+                            unit: 'tCO2e',
+                            reportingPeriod: '2026-Q4',
+                            sourceOrigin: 'personal-workbench',
+                          });
+                          setMetricCodeInput('');
+                          setMetricValueInput('');
+                          showToast(`🌿 已記錄 ESG 指標：${code} (${val})`);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-xs font-bold cursor-pointer disabled:opacity-40"
+                      >
+                        ＋
+                      </button>
+                    </div>
+                    <ul className="space-y-1.5 text-xs max-h-40 overflow-y-auto">
+                      {metrics.items.map((m) => (
+                        <li key={m.id} className="flex justify-between p-2 rounded-lg bg-black/25">
+                          <span>{m.meta.metricCode}</span>
+                          <span className="text-emerald-300 font-mono">
+                            {m.meta.value} {m.meta.unit}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+
+                  <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+                    <h2 className="text-sm font-bold text-amber-300">
+                      📐 空間版型範本 ({templates.items.length})
+                    </h2>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={templateNameInput}
+                        onChange={(e) => setTemplateNameInput(e.target.value)}
+                        placeholder="輸入空間版型名稱（如 深度專注 Bento）"
+                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/35 border border-white/10 text-xs text-white"
+                      />
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => {
+                          const name = templateNameInput.trim() || 'JunAiKey 指揮 Bento';
+                          void templates.upsert(`tpl-${Date.now()}`, {
+                            name,
+                            mode: 'bento',
+                            slotCount: 4,
+                            locked: isLocked,
+                          });
+                          setTemplateNameInput('');
+                          showToast(`📐 已建立空間版型：${name}`);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-xs font-bold cursor-pointer disabled:opacity-40"
+                      >
+                        ＋
+                      </button>
+                    </div>
+                    <ul className="space-y-1.5 text-xs max-h-40 overflow-y-auto">
+                      {templates.items.map((tpl) => (
+                        <li key={tpl.id} className="flex justify-between p-2 rounded-lg bg-black/25">
+                          <span>
+                            {tpl.meta.name} {tpl.meta.locked ? '🔒' : ''}
+                          </span>
+                          <span className="text-slate-400">
+                            {tpl.meta.mode} · {tpl.meta.slotCount} 格
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
+              </div>
+            )}
+
+            {/* --------------------------------------------------------------
+                TAB 3：🛡️ 稽核與系統（Merkle 控制台 + 溝通草稿箱 + 稽核軌跡）
+               -------------------------------------------------------------- */}
+            {activeTab === 'vault' && (
+              <div className="space-y-4">
+                {/* Merkle & SHA-256 控制台 */}
+                <section className="p-4 rounded-2xl bg-gradient-to-r from-[#0d2226] to-[#121926] border border-teal-500/35 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold text-teal-300">
+                        🛡️ Merkle Root ＆ SHA-256 真相鎖控制台
+                      </h2>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        即時驗證全部 8 類同步實體完整性，留存不可竄改的加密雜湊指紋。
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleVerifyMerkle()}
+                        disabled={verifying}
+                        className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer disabled:opacity-40"
+                      >
+                        {verifying ? '計算中…' : '計算 Merkle Root'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleTruthLock()}
+                        disabled={isLocked}
+                        className="px-3 py-1.5 rounded-lg bg-[#d4af37]/20 hover:bg-[#d4af37]/35 border border-[#d4af37]/50 text-[#ebd49a] text-xs font-bold cursor-pointer disabled:opacity-40"
+                      >
+                        🔐 封印真相鎖
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+                    <div className="p-2.5 rounded-xl bg-black/35 border border-white/10 truncate">
+                      <span className="text-slate-400">Merkle: </span>
+                      <span className="text-emerald-300">
+                        {snapshot ? `${snapshot.rootHash.slice(0, 28)}… (${snapshot.count} 筆)` : '尚未執行校驗'}
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-black/35 border border-white/10 truncate">
+                      <span className="text-slate-400">Truth SHA-256: </span>
+                      <span className="text-amber-300">
+                        {truthHash ? `${truthHash.slice(0, 28)}…` : '尚未封印'}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 溝通草稿箱 */}
+                <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-rose-300">
+                      ✉️ 溝通草稿箱 · omni_comm ({comms.items.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => focusCapture('comm')}
+                      className="text-xs text-rose-300 hover:text-rose-100 cursor-pointer"
+                    >
+                      + 撰寫草稿
+                    </button>
+                  </div>
+                  {comms.items.length === 0 ? (
+                    <div className="py-4 text-center text-xs text-slate-400 rounded-xl bg-black/20">
+                      目前尚無溝通草稿。
+                    </div>
+                  ) : (
+                    <ul className="space-y-1.5 text-xs max-h-44 overflow-y-auto">
+                      {comms.items.map((c) => (
+                        <li
+                          key={c.id}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/25 border border-white/10"
+                        >
+                          <span className="truncate">{String(c.meta.content ?? '')}</span>
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => {
+                              const nextSt = c.meta.status === 'sent' ? 'draft' : 'sent';
+                              void comms.upsert(c.id, { ...c.meta, status: nextSt });
+                            }}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 cursor-pointer ${
+                              c.meta.status === 'sent'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : 'bg-rose-500/20 text-rose-200'
+                            }`}
+                          >
+                            {c.meta.status === 'sent' ? '已發送' : '草稿（點此標記已送）'}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                {/* 不可竄改稽核軌跡 */}
+                <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-teal-300">
+                      📜 不可竄改稽核軌跡 · esg_audit_log ({filteredAudits.length})
+                    </h2>
+                    <input
+                      type="text"
+                      value={auditFilter}
+                      onChange={(e) => setAuditFilter(e.target.value)}
+                      placeholder="篩選動作或摘要…"
+                      className="w-40 px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-xs text-white"
+                    />
+                  </div>
+                  <ul className="space-y-1.5 text-xs max-h-60 overflow-y-auto">
+                    {filteredAudits.map((log) => (
+                      <li
+                        key={log.id}
+                        className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/25 border border-white/5"
+                      >
+                        <span className="truncate">
+                          <span className="text-teal-300 font-bold mr-1">[{log.meta.action}]</span>
+                          {log.meta.summary ?? log.meta.targetEntityId}
+                        </span>
+                        <span className="text-[10px] text-slate-400 shrink-0">{log.meta.sourceOrigin}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+            )}
           </div>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {auditLogs.items.map((log) => (
-              <li key={log.id} className="flex justify-between gap-2 p-2 rounded bg-black/20">
-                <span>
-                  <span className="text-teal-400 font-medium">[{log.meta.action}]</span>{' '}
-                  {log.meta.targetEntityId} — {log.meta.summary ?? t('audit.noremark')}
+
+          {/* 右側常駐智慧幕僚欄（4 cols，桌機 sticky） */}
+          <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+            {/* 1. 萬能精靈 360° 智慧幕僚卡 */}
+            <OmniSpriteOrb
+              briefing={spriteBriefing}
+              isLocked={isLocked}
+              locale={locale}
+              onAutoOrganize={handleSpriteAutoOrganize}
+              onAskAI={askOmniSpriteAI}
+            />
+
+            {/* 2. 精力效價共振控制卡（3 鍵一鍵模式 + 微調滑桿） */}
+            <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-slate-200">
+                  ⚡ {locale === 'en' ? 'Energy Valence Filter' : '精力效價共振儀'}
+                </h2>
+                <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${energyMode.badgeClass}`}>
+                  {energyMode.label} ({valence.toFixed(1)})
                 </span>
-                <span className="text-slate-400 shrink-0">{log.meta.sourceOrigin}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    [-0.6, '🌱 ROOT', '低耗整理'],
+                    [0.1, '💠 CORE', '穩定推進'],
+                    [0.8, '🔥 PEAK', '高能衝刺'],
+                  ] as const
+                ).map(([val, title, sub]) => (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => setValence(val)}
+                    className={`py-1.5 px-2 rounded-xl border text-center transition cursor-pointer ${
+                      (val < 0 && valence <= -0.2) ||
+                      (val > 0.4 && valence >= 0.4) ||
+                      (val >= 0 && val <= 0.4 && valence > -0.2 && valence < 0.4)
+                        ? 'bg-white/12 border-[#d4af37] text-white'
+                        : 'bg-black/25 border-white/10 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold">{title}</div>
+                    <div className="text-[9.5px] opacity-80">{sub}</div>
+                  </button>
+                ))}
+              </div>
+              <input
+                type="range"
+                min="-1"
+                max="1"
+                step="0.1"
+                value={valence}
+                onChange={(e) => setValence(parseFloat(e.target.value))}
+                aria-label="精力效價微調滑桿"
+                className="w-full accent-[#d4af37] cursor-pointer"
+              />
+            </section>
 
-        {/* 6. omni_memory */}
-        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-violet-300">
-              omni_memory ({memories.items.length})
-            </h2>
-            <button
-              onClick={() =>
-                void memories.upsert(`mem-${Date.now()}`, {
-                  kind: 'episodic',
-                  content: '今日靈感：TypeBox AOT 驗證',
-                  tags: ['idea', 'typebox'],
-                  importance: 0.8,
-                })
-              }
-              className="px-2 py-1 text-xs rounded bg-violet-600/80 hover:bg-violet-500"
-            >
-              {t('btn.add.memory')}
-            </button>
-          </div>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {memories.items.map((m) => (
-              <li key={m.id} className="flex justify-between p-2 rounded bg-black/20">
-                <span>{m.meta.content?.toString().slice(0, 40)}</span>
-                <span className="text-violet-400">{m.meta.kind}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 7. omni_comm */}
-        <section className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-rose-300">
-              omni_comm ({comms.items.length})
-            </h2>
-            <button
-              onClick={() =>
-                void comms.upsert(`comm-${Date.now()}`, {
-                  operation: 'outbound',
-                  content: '技術更新通知草稿',
-                  language: 'zh-TW',
-                  status: 'draft',
-                })
-              }
-              className="px-2 py-1 text-xs rounded bg-rose-600/80 hover:bg-rose-500"
-            >
-              {t('btn.add.comm')}
-            </button>
-          </div>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {comms.items.map((c) => (
-              <li key={c.id} className="flex justify-between p-2 rounded bg-black/20">
-                <span>{c.meta.content?.toString().slice(0, 40)}</span>
-                <span className="text-rose-400">{c.meta.status ?? c.meta.operation}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 8. omni_evolution */}
-        <section className="md:col-span-2 p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-sm text-orange-300">
-              omni_evolution ({evolutions.items.length})
-            </h2>
-            <button
-              onClick={() =>
-                void evolutions.upsert(`evo-${Date.now()}`, {
-                  period: '2026-W51',
-                  metrics: { tasksCompleted: 12, deepWorkHours: 18.5, knowledgeOutput: 3, apiCost: 0.42 },
-                  improvements: ['減少重複任務', '提升知識複利'],
-                  technicalDebt: 0.12,
-                  delta: 0.15,
-                })
-              }
-              className="px-2 py-1 text-xs rounded bg-orange-600/80 hover:bg-orange-500"
-            >
-              {t('btn.add.evo')}
-            </button>
-          </div>
-          <ul className="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
-            {evolutions.items.map((e) => (
-              <li key={e.id} className="flex justify-between gap-2 p-2 rounded bg-black/20">
-                <span>
-                  <span className="text-orange-400 font-medium">[{e.meta.period}]</span>{' '}
-                  任務 {e.meta.metrics?.tasksCompleted} · 深度工作 {e.meta.metrics?.deepWorkHours}h
+            {/* 3. 時空回音卡片 */}
+            <section className="p-4 rounded-2xl bg-gradient-to-br from-[#0d1f36]/90 to-[#0d2a2f]/80 border border-[#d4af37]/30 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#ebd49a]">
+                  ⏳ {t('temporal.echo')} · {temporalEcho.source}
                 </span>
-                <span className="text-slate-400 shrink-0">debt: {e.meta.technicalDebt}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+                <button
+                  type="button"
+                  onClick={() => setEchoOffset((n) => n + 1)}
+                  className="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] text-slate-200 cursor-pointer"
+                >
+                  ↻ 換一則
+                </button>
+              </div>
+              <p className="text-xs text-slate-100 leading-relaxed">{temporalEcho.text}</p>
+              <div className="text-[10px] text-cyan-300/80">#{temporalEcho.tag}</div>
+            </section>
+
+            {/* 4. 鍵盤快捷鍵速查 */}
+            <div className="px-3.5 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-[10.5px] text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
+              <span><kbd className="px-1 rounded bg-white/10 text-slate-200">Alt+1</kbd> 靈感</span>
+              <span><kbd className="px-1 rounded bg-white/10 text-slate-200">Alt+2</kbd> 任務</span>
+              <span><kbd className="px-1 rounded bg-white/10 text-slate-200">Alt+3</kbd> 卡牌</span>
+              <span><kbd className="px-1 rounded bg-white/10 text-slate-200">Alt+M</kbd> Merkle</span>
+              <span><kbd className="px-1 rounded bg-white/10 text-slate-200">Alt+L</kbd> 鎖定</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* 428 懸浮機能鍵 (FloatingCoreDeck)：底部液態玻璃控制列 */}
-      <nav
-        aria-label="FloatingCoreDeck"
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#001b36]/80 backdrop-blur-xl border border-white/15 shadow-2xl text-xs"
-      >
-        <button
-          onClick={() => captureInputRef.current?.focus()}
-          className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/35"
-          title="Alt + 1"
+      {/* 輕量回饋 Toast */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#131d2d]/95 border border-[#d4af37]/60 text-[#f6f0e2] text-xs font-medium shadow-2xl whitespace-nowrap"
         >
-          {t('float.capture')}
-        </button>
-        <button
-          onClick={() => taskInputRef.current?.focus()}
-          className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/35"
-          title="Alt + 2"
-        >
-          {t('float.task')}
-        </button>
-        <button
-          onClick={() => cardInputRef.current?.focus()}
-          className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-[#D4AF37] hover:bg-amber-500/35"
-          title="Alt + 3"
-        >
-          {t('float.card')}
-        </button>
-
-        <span className="h-4 w-px bg-white/15 mx-1" />
-
-        <button
-          onClick={() => void handleTruthLock()}
-          disabled={isLocked}
-          className="px-2.5 py-1.5 rounded-lg bg-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/35 disabled:opacity-40"
-          title="SHA-256 封印當前聚焦狀態"
-        >
-          {truthHash ? `${t('truth.locked')} ${truthHash.slice(0, 6)}…` : t('truth.lock')}
-        </button>
-        <button
-          onClick={() => void handleVerifyMerkle()}
-          className="px-2.5 py-1.5 rounded-lg bg-[#0ABAB5]/20 text-[#0ABAB5] hover:bg-[#0ABAB5]/35"
-          title="Alt + M"
-        >
-          {t('truth.merkle')}
-        </button>
-        <button
-          onClick={() => setIsLocked((prev) => !prev)}
-          className={`px-2.5 py-1.5 rounded-lg border transition ${
-            isLocked
-              ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
-              : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
-          }`}
-          title="Alt + L"
-        >
-          {isLocked ? t('truth.lock.alt') : t('lock')}
-        </button>
-      </nav>
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 }

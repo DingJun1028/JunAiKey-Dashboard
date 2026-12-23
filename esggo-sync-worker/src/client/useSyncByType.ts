@@ -60,13 +60,45 @@ export function useSyncByType<K extends EntityType>(
     async (id: string, meta: EntityEnvelopeMap[K]['meta']): Promise<boolean> => {
       const res = await client.upsert(entityType, id, meta);
       if (res.isErr()) {
-        setError(res.error);
-        return false;
+        if (res.error.code === 'CONFLICT') {
+          setError(res.error);
+          return false;
+        }
+        // 離線或未登入時寫入共用底層 IndexedDB (esggo_local_sync_db) 並立即更新畫面（零中斷）
+        const now = Date.now();
+        const localRecord = {
+          id,
+          entityType,
+          timestamp: now,
+          hlc: `${now}:0:browser-workbench-01`,
+          region: 'ap-east-1',
+          nodeId: 'browser-workbench-01',
+          meta,
+        } as unknown as Immutable<EntityEnvelopeMap[K]>;
+        if (typeof indexedDB !== 'undefined') {
+          try {
+            await indexedDbAdapter.saveRecord(localRecord);
+            await indexedDbAdapter.addToOutbox(id);
+          } catch {
+            // ignore IDB write errors in private mode
+          }
+        }
+        setItems((prev) => {
+          const idx = prev.findIndex((item) => item.id === id);
+          if (idx >= 0) {
+            const next = [...prev];
+            next[idx] = localRecord;
+            return next;
+          }
+          return [localRecord, ...prev];
+        });
+        setError(null);
+        return true;
       }
       await refresh();
       return true;
     },
-    [client, entityType, refresh]
+    [client, entityType, items, refresh]
   );
 
   useEffect(() => {
