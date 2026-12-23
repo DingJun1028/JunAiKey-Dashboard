@@ -9,10 +9,12 @@ import {
   type SealItem,
 } from './rpgCatalog';
 import {
+  addCalendarItem,
   addChronicle,
   addHabit,
   addOath,
   addQuest,
+  addReminder,
   addTagToOmniNote,
   advanceOnboardingStage,
   alchemizeSparkToCard,
@@ -28,7 +30,9 @@ import {
   computeRuneResonance,
   computeSpriteEvolution,
   createCustomWorldview,
+  deleteCalendarItem,
   deleteOmniNote,
+  deleteReminder,
   deliverQuest,
   forgeCustomRune,
   getAllRunes,
@@ -38,8 +42,10 @@ import {
   hydrateRpgFromCloud,
   invokeRuneIntegration,
   loadRpgState,
+  markReminderNotified,
   performDailyCheckin,
   playHarmonicChime,
+  promoteCalendarItemToQuest,
   promoteSparkToQuest,
   pullGachaPack,
   pushRpgCloudEvent,
@@ -49,6 +55,7 @@ import {
   removeHabit,
   removeQuest,
   removeTagFromOmniNote,
+  resetAndInitializeOnboarding,
   resolveWorldview,
   runSpriteAutoOrganize,
   saveOmniNote,
@@ -56,25 +63,31 @@ import {
   sealDelayQuest,
   setSoundEnabled,
   shareOathToCommunity,
+  snoozeReminder,
   socketAllCanonicalRunes,
   socketRune,
   synthesizeElementCard,
+  toggleCalendarItem,
   toggleQuestStep,
+  toggleReminderDone,
   trainSkill,
   transitionOath,
   unsocketRune,
   updateRuneConfig,
   upgradeBuilding,
+  upsertDailyNote,
   useSilverCaneUnseal,
   type OathStatus,
   type OathType,
   type RpgAppState,
+  type SmartReminderItem,
 } from './rpgStore';
 import type { ExNihiloKernelReport } from './omniCoreKernel';
 import {
   getArtifactById,
   getEnvCardById,
   getStrategyCardById,
+  SYSTEM_MODULE_ARTIFACTS,
   type ArtifactEquipSlot,
 } from './tcgRealityCatalog';
 import {
@@ -95,6 +108,7 @@ import {
   getDualFusionPreset,
   getRowLabel,
   getScheduledFormIndex,
+  isSystemModuleActive,
   MANA_MAX_CAP,
   playStrategyCardInEncounter,
   recoverDualEnergies,
@@ -104,6 +118,7 @@ import {
   shiftQuestSlot,
   summonOmniCardWithCrystals,
   toggleSideboardMode,
+  toggleSystemModuleArtifact,
   unlockAndEquipArtifact,
   useNeedleBreakAllStyxOaths,
   type QuestDomain,
@@ -143,9 +158,15 @@ import {
   subscribeOpenIconGuide,
   type OmniIconName,
 } from './citadel/OmniIcons';
+import {
+  CardZoomLightbox,
+  LongPressZoomCard,
+  setCardZoomArtifactActive,
+} from './citadel/CardZoomLightbox';
 import type { CommandItem } from './citadel/CommandPalette';
 import type { ChronicleSubTab } from './citadel/ChronicleTab';
 import type { VaultSubTab } from './citadel/VaultTab';
+import type { OnboardingComicChapter } from './citadel/OnboardingComicModal';
 
 const QuestsTab = lazy(() =>
   import('./citadel/QuestsTab').then((m) => ({ default: m.QuestsTab }))
@@ -206,6 +227,63 @@ const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 
 type CitadelTab = 'hub' | 'quests' | 'oaths' | 'chronicle' | 'seals';
 
+const TAB_UNLOCK_STAGE: Readonly<Record<CitadelTab, number>> = {
+  hub: 1,
+  quests: 2,
+  oaths: 3,
+  chronicle: 5,
+  seals: 6,
+};
+
+const ONBOARDING_COACH_META: Readonly<
+  Record<
+    number,
+    {
+      readonly title: string;
+      readonly hint: string;
+      readonly targetTab: CitadelTab;
+      readonly targetAction?: 'checkin' | 'quests' | 'encounter' | 'starchart' | 'domains_or_note' | 'cloud_or_runes';
+    }
+  >
+> = {
+  1: {
+    title: '第 1 話實操：完成每日燈塔校準',
+    hint: '點上方「☀ 每日燈塔校準」抽今日戰場，即可領取首張策略卡＋解鎖四象限！',
+    targetTab: 'hub',
+    targetAction: 'checkin',
+  },
+  2: {
+    title: '第 2 話實操：部署第 1 件 2×2 四象限任務',
+    hint: '前往底欄第 2 格「四象限」，點左上「＋ 部署至 Q1」建立今日特急件！',
+    targetTab: 'quests',
+    targetAction: 'quests',
+  },
+  3: {
+    title: '第 3 話實操：發起遭遇戰破局簽收',
+    hint: '在任務卡點「⚔️ 迎戰」打出 1 張手牌並簽收（或直接簽收），領取雙神器！',
+    targetTab: 'quests',
+    targetAction: 'encounter',
+  },
+  4: {
+    title: '第 4 話實操：開啟英雄星盤供養／點亮節點',
+    hint: '點頂部「🌌 英雄星盤」供養主神、締結盟軍血誓或點亮 1 個星盤節點！',
+    targetTab: 'hub',
+    targetAction: 'starchart',
+  },
+  5: {
+    title: '第 5 話實操：收割神域／寫下每日或萬能筆記',
+    hint: '在主堡收割神域收益，或前往底欄第 4 格寫下每日筆記／萬能筆記！',
+    targetTab: 'chronicle',
+    targetAction: 'domains_or_note',
+  },
+  6: {
+    title: '第 6 話最終實操：插入異界符文／連結雲端',
+    hint: '前往底欄第 5 格插入 1 枚異界符文（或點頂部雲端中樞），領取終章全套起手牌！',
+    targetTab: 'seals',
+    targetAction: 'cloud_or_runes',
+  },
+};
+
 interface OmniCitadelAppProps {
   readonly onSwitchToWorkbench?: () => void;
 }
@@ -216,7 +294,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [soundOn, setSoundOnState] = useState<boolean>(() => getSoundEnabled());
   const [tab, setTab] = useState<CitadelTab>('hub');
   const [vaultSubTab, setVaultSubTab] = useState<VaultSubTab>('runes');
-  const [chronicleSubTab, setChronicleSubTab] = useState<ChronicleSubTab>('omninote');
+  const [chronicleSubTab, setChronicleSubTab] = useState<ChronicleSubTab>('daily');
   const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
   const [mobileDeckOpen, setMobileDeckOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -228,26 +306,43 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [starChartOpen, setStarChartOpen] = useState(false);
   const [toolbarMoreOpen, setToolbarMoreOpen] = useState(false);
   const [cloudHubOpen, setCloudHubOpen] = useState(false);
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
-  const [onboardingTargetStage, setOnboardingTargetStage] = useState<number | undefined>(undefined);
+  // 首次進入／尚未完成 v2 實操教學時，自動從第 1 話開始帶領一步一步學習！
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => !state.onboardingCompleted);
+  const [onboardingTargetStage, setOnboardingTargetStage] = useState<number | undefined>(() =>
+    state.onboardingCompleted ? undefined : (state.onboardingStage ?? 1)
+  );
+  const [activeDueReminder, setActiveDueReminder] = useState<SmartReminderItem | null>(null);
 
   const tabOrder: readonly CitadelTab[] = ['hub', 'quests', 'oaths', 'chronicle', 'seals'];
+  const isTabUnlocked = useCallback(
+    (t: CitadelTab): boolean =>
+      state.onboardingCompleted || (state.onboardingStage ?? 1) >= TAB_UNLOCK_STAGE[t],
+    [state.onboardingCompleted, state.onboardingStage]
+  );
+
+  // 右滑（手指左→右）切往下一頁／右分頁；左滑（手指右→左）切往上一頁／左分頁
   const citadelSwipeHandlers = useSwipeNav({
     disabled: Boolean(
       cmdOpen || iconGuideOpen || battleCardOpen || starChartOpen || cloudHubOpen || onboardingOpen || state.active_encounter
     ),
-    onSwipeLeft: () => {
-      const idx = tabOrder.indexOf(tab);
-      if (idx >= 0 && idx < tabOrder.length - 1) {
-        setTab(tabOrder[idx + 1]!);
-        playHarmonicChime(587, 0.08);
-      }
-    },
     onSwipeRight: () => {
       const idx = tabOrder.indexOf(tab);
+      if (idx >= 0 && idx < tabOrder.length - 1) {
+        const nextTab = tabOrder[idx + 1]!;
+        if (isTabUnlocked(nextTab)) {
+          setTab(nextTab);
+          playHarmonicChime(587, 0.08);
+        }
+      }
+    },
+    onSwipeLeft: () => {
+      const idx = tabOrder.indexOf(tab);
       if (idx > 0) {
-        setTab(tabOrder[idx - 1]!);
-        playHarmonicChime(523, 0.08);
+        const prevTab = tabOrder[idx - 1]!;
+        if (isTabUnlocked(prevTab)) {
+          setTab(prevTab);
+          playHarmonicChime(523, 0.08);
+        }
       }
     },
   });
@@ -554,6 +649,95 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     if (f) showToast(`✦ 已切換至【${f.name}】形態`);
   };
 
+  const trySwitchTab = useCallback(
+    (target: CitadelTab) => {
+      if (!isTabUnlocked(target)) {
+        const reqStage = TAB_UNLOCK_STAGE[target];
+        showToast(`🔒 此分頁將於「第 ${reqStage} 話」實操解鎖！先跟著精靈完成目前第 ${state.onboardingStage ?? 1} 話即可開啟！`);
+        setOnboardingTargetStage(state.onboardingStage ?? 1);
+        setOnboardingOpen(true);
+        return;
+      }
+      setTab(target);
+    },
+    [isTabUnlocked, showToast, state.onboardingStage]
+  );
+
+  // 全站卡牌長按放大由系統神具【OM01-015 全視之鏡】實時控制：裝備即啟動，拔掉即消失！
+  const cardZoomUnlocked = isSystemModuleActive(state, 'card_zoom');
+  const reminderModuleUnlocked = isSystemModuleActive(state, 'smart_reminder');
+
+  useEffect(() => {
+    setCardZoomArtifactActive(cardZoomUnlocked, () => {
+      showToast('🔒 已拔除【OM01-015 全視之鏡】！點擊神器槽重新插回即可長按放大任何卡牌！');
+    });
+  }, [cardZoomUnlocked, showToast]);
+
+  // 智慧提醒鬧鐘排程（由神具【OM01-014 荷米斯鈴鐺】驅動：拔掉時暫停背景響鈴）
+  useEffect(() => {
+    if (!reminderModuleUnlocked) {
+      setActiveDueReminder(null);
+      return;
+    }
+    const checkDue = () => {
+      const now = new Date();
+      const today = getTodayKey();
+      const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const due = (state.reminders ?? []).find((r) => {
+        if (r.done) return false;
+        if (r.notifiedAt && Date.now() - r.notifiedAt < 5 * 60_000) return false;
+        if (r.dateKey < today) return true;
+        if (r.dateKey === today && r.time <= nowHHMM) return true;
+        return false;
+      });
+      if (due) {
+        setActiveDueReminder(due);
+        setState((prev) => markReminderNotified(prev, due.id, Date.now()));
+        playHarmonicChime(784, 0.24);
+        window.setTimeout(() => playHarmonicChime(1046, 0.26), 120);
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            new Notification('🔔 萬能元鑰・荷米斯智慧提醒', {
+              body: `${due.time} · ${due.title}`,
+            });
+          } catch {
+            // ignore notification error in sandbox
+          }
+        }
+      }
+    };
+    checkDue();
+    const timer = window.setInterval(checkDue, 15_000);
+    return () => window.clearInterval(timer);
+  }, [reminderModuleUnlocked, state.reminders]);
+
+  const autoAdvanceIfOnboardingAt = useCallback(
+    (expectedStage: 1 | 2 | 3 | 4 | 5 | 6) => {
+      setState((prev) => {
+        if (prev.onboardingCompleted || (prev.onboardingStage ?? 1) !== expectedStage) {
+          return prev;
+        }
+        const nextStage = expectedStage < 6 ? expectedStage + 1 : 6;
+        const adv = advanceOnboardingStage(prev, nextStage);
+        if (!adv.newlyAdvanced) return prev;
+        window.setTimeout(() => {
+          playHarmonicChime(880, 0.24);
+          if (adv.completedAll) {
+            showToast('👑 恭喜親手完成全 6 話實操！全套起手牌組＋雙神器＋四大系統神具已全數到手！');
+          } else {
+            showToast(
+              `🎉 完成第 ${expectedStage} 話實操！已領取固定基本卡，即將開啟第 ${nextStage} 話！`
+            );
+            setOnboardingTargetStage(nextStage);
+            setOnboardingOpen(true);
+          }
+        }, 680);
+        return adv.state;
+      });
+    },
+    [showToast]
+  );
+
   const handleDailyCheckin = useCallback(() => {
     setState((prev) => {
       const res = performDailyCheckin(prev, getTodayKey());
@@ -566,6 +750,19 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       window.setTimeout(() => playHarmonicChime(792, 0.28), 90);
       showToast(`✦ ${activeWv.vocab.checkin}成功！+${res.xpGain} ${activeWv.vocab.xp} · +${res.shardGain} ${activeWv.vocab.shards}`);
       void pushRpgCloudEvent('/api/rpg/checkin');
+
+      if (!res.state.onboardingCompleted && (res.state.onboardingStage ?? 1) === 1) {
+        const adv = advanceOnboardingStage(res.state, 2);
+        if (adv.newlyAdvanced) {
+          window.setTimeout(() => {
+            playHarmonicChime(880, 0.24);
+            showToast('🎉 完成第 1 話實操！已領取固定基本卡【DC01-001】，開啟第 2 話！');
+            setOnboardingTargetStage(2);
+            setOnboardingOpen(true);
+          }, 680);
+          return adv.state;
+        }
+      }
       return res.state;
     });
   }, [showToast]);
@@ -621,6 +818,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       showToast(`📌 已部署【${res.quest.title}】· 自動星盤印記：${attrMeta.glyph} ${attrMeta.code} ${attrMeta.name}`);
     }
     announceAchievements(res.newlyUnlocked);
+    autoAdvanceIfOnboardingAt(2);
     void pushRpgCloudEvent('/api/rpg/tasks', {
       title: res.quest.title,
       description: res.quest.description,
@@ -656,6 +854,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         : `✦ 簽收完成【${res.quest.title}】+${res.quest.xp} ${wv.vocab.xp}${statTag}${starTag} · +40⚡產能`
     );
     announceAchievements(res.newlyUnlocked);
+    autoAdvanceIfOnboardingAt(3);
     if (target?.cloudId) {
       void pushRpgCloudEvent(`/api/rpg/tasks/${target.cloudId}`, { completed: true }, 'PATCH');
     } else {
@@ -811,6 +1010,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     window.setTimeout(() => playHarmonicChime(880, 0.28), 90);
     showToast(`🧠 已收入萬能智庫：《${res.note.title}》（+40 XP · +25 精靈共鳴）`);
     announceAchievements(res.newlyUnlocked);
+    autoAdvanceIfOnboardingAt(5);
     void pushRpgCloudEvent('/api/rpg/memories', {
       title: res.note.title,
       content: `${res.note.summary}\n${res.note.snippets.join('\n')}`,
@@ -1053,6 +1253,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast(
       `🔮 已插入【${res.rune?.runeName}】至插槽 #${res.slotIdx + 1}！完全集成已啟動（${nextResonance.tierName}）`
     );
+    autoAdvanceIfOnboardingAt(6);
   };
 
   const handleUnsocketRune = (slotIdx: number) => {
@@ -1344,6 +1545,21 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   };
 
   const handleEquipArtifact = (slot: ArtifactEquipSlot, artifactId: string | null) => {
+    if (slot === 'module' && artifactId) {
+      const modRes = toggleSystemModuleArtifact(state, artifactId);
+      if (modRes.error) {
+        showToast(modRes.error);
+        return;
+      }
+      setState(modRes.state);
+      playHarmonicChime(modRes.equipped ? 740 : 420, 0.2);
+      showToast(
+        modRes.equipped
+          ? `⚡ 已插上系統神具【${modRes.artifactName}】，對應功能即刻啟動！`
+          : `🔌 已拔掉系統神具【${modRes.artifactName}】，對應功能已收起關閉！`
+      );
+      return;
+    }
     const res = equipArtifact(state, slot, artifactId);
     if (res.error) {
       showToast(res.error);
@@ -1363,7 +1579,6 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       return;
     }
     setState(res.state);
-    setEquipModalSlot(null);
     playHarmonicChime(792, 0.26);
     showToast(`✦ 已向母牌 OMNI-CORE-01 兌換並裝備【${res.artifactName}】！`);
   };
@@ -1414,6 +1629,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     window.setTimeout(() => playHarmonicChime(987, 0.28), 90);
     triggerBurst(`🔥 主神供養 Lv.${res.newTier} · +${res.rewardStarShards} 🌠星盤碎片`);
     showToast(`🔥 已交給萬能精靈供養【${res.factionName}】升至 Lv.${res.newTier}，開啟更高星盤層級 (+${res.rewardStarShards} 🌠星盤碎片)`);
+    autoAdvanceIfOnboardingAt(4);
   };
 
   const handleForgeOrRaiseBanner = (allyId: AllyFactionId) => {
@@ -1431,6 +1647,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         ? `🩸 血誓同盟締結！高舉【${res.bannerName}】，萬能精靈化身【${res.heroName}】且星盤能力疊加於玩家身上 (+6 🌠星盤碎片)！`
         : `🚩 已切換高舉【${res.bannerName}】！萬能精靈化身【${res.heroName}】，雙星盤能力即時生效！`
     );
+    autoAdvanceIfOnboardingAt(4);
   };
 
   const handleUnlockHeroNode = (nodeId: string) => {
@@ -1446,6 +1663,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast(
       `🌌 星盤節點點亮成功！【${res.node?.name}】(${res.node?.kind === 'active' ? '主動技' : '永久被動'}) 已生效！`
     );
+    autoAdvanceIfOnboardingAt(4);
   };
 
   const handleCastHeroStarSkill = (nodeId: string) => {
@@ -1474,6 +1692,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         res.starShardsGain > 0 ? ` · +${res.starShardsGain} 🌠星盤碎片` : ''
       }`
     );
+    autoAdvanceIfOnboardingAt(5);
   };
 
   const handleUpgradeIdleDomain = (domainId: IdleDomainId) => {
@@ -1486,6 +1705,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     playHarmonicChime(784, 0.24);
     triggerBurst(`🏛️ ${res.buildingName} Lv.${res.newLevel}`);
     showToast(`🎉 【${res.buildingName}】升級至 Lv.${res.newLevel}！被動產出加速 (+2 🌠星盤碎片)`);
+    autoAdvanceIfOnboardingAt(5);
   };
 
   const handleSimulateOffline = () => {
@@ -1531,6 +1751,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       `${res.perfectClear ? '🌟 ' : ''}+${res.xpGain} XP · +${res.crystalRefund} 💎 · +${res.manaRefund} 🔷`
     );
     showToast(`✦ 遭遇戰簽收勝利！+${res.xpGain} XP${extras.length ? ' · ' + extras.join(' · ') : ''}`);
+    autoAdvanceIfOnboardingAt(3);
   };
 
   const handleEliminateQ4Quest = (questId: string) => {
@@ -1552,10 +1773,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       playHarmonicChime(784, 0.24);
       if (res.completedAll) {
         triggerBurst('👑 新手啟程全解鎖 +50❖ +15✪');
-        showToast('👑 恭喜完成 6 幕新藝術漫畫啟程！已解鎖全系統並領取終章大禮包！');
+        showToast('👑 恭喜完成 6 話實操教學！全套基本牌組＋雙神器＋四大系統神具已全數就位！');
       } else {
-        triggerBurst(`📖 解鎖第 ${nextStage} 幕 +10❖`);
-        showToast(`📖 已推進至新手漫畫第 ${nextStage}/6 幕，逐步解鎖新功能並領取碎片獎勵！`);
+        triggerBurst(`🎁 第 ${nextStage - 1} 話卡禮已發`);
+        showToast(
+          res.grantedGiftText
+            ? `🎁 已獲得 ${res.grantedGiftText}，並推進至第 ${nextStage}/6 話！`
+            : `📖 已推進至第 ${nextStage}/6 話！`
+        );
       }
     }
   };
@@ -1564,7 +1789,124 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     const next = completeAllOnboarding(state);
     setState(next);
     playHarmonicChime(880, 0.22);
-    showToast('✦ 已一鍵解鎖全 6 幕新手導覽功能（隨時可由主堡重溫漫畫劇院）！');
+    showToast('✦ 已全數解鎖並補發全套 6 話基本牌組、雙神器與四大系統神具！');
+  };
+
+  const handleResetFreshInit = () => {
+    const fresh = resetAndInitializeOnboarding();
+    setState(fresh);
+    setTab('hub');
+    setStarChartOpen(false);
+    setCloudHubOpen(false);
+    setEquipModalSlot(null);
+    setOnboardingTargetStage(1);
+    setOnboardingOpen(true);
+    playHarmonicChime(523, 0.2);
+    showToast('🔄 已執行乾淨歸零初始化（0 XP・僅持母牌與全視之鏡），從第 1 話一步一步帶你操作！');
+  };
+
+  const handleStartOnboardingPractice = (chapter: OnboardingComicChapter) => {
+    setOnboardingOpen(false);
+    if (chapter.targetAction === 'starchart') {
+      setTab('hub');
+      setStarChartOpen(true);
+    } else if (chapter.targetAction === 'cloud_or_runes') {
+      setTab('seals');
+      setVaultSubTab('runes');
+    } else if (chapter.targetAction === 'domains_or_note') {
+      setTab('chronicle');
+      setChronicleSubTab('daily');
+    } else {
+      setTab(chapter.targetTab);
+    }
+    playHarmonicChime(659, 0.16);
+    showToast(chapter.practiceHint);
+  };
+
+  // ---- 每日筆記 × 互動月曆 × 活動待辦 × 智慧提醒 Handlers ----
+  const handleSaveDailyNote = (payload: {
+    dateKey: string;
+    title: string;
+    content: string;
+    originalText?: string;
+    tags: readonly string[];
+    mood?: string;
+  }) => {
+    const res = upsertDailyNote(state, payload);
+    setState(res.state);
+    playHarmonicChime(620, 0.2);
+    showToast(
+      res.isFirstSaveForDay
+        ? `📅 已儲存 ${payload.dateKey} 每日筆記！（+${res.xpGain} XP · +8 ❖ · +1 WIS）`
+        : `💾 已更新 ${payload.dateKey} 每日筆記`
+    );
+    autoAdvanceIfOnboardingAt(5);
+  };
+
+  const handleAddCalendarItem = (payload: {
+    dateKey: string;
+    kind: 'event' | 'todo';
+    title: string;
+    time?: string;
+    quadrant?: 'q1' | 'q2' | 'q3' | 'q4';
+  }) => {
+    const res = addCalendarItem(state, payload);
+    if (!res.item) return;
+    setState(res.state);
+    playHarmonicChime(587, 0.14);
+    showToast(
+      `${payload.kind === 'event' ? '📅' : '☑️'} 已排入 ${payload.dateKey}${payload.time ? ` ${payload.time}` : ''}：${res.item.title}`
+    );
+  };
+
+  const handleToggleCalendarItem = (itemId: string) => {
+    const res = toggleCalendarItem(state, itemId);
+    setState(res.state);
+    if (res.completedNow) {
+      playHarmonicChime(784, 0.2);
+      showToast('✅ 行程／待辦已完成！+25 XP · +10 ❖元素碎片 · +1 💎水晶');
+    }
+  };
+
+  const handlePromoteCalendarToQuest = (itemId: string) => {
+    const res = promoteCalendarItemToQuest(state, itemId);
+    setState(res.state);
+    playHarmonicChime(740, 0.22);
+    showToast(`⚔️ 已將【${res.promotedTitle ?? '行程'}】同步推入 2×2 四象限戰術板！`);
+  };
+
+  const handleAddReminder = (payload: {
+    title: string;
+    dateKey: string;
+    time: string;
+    repeat: 'none' | 'daily' | 'weekly';
+  }) => {
+    const res = addReminder(state, payload);
+    if (!res.reminder) return;
+    setState(res.state);
+    playHarmonicChime(698, 0.16);
+    showToast(`🔔 已設定提醒：${payload.dateKey} ${payload.time}「${res.reminder.title}」`);
+  };
+
+  const handleToggleReminderDone = (reminderId: string) => {
+    const res = toggleReminderDone(state, reminderId);
+    setState(res.state);
+    if (activeDueReminder?.id === reminderId) setActiveDueReminder(null);
+    if (res.completedNow) {
+      playHarmonicChime(880, 0.22);
+      showToast(
+        res.rolledToNextDate
+          ? `🔔 提醒已完成 (+15 XP · +1💎)！循環提醒已自動排至 ${res.rolledToNextDate}`
+          : '🔔 提醒已完成！+15 XP · +1 💎水晶 · +1 LUK'
+      );
+    }
+  };
+
+  const handleSnoozeReminder = (reminderId: string, minutes = 15) => {
+    setState((prev) => snoozeReminder(prev, reminderId, minutes));
+    if (activeDueReminder?.id === reminderId) setActiveDueReminder(null);
+    playHarmonicChime(523, 0.14);
+    showToast(`⏰ 已延後 ${minutes} 分鐘再提醒`);
   };
 
   const handleShiftQuestSlot = (questId: string, targetRow: QuestSlotRow) => {
@@ -1978,7 +2320,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           {/* Supabase 免費層雲端中樞（Auth・Postgres RLS・Realtime 共振・Storage・Edge AI） */}
           <button
             type="button"
-            onClick={() => setCloudHubOpen(true)}
+            onClick={() => {
+              setCloudHubOpen(true);
+              autoAdvanceIfOnboardingAt(6);
+            }}
             aria-expanded={cloudHubOpen}
             aria-label={locale === 'en' ? 'Supabase Cloud Hub' : 'Supabase 免費層雲端中樞'}
             title={
@@ -2005,14 +2350,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             )}
           </button>
 
-          {/* 收納式系統工具彈層（音效／語系／匯出／匯入，保持頂部嚴格單排） */}
+          {/* 收納式系統工具彈層（音效／語系／神具插拔／歸零重學／匯出匯入，保持頂部嚴格單排） */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setToolbarMoreOpen((v) => !v)}
               aria-expanded={toolbarMoreOpen}
               aria-label={locale === 'en' ? 'More Tools' : '更多系統工具'}
-              title={locale === 'en' ? 'Sound · Language · Backup' : '音效・語系・匯出與還原'}
+              title={locale === 'en' ? 'Sound · Language · Modules · Backup' : '音效・語系・神具模組・歸零重學'}
               className={`citadel-toolbar-icon ${toolbarMoreOpen ? 'citadel-toolbar-icon-active' : ''}`}
             >
               <span className="text-sm font-bold leading-none">⋯</span>
@@ -2020,8 +2365,22 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             {toolbarMoreOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-12 z-50 w-48 rounded-xl border border-[#c9a14a]/50 bg-[#1a1610]/95 backdrop-blur-xl p-1.5 shadow-2xl space-y-1 text-xs text-[#f6f0e2]"
+                className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-[#c9a14a]/50 bg-[#1a1610]/95 backdrop-blur-xl p-1.5 shadow-2xl space-y-1 text-xs text-[#f6f0e2]"
               >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setEquipModalSlot('module');
+                    setToolbarMoreOpen(false);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg hover:bg-white/10 flex items-center justify-between cursor-pointer"
+                >
+                  <span>🧩 系統神具插拔槽</span>
+                  <span className="text-[10px] text-[#7dd3fc]">
+                    {(state.equipped_artifacts.system_modules ?? []).length}/4
+                  </span>
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -2068,6 +2427,18 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   className="w-full px-2.5 py-2 rounded-lg hover:bg-white/10 text-left cursor-pointer"
                 >
                   📤 {locale === 'en' ? 'Import JSON Backup' : '匯入 JSON 存檔還原'}
+                </button>
+                <div className="border-t border-white/10 my-1" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setToolbarMoreOpen(false);
+                    handleResetFreshInit();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg hover:bg-rose-500/20 text-left text-rose-200 font-bold cursor-pointer"
+                >
+                  🔄 全新歸零初始化（重頭教學）
                 </button>
               </div>
             )}
@@ -2223,10 +2594,47 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             </header>
 
             <main className="citadel-scroll" {...citadelSwipeHandlers}>
-              {/* 1. 主堡中樞 (Hub — 緊湊新藝術首屏資訊架構) */}
-              {tab === 'hub' && (
+              {/* 智慧提醒到點金色響鈴橫幅（由神具 OM01-014 荷米斯鈴鐺驅動） */}
+              {activeDueReminder && (
+                <div
+                  role="alert"
+                  className="mb-2.5 rounded-xl border-2 border-rose-500 bg-gradient-to-r from-[#2b1519] via-[#3a1c22] to-[#231215] text-[#fffdf7] px-3 py-2.5 shadow-lg flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[10px] citadel-sans font-bold text-rose-300 tracking-wider">
+                      🔔 荷米斯智慧提醒 · {activeDueReminder.time}
+                    </div>
+                    <div className="text-xs font-bold truncate">{activeDueReminder.title}</div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleSnoozeReminder(activeDueReminder.id, 15)}
+                      className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] citadel-sans font-bold cursor-pointer"
+                    >
+                      +15分
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleReminderDone(activeDueReminder.id)}
+                      className="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] citadel-sans font-bold cursor-pointer"
+                    >
+                      ✓ 完成
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 1. 主堡中樞 (Hub — 新手期逐步開放減壓排版；完成教學後完整展開) */}
+              {tab === 'hub' && (() => {
+                const hubStage = state.onboardingCompleted ? 6 : (state.onboardingStage ?? 1);
+                const equippedModules = Array.isArray(state.equipped_artifacts.system_modules)
+                  ? state.equipped_artifacts.system_modules
+                  : [];
+                const pendingRemindersCount = (state.reminders ?? []).filter((r) => !r.done).length;
+                return (
                 <div className="citadel-fade space-y-2.5">
-                  {/* 新藝術漫畫新手逐步解鎖橫幅（未完成顯著引導；完成後縮為精巧漫畫劇院入口） */}
+                  {/* 新藝術漫畫新手逐步解鎖橫幅 */}
                   {!state.onboardingCompleted ? (
                     <button
                       type="button"
@@ -2244,10 +2652,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         />
                         <div className="min-w-0">
                           <div className="text-[11.5px] font-bold text-[#8f6b28] truncate">
-                            📖 新藝術漫畫新手啟程（第 {state.onboardingStage ?? 1}/6 幕・逐步解鎖）
+                            📖 實操漫畫教學（第 {hubStage}/6 話・逐步解鎖不迷路）
                           </div>
                           <div className="text-[10px] citadel-sans text-[#5e4d33] truncate">
-                            點此展開漫畫分鏡，認識 2×2 四象限與五大英雄並領碎片禮包！
+                            每話學會 1 個核心功能＋領固定起手卡！點此展開漫畫分鏡
                           </div>
                         </div>
                       </div>
@@ -2257,7 +2665,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     </button>
                   ) : null}
 
-                  {/* 新藝術英雄銘牌（官方荷米斯漫畫頭像 + 等級進度 + 五大 RPG 素質 STR/VIT/INT/WIS/LUK + 每日校準） */}
+                  {/* 新藝術英雄銘牌（荷米斯頭像 + 等級進度 + 五大 RPG 素質 + 每日校準） */}
                   <div className="citadel-hero-plaque space-y-2">
                     <div className="flex items-center gap-3">
                       <button
@@ -2318,7 +2726,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </div>
                     </div>
 
-                    {/* 主角荷米斯五大 RPG 素質條（STR/VIT/INT/WIS/LUK，依完成任務種類自動提升並解鎖星盤） */}
+                    {/* 主角荷米斯五大 RPG 素質條 */}
                     <div className="grid grid-cols-5 gap-1 pt-1">
                       {(['str', 'vit', 'int', 'wis', 'luk'] as const).map((k) => {
                         const m = HERO_STAT_META[k];
@@ -2369,13 +2777,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     </div>
                   </div>
 
-                  {/* 四神域維度同調星盤（點擊直達 3×5 戰術矩陣） */}
+                  {/* 四神域維度同調星盤（第 4 話以上顯示，避免第 1~3 話畫面過載） */}
+                  {hubStage >= 4 && (
                   <div className="grid grid-cols-4 gap-1.5">
                     {domainSync.items.map((d) => (
                       <button
                         key={d.id}
                         type="button"
-                        onClick={() => setTab('quests')}
+                        onClick={() => trySwitchTab('quests')}
                         className={`rounded-xl border px-1.5 py-1.5 text-center transition cursor-pointer ${
                           d.lit
                             ? 'border-[var(--accent)] bg-gradient-to-b from-[#fffdf8] to-[#e4f5f8] shadow-sm'
@@ -2393,31 +2802,46 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </button>
                     ))}
                   </div>
+                  )}
 
-                  {/* v8.0 今日戰場環境效果 ＋ 策略破局手牌（箔光微互動） */}
+                  {/* v8.0 今日戰場環境效果 ＋ 策略破局手牌（第 2 話以上或已校準即顯示；長按 0.4 秒放大 63×88 卡面！） */}
+                  {(hubStage >= 2 || checkedInToday) && (
                   <div className="citadel-panel space-y-2 border-[var(--accent)]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--gold-dark)]">
-                        🃏 今日策略破局手牌（{state.daily_draw.hand_card_ids.filter((id) => !state.daily_draw.used_cards.includes(id)).length}/{state.daily_draw.hand_card_ids.length}）
+                        🃏 今日策略手牌（{state.daily_draw.hand_card_ids.filter((id) => !state.daily_draw.used_cards.includes(id)).length}/{state.daily_draw.hand_card_ids.length}）· 長按放大🔍
                       </span>
                       <button
                         type="button"
-                        onClick={() => setTab('quests')}
+                        onClick={() => trySwitchTab('quests')}
                         className="text-[10.5px] citadel-sans font-bold text-[var(--accent-dark)] cursor-pointer hover:underline"
                       >
                         前往 2×2 四象限 ›
                       </button>
                     </div>
-                    <div className="text-[10.5px] citadel-sans text-[var(--ink)] bg-[rgba(0,168,198,0.07)] rounded-lg px-2 py-1.5 leading-snug">
-                      <div>
-                        <strong className="text-[var(--accent-dark)]">✦ 增益：</strong>
-                        {envCard.buffNote}
+                    <LongPressZoomCard
+                      card={{
+                        code: envCard.id,
+                        name: envCard.name,
+                        subtitle: '今日戰場環境卡（每日燈塔校準抽取）',
+                        rarity: envCard.rarity,
+                        glyph: envCard.glyph,
+                        effectTitle: '✦ 戰場增益',
+                        effectDesc: `${envCard.buffNote}\n\n◈ 難度規則：${envCard.difficultyNote}`,
+                        realityPower: envCard.strategyAdvice,
+                      }}
+                    >
+                      <div className="text-[10.5px] citadel-sans text-[var(--ink)] bg-[rgba(0,168,198,0.07)] rounded-lg px-2 py-1.5 leading-snug cursor-pointer">
+                        <div>
+                          <strong className="text-[var(--accent-dark)]">✦ 增益：</strong>
+                          {envCard.buffNote}
+                        </div>
+                        <div className="text-[var(--ink-muted)] mt-0.5">
+                          <strong>◈ 難度：</strong>
+                          {envCard.difficultyNote}
+                        </div>
                       </div>
-                      <div className="text-[var(--ink-muted)] mt-0.5">
-                        <strong>◈ 難度：</strong>
-                        {envCard.difficultyNote}
-                      </div>
-                    </div>
+                    </LongPressZoomCard>
                     {envCard.microRitualPrompt && !state.daily_draw.micro_ritual_done && (
                       <button
                         type="button"
@@ -2433,93 +2857,213 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         if (!card) return null;
                         const used = state.daily_draw.used_cards.includes(cid);
                         return (
-                          <button
+                          <LongPressZoomCard
                             key={cid}
-                            type="button"
-                            onClick={() => showToast(`${card.glyph} ${card.name}：${card.realityEffectDesc}`)}
-                            className={`rounded-lg border p-1.5 text-center cursor-pointer ${
-                              used
-                                ? 'opacity-40 grayscale border-[var(--border-line)] bg-[#ece2cc]'
-                                : 'tcg-foil-card border-[var(--gold-dark)] bg-gradient-to-b from-[#fffdf8] to-[#efe3c4]'
-                            }`}
+                            card={{
+                              code: card.id,
+                              name: card.name,
+                              subtitle: '策略破局手牌（長按放大看全效）',
+                              rarity: card.rarity,
+                              glyph: card.glyph,
+                              effectTitle: card.realityActionLabel,
+                              effectDesc: card.gameEffect,
+                              realityPower: card.realityEffectDesc,
+                              ownedLabel: used ? '今日已打出' : '待命中',
+                            }}
                           >
-                            <div className="text-sm leading-none">{card.glyph}</div>
-                            <div className="text-[9.5px] citadel-sans font-bold text-[var(--ink)] mt-1 line-clamp-1">
-                              {card.name.split('·')[0]}
-                            </div>
-                            <div className="text-[8.5px] citadel-sans text-[var(--accent-dark)] mt-0.5 line-clamp-1">
-                              {used ? '已使用' : card.realityActionLabel.split('・')[0]}
-                            </div>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => showToast(`${card.glyph} ${card.name}：${card.realityEffectDesc}（長按放大卡面）`)}
+                              className={`w-full rounded-lg border p-1.5 text-center cursor-pointer ${
+                                used
+                                  ? 'opacity-40 grayscale border-[var(--border-line)] bg-[#ece2cc]'
+                                  : 'tcg-foil-card border-[var(--gold-dark)] bg-gradient-to-b from-[#fffdf8] to-[#efe3c4]'
+                              }`}
+                            >
+                              <div className="text-sm leading-none">{card.glyph}</div>
+                              <div className="text-[9.5px] citadel-sans font-bold text-[var(--ink)] mt-1 line-clamp-1">
+                                {card.name.split('·')[0]}
+                              </div>
+                              <div className="text-[8.5px] citadel-sans text-[var(--accent-dark)] mt-0.5 line-clamp-1">
+                                {used ? '已使用' : card.realityActionLabel.split('・')[0]}
+                              </div>
+                            </button>
+                          </LongPressZoomCard>
                         );
                       })}
                     </div>
                   </div>
+                  )}
 
-                  {/* v8.0 神器專屬武裝槽（裝備即改寫 App 系統功能） */}
+                  {/* v8.0 神器專屬武裝槽 ＋ 四大熱插拔系統神具模組（裝備即開啟功能；拔掉即消失！） */}
+                  {hubStage >= 3 && (
                   <div className="citadel-panel space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--gold-dark)]">
-                        ⚔️ 神器專屬武裝槽（改變軟體功能）
+                        ⚔️ 神器武裝＆系統神具插槽（插拔即改寫功能）
                       </span>
                       <button
                         type="button"
-                        onClick={() => openVault('codex')}
+                        onClick={() => setEquipModalSlot('module')}
                         className="text-[10.5px] citadel-sans font-bold text-[var(--accent-dark)] cursor-pointer hover:underline"
                       >
-                        124圖鑑・神器庫 ›
+                        🧩 插拔神具 ({equippedModules.length}/4) ›
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setEquipModalSlot('weapon')}
-                        className={`tcg-foil-card rounded-xl border p-2 text-left cursor-pointer ${
+                      <LongPressZoomCard
+                        card={
                           equippedWeapon
-                            ? 'border-[var(--accent-dark)] bg-gradient-to-br from-[#fffdf8] to-[#e6f4f7]'
-                            : 'border-dashed border-[var(--gold-dark)] bg-[#fffdf7]'
-                        }`}
+                            ? {
+                                code: equippedWeapon.id,
+                                name: equippedWeapon.name,
+                                subtitle: equippedWeapon.slotLabel,
+                                rarity: equippedWeapon.rarity,
+                                glyph: equippedWeapon.glyph,
+                                effectTitle: equippedWeapon.systemEffectTitle,
+                                effectDesc: equippedWeapon.systemEffectDesc,
+                                flavorText: equippedWeapon.flavorText,
+                                ownedLabel: '⚡ 武器槽生效中',
+                              }
+                            : {
+                                code: 'SLOT-W',
+                                name: '專屬武器／防具槽',
+                                effectDesc: '點擊選擇並裝備武器或防具神器，解鎖對應戰鬥與生產力特權。',
+                              }
+                        }
                       >
-                        <div className="text-[9px] citadel-sans font-bold text-[var(--gold-dark)]">
-                          武器 / 防具槽 (WEAPON)
-                        </div>
-                        <div className="text-[11px] font-bold text-[var(--ink)] mt-0.5 truncate">
-                          {equippedWeapon ? `${equippedWeapon.glyph} ${equippedWeapon.name}` : '＋ 點擊裝備武器'}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEquipModalSlot('relic')}
-                        className={`tcg-foil-card rounded-xl border p-2 text-left cursor-pointer ${
+                        <button
+                          type="button"
+                          onClick={() => setEquipModalSlot('weapon')}
+                          className={`w-full tcg-foil-card rounded-xl border p-2 text-left cursor-pointer ${
+                            equippedWeapon
+                              ? 'border-[var(--accent-dark)] bg-gradient-to-br from-[#fffdf8] to-[#e6f4f7]'
+                              : 'border-dashed border-[var(--gold-dark)] bg-[#fffdf7]'
+                          }`}
+                        >
+                          <div className="text-[9px] citadel-sans font-bold text-[var(--gold-dark)]">
+                            武器 / 防具槽 (WEAPON)
+                          </div>
+                          <div className="text-[11px] font-bold text-[var(--ink)] mt-0.5 truncate">
+                            {equippedWeapon ? `${equippedWeapon.glyph} ${equippedWeapon.name}` : '＋ 點擊裝備武器'}
+                          </div>
+                        </button>
+                      </LongPressZoomCard>
+                      <LongPressZoomCard
+                        card={
                           equippedRelic
-                            ? 'border-[var(--accent-dark)] bg-gradient-to-br from-[#fffdf8] to-[#e6f4f7]'
-                            : 'border-dashed border-[var(--gold-dark)] bg-[#fffdf7]'
-                        }`}
+                            ? {
+                                code: equippedRelic.id,
+                                name: equippedRelic.name,
+                                subtitle: equippedRelic.slotLabel,
+                                rarity: equippedRelic.rarity,
+                                glyph: equippedRelic.glyph,
+                                effectTitle: equippedRelic.systemEffectTitle,
+                                effectDesc: equippedRelic.systemEffectDesc,
+                                flavorText: equippedRelic.flavorText,
+                                ownedLabel: '⚡ 寶具槽生效中',
+                              }
+                            : {
+                                code: 'SLOT-R',
+                                name: '專屬寶具／聖物槽',
+                                effectDesc: '點擊選擇並裝備寶具或聖物神器，解鎖自動化增益與防呆保護。',
+                              }
+                        }
                       >
-                        <div className="text-[9px] citadel-sans font-bold text-[var(--gold-dark)]">
-                          寶具 / 聖物槽 (RELIC)
-                        </div>
-                        <div className="text-[11px] font-bold text-[var(--ink)] mt-0.5 truncate">
-                          {equippedRelic ? `${equippedRelic.glyph} ${equippedRelic.name}` : '＋ 點擊裝備寶具'}
-                        </div>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setEquipModalSlot('relic')}
+                          className={`w-full tcg-foil-card rounded-xl border p-2 text-left cursor-pointer ${
+                            equippedRelic
+                              ? 'border-[var(--accent-dark)] bg-gradient-to-br from-[#fffdf8] to-[#e6f4f7]'
+                              : 'border-dashed border-[var(--gold-dark)] bg-[#fffdf7]'
+                          }`}
+                        >
+                          <div className="text-[9px] citadel-sans font-bold text-[var(--gold-dark)]">
+                            寶具 / 聖物槽 (RELIC)
+                          </div>
+                          <div className="text-[11px] font-bold text-[var(--ink)] mt-0.5 truncate">
+                            {equippedRelic ? `${equippedRelic.glyph} ${equippedRelic.name}` : '＋ 點擊裝備寶具'}
+                          </div>
+                        </button>
+                      </LongPressZoomCard>
                     </div>
-                    <div className="text-[10px] citadel-sans text-[var(--accent-dark)]">
-                      {equippedWeapon || equippedRelic
-                        ? `已生效：${equippedWeapon ? `【${equippedWeapon.systemEffectTitle}】` : ''}${equippedRelic ? `【${equippedRelic.systemEffectTitle}】` : ''}`
-                        : '點擊任一槽位裝備神器，即刻解鎖對應自動化功能！'}
+
+                    {/* 4 枚系統神具快速插拔條（點擊即插拔，長按放大檢視卡面！） */}
+                    <div className="grid grid-cols-4 gap-1 pt-1 border-t border-[var(--border-line)]/70">
+                      {SYSTEM_MODULE_ARTIFACTS.map((mod) => {
+                        const owned = (state.collection[mod.collectionId] ?? 0) > 0;
+                        const active = equippedModules.includes(mod.id);
+                        const shortLabel =
+                          mod.systemModuleKey === 'ai_writer'
+                            ? 'AI助寫'
+                            : mod.systemModuleKey === 'daily_calendar'
+                              ? '每日月曆'
+                              : mod.systemModuleKey === 'smart_reminder'
+                                ? '智慧提醒'
+                                : '長按放大';
+                        return (
+                          <LongPressZoomCard
+                            key={mod.id}
+                            card={{
+                              code: mod.id,
+                              name: mod.name,
+                              subtitle: '系統神具模組（插上啟用／拔掉消失）',
+                              rarity: mod.rarity,
+                              glyph: mod.glyph,
+                              effectTitle: mod.systemEffectTitle,
+                              effectDesc: mod.systemEffectDesc,
+                              flavorText: mod.flavorText,
+                              ownedLabel: active
+                                ? '⚡ 已插上運作中'
+                                : owned
+                                  ? '🔌 已拔除（點可插回）'
+                                  : `🔒 未擁有（✦${mod.unlockCostShards}）`,
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                owned
+                                  ? handleEquipArtifact('module', mod.id)
+                                  : setEquipModalSlot('module')
+                              }
+                              className={`w-full rounded-lg border py-1 px-1 text-center cursor-pointer transition ${
+                                active
+                                  ? 'border-[var(--accent)] bg-[#e6f7fa] text-[#005e70]'
+                                  : owned
+                                    ? 'border-dashed border-rose-400/70 bg-rose-50/40 text-rose-800 opacity-75'
+                                    : 'border-[var(--border-line)] bg-[#f4efe4] text-[var(--ink-muted)] opacity-60'
+                              }`}
+                              title={`${mod.name}：${active ? '點擊拔掉關閉功能' : owned ? '點擊插上啟用功能' : '點擊前往兌換解鎖'}（長按看卡面）`}
+                            >
+                              <div className="text-xs leading-none">{mod.glyph}</div>
+                              <div className="text-[9px] citadel-sans font-bold mt-0.5 truncate">
+                                {shortLabel}
+                              </div>
+                              <div className="text-[8px] citadel-sans font-bold">
+                                {active ? 'ON' : owned ? '已拔' : '🔒'}
+                              </div>
+                            </button>
+                          </LongPressZoomCard>
+                        );
+                      })}
                     </div>
                   </div>
+                  )}
 
-                  {/* v9.0 四大神域建設＆被動放置引擎（離線巡航自動產出元素碎片／產能／星輝／魂能） */}
+                  {/* v9.0 四大神域建設＆被動放置引擎（第 5 話以上顯示） */}
+                  {hubStage >= 5 && (
                   <IdleDomainsCard
                     state={state}
                     onCollectBuffer={handleCollectIdleBuffer}
                     onUpgradeDomain={handleUpgradeIdleDomain}
                     onSimulateOffline={handleSimulateOffline}
                   />
+                  )}
 
-                  {/* 雙神合體週期大專案（雙軌每日打卡 → 5日覺醒雙倍結算） */}
+                  {/* 雙神合體週期大專案（第 4 話以上顯示） */}
+                  {hubStage >= 4 && (
                   <div className="citadel-panel space-y-2 border-[var(--gold)] bg-gradient-to-br from-[#fffdf8] to-[#f8efe0]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--gold-dark)] truncate">
@@ -2581,9 +3125,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       })()}
                     </div>
                   </div>
+                  )}
 
                   {/* DC01-033 萬用加密導航終端：神器解鎖之「晨間預覽雷達」 */}
-                  {morningRadar.enabled && (morningRadar.hardest || morningRadar.easiest) && (
+                  {hubStage >= 4 && morningRadar.enabled && (morningRadar.hardest || morningRadar.easiest) && (
                     <div className="citadel-panel !py-2 border-emerald-600 bg-emerald-50/70 space-y-1 text-[11px] citadel-sans">
                       <div className="font-bold text-emerald-900">
                         🧭 導航終端・晨間預覽雷達（DC01-033 已解鎖）
@@ -2601,7 +3146,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     </div>
                   )}
 
-                  {/* 中樞戰術控制台：符文超載 ＋ 平日/假日備牌 ＋ 時間自動換形 ＋ 戰報卡鑄造 */}
+                  {/* 中樞戰術控制台（第 4 話以上顯示） */}
+                  {hubStage >= 4 && (
                   <div className="citadel-panel !py-2 space-y-1.5 text-[10.5px] citadel-sans">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1">
@@ -2668,11 +3214,13 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </button>
                     </div>
                   </div>
+                  )}
 
-                  {/* 萬能筆記 OmniNote（第二大腦智庫）入口卡 */}
+                  {/* 每日筆記 × 月曆 × 提醒 × 萬能筆記 入口卡（第 5 話以上顯示） */}
+                  {hubStage >= 5 && (
                   <button
                     type="button"
-                    onClick={() => openChronicle('omninote')}
+                    onClick={() => openChronicle('daily')}
                     className="citadel-panel w-full text-left flex justify-between items-center gap-2 cursor-pointer border-[var(--gold)] hover:border-[var(--accent)] transition bg-gradient-to-r from-[#fffdf7] to-[rgba(235,212,154,0.28)]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -2681,19 +3229,22 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </span>
                       <div className="min-w-0">
                         <div className="text-[12.5px] font-bold text-[var(--ink)] truncate">
-                          {tc('hubOmniNoteTitle', locale)}
+                          📅 每日筆記・互動月曆・萬能智庫大畫布
                         </div>
                         <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)] truncate">
-                          {tc('hubOmniNoteSub', locale)} ({state.omniNotes.length} {tc('notesCountUnit', locale)})
+                          每日筆記 {Object.keys(state.dailyNotes ?? {}).length} 天 · 提醒 {pendingRemindersCount} · 萬能筆記 {state.omniNotes.length} 篇
                         </div>
                       </div>
                     </div>
                     <span className="text-[11px] citadel-sans font-bold text-[var(--gold-dark)] shrink-0">
-                      {tc('hubOmniNoteCta', locale)}
+                      開啟 ›
                     </span>
                   </button>
+                  )}
 
-                  {/* 異界符文系統（APP 串接插槽）專屬入口卡 */}
+                  {/* 異界符文系統（APP 串接插槽）專屬入口卡（第 6 話顯示） */}
+                  {hubStage >= 6 && (
+                  <>
                   <button
                     type="button"
                     onClick={() => openVault('runes')}
@@ -2728,6 +3279,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       {tc('cardsLabel', locale)} • {runeResonance.socketedCount} {tc('runesLabel', locale)}
                     </div>
                   </div>
+                  </>
+                  )}
 
                   {/* 手機版可收合精靈指揮儀抽屜（保持小螢幕空間整潔） */}
                   <div className="lg:hidden pt-1 space-y-2">
@@ -2750,7 +3303,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     {mobileDeckOpen && <CompanionPanel {...sharedCompanionProps} />}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* 2. 加密特急件 & 2×3 戰術格位 & 姿態連鎖 */}
               {tab === 'quests' && (
@@ -2788,7 +3342,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </Suspense>
               )}
 
-              {/* 4. 萬能智庫（OmniNote 第二大腦 + 主堡日誌 Chronicle） */}
+              {/* 4. 萬能智庫（每日筆記＆互動月曆 + OmniNote 第二大腦 + 主堡日誌 Chronicle） */}
               {tab === 'chronicle' && (
                 <Suspense fallback={tabLoadingFallback}>
                   <ChronicleTab
@@ -2796,6 +3350,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     initialSubTab={chronicleSubTab}
                     isLayoutLocked={isLayoutLocked}
                     onOpenSeals={() => openVault('seals')}
+                    onOpenModuleEquip={() => setEquipModalSlot('module')}
                     onSaveChronicle={handleSaveChronicle}
                     onDeleteChronicle={(id) => setState((prev) => removeChronicle(prev, id))}
                     onSaveOmniNote={handleSaveOmniNote}
@@ -2813,6 +3368,18 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     onSnippetToQuest={handleSnippetToQuest}
                     onSnippetToCard={handleSnippetToCard}
                     onCloneQueried={handleSpriteAsked}
+                    onSaveDailyNote={handleSaveDailyNote}
+                    onAddCalendarItem={handleAddCalendarItem}
+                    onToggleCalendarItem={handleToggleCalendarItem}
+                    onDeleteCalendarItem={(id) => setState((prev) => deleteCalendarItem(prev, id))}
+                    onPromoteCalendarToQuest={handlePromoteCalendarToQuest}
+                    onAddReminder={handleAddReminder}
+                    onToggleReminderDone={handleToggleReminderDone}
+                    onSnoozeReminder={handleSnoozeReminder}
+                    onDeleteReminder={(id) => {
+                      setState((prev) => deleteReminder(prev, id));
+                      if (activeDueReminder?.id === id) setActiveDueReminder(null);
+                    }}
                     onShowToast={showToast}
                   />
                 </Suspense>
@@ -2852,22 +3419,106 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               )}
             </main>
 
-            {/* 底部五欄極致大空間純 Icon 導覽列（20px SVG，僅選定態顯示微圓點指示，長按/懸停提示名稱） */}
+            {/* 新手互動實操導引條（未完成 6 話教學且漫畫收起時，懸浮提示當下要做的 1 件事！） */}
+            {!state.onboardingCompleted && !onboardingOpen && (() => {
+              const curStage = Math.max(1, Math.min(6, state.onboardingStage ?? 1));
+              const coach = ONBOARDING_COACH_META[curStage] ?? ONBOARDING_COACH_META[1]!;
+              return (
+                <div
+                  role="region"
+                  aria-label="新手實操導引條"
+                  className="mx-2 mb-1 rounded-xl border-2 border-[#c9a14a] bg-gradient-to-r from-[#241e17] via-[#2f271e] to-[#1e1a14] text-[#f6f0e2] px-2.5 py-2 shadow-lg flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10.5px] citadel-sans font-bold text-[#ebd49a] truncate">
+                      🎯 {coach.title}（{curStage}/6）
+                    </div>
+                    <div className="text-[9.5px] citadel-sans text-[#e5dcc8]/90 truncate">
+                      {coach.hint}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (coach.targetAction === 'starchart') {
+                          setStarChartOpen(true);
+                        } else if (coach.targetAction === 'cloud_or_runes') {
+                          setTab('seals');
+                          setVaultSubTab('runes');
+                        } else if (coach.targetAction === 'domains_or_note') {
+                          setTab('chronicle');
+                          setChronicleSubTab('daily');
+                        } else {
+                          setTab(coach.targetTab);
+                        }
+                        showToast(coach.hint);
+                      }}
+                      className="px-2 py-1 rounded-lg bg-[#00829c] text-white text-[10px] citadel-sans font-bold cursor-pointer"
+                    >
+                      帶我去
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOnboardingTargetStage(curStage);
+                        setOnboardingOpen(true);
+                      }}
+                      className="px-2 py-1 rounded-lg bg-[#fffdf7]/15 border border-[#c9a14a]/70 text-[#ebd49a] text-[10px] citadel-sans font-bold cursor-pointer"
+                    >
+                      📖 漫畫
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextStage = curStage < 6 ? curStage + 1 : 6;
+                        handleAdvanceOnboardingStage(nextStage);
+                        if (curStage < 6) {
+                          setOnboardingTargetStage(nextStage);
+                          setOnboardingOpen(true);
+                        }
+                      }}
+                      className="px-2 py-1 rounded-lg bg-[#c9a14a] text-[#1d1710] text-[10px] citadel-sans font-bold cursor-pointer"
+                      title="跳過本話實操並直接領取本話固定卡片前往下一話"
+                    >
+                      ✓ 領卡
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 底部五欄極致大空間純 Icon 導覽列（20px SVG，新手階段逐步解鎖並標示 🔒） */}
             <nav className="citadel-bottom-nav !py-1" aria-label={tc('appBadge', locale)}>
               {navItems.map(({ key, icon, label, shortcut }) => {
                 const isActive = tab === key;
+                const unlocked = isTabUnlocked(key);
                 return (
                   <button
                     key={key}
                     type="button"
-                    onClick={() => setTab(key)}
-                    aria-label={label}
+                    onClick={() => trySwitchTab(key)}
+                    aria-label={unlocked ? label : `${label}（第 ${TAB_UNLOCK_STAGE[key]} 話解鎖）`}
                     aria-current={isActive ? 'page' : undefined}
-                    title={`${label} (${shortcut})`}
-                    className={`citadel-nav-btn !py-0.5 ${isActive ? 'active' : ''}`}
+                    title={
+                      unlocked
+                        ? `${label} (${shortcut})`
+                        : `🔒 ${label} — 將於第 ${TAB_UNLOCK_STAGE[key]} 話實操解鎖`
+                    }
+                    className={`citadel-nav-btn !py-0.5 relative ${isActive ? 'active' : ''} ${
+                      unlocked ? '' : 'opacity-45'
+                    }`}
                   >
-                    <div className="ico !w-9 !h-9">
+                    <div className="ico !w-9 !h-9 relative">
                       <OmniSvgIcon name={icon} size={20} filled={isActive} />
+                      {!unlocked && (
+                        <span
+                          className="absolute -top-1 -right-1 text-[9px] leading-none bg-[#2a241c] text-[#ebd49a] rounded-full px-1 py-0.5 border border-[#c9a14a]"
+                          aria-hidden="true"
+                        >
+                          🔒
+                        </span>
+                      )}
                     </div>
                     <span
                       className={`h-1 rounded-full transition-all ${
@@ -3043,20 +3694,24 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         </Suspense>
       )}
 
-      {/* 新藝術漫畫 6 幕逐步解鎖新手導覽劇院 */}
+      {/* 新藝術漫畫 6 幕逐步實操解鎖新手導覽劇院 */}
       {onboardingOpen && (
         <Suspense fallback={null}>
           <OnboardingComicModal
             open={onboardingOpen}
             state={state}
             initialStage={onboardingTargetStage}
+            onStartPractice={handleStartOnboardingPractice}
             onAdvanceStage={handleAdvanceOnboardingStage}
             onCompleteAll={handleCompleteAllOnboarding}
-            onJumpTab={(target) => setTab(target)}
+            onResetFreshInit={handleResetFreshInit}
             onClose={() => setOnboardingOpen(false)}
           />
         </Suspense>
       )}
+
+      {/* 全站 63×88 新藝術精裝卡牌長按放大檢視燈箱（由 OM01-015 全視之鏡驅動） */}
+      <CardZoomLightbox />
 
       {/* 浮動獎勵慶祝回饋 */}
       {rewardBurst && (

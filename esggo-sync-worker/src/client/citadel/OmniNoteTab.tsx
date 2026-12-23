@@ -10,6 +10,9 @@ import {
   type OmniNoteDraft,
   type RpgAppState,
 } from '../rpgStore';
+import { isSystemModuleActive } from '../tcgRealityEngine';
+import { analyzeAndFormatPastedText } from '../omniWriterEngine';
+import { OmniWritingStudio } from './OmniWritingStudio';
 import { OmniIconButton, SafeDeleteButton } from './OmniIcons';
 
 interface OmniNoteTabProps {
@@ -29,6 +32,7 @@ interface OmniNoteTabProps {
   readonly onSnippetToQuest: (snippet: string, noteTitle: string) => void;
   readonly onSnippetToCard: (snippet: string, elementId: OmniElementId) => void;
   readonly onCloneQueried: () => void;
+  readonly onOpenModuleEquip: () => void;
   readonly onShowToast: (msg: string) => void;
 }
 
@@ -49,10 +53,14 @@ export function OmniNoteTab({
   onSnippetToQuest,
   onSnippetToCard,
   onCloneQueried,
+  onOpenModuleEquip,
   onShowToast,
 }: OmniNoteTabProps) {
-  // AI 編撰器狀態
+  const aiWriterUnlocked = isSystemModuleActive(state, 'ai_writer');
+
+  // AI 編撰器＆筆記大畫布狀態
   const [rawArticle, setRawArticle] = useState('');
+  const [originalBackup, setOriginalBackup] = useState('');
   const [compiling, setCompiling] = useState(false);
   const [draft, setDraft] = useState<OmniNoteDraft | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
@@ -81,20 +89,23 @@ export function OmniNoteTab({
   const handleCompile = async (sourceText?: string) => {
     const text = (sourceText ?? rawArticle).trim();
     if (!text) {
-      onShowToast('請先貼上文章或筆記內容，AI 編撰器會自動抓取標題與拆解知識片段！');
+      onShowToast('請先輸入或貼上文章內容，編撰器會自動抓取標題、列點並拆解知識片段！');
       return;
     }
     setCompiling(true);
     try {
       const compiled = await compileArticleWithAiOrLocal(text, state);
+      const analyzed = analyzeAndFormatPastedText(text);
       setDraft(compiled);
-      setDraftTitle(compiled.title);
-      setDraftSummary(compiled.summary);
-      setDraftSnippets([...compiled.snippets]);
-      setDraftTags([...compiled.tags]);
+      setDraftTitle(draftTitle.trim() || compiled.title || analyzed.title);
+      setDraftSummary(compiled.summary || analyzed.summary);
+      setDraftSnippets(
+        compiled.snippets.length > 0 ? [...compiled.snippets] : [...analyzed.bullets]
+      );
+      setDraftTags(Array.from(new Set([...draftTags, ...compiled.tags, ...analyzed.tags])));
       setDraftElement(compiled.elementId);
       onShowToast(
-        `✍️ AI 編撰完成：自動抓取標題【${compiled.title.slice(0, 14)}】與 ${compiled.snippets.length} 條知識片段`
+        `✍️ 編撰完成：標題【${(draftTitle.trim() || compiled.title).slice(0, 14)}】與 ${compiled.snippets.length} 條知識片段`
       );
     } finally {
       setCompiling(false);
@@ -108,6 +119,37 @@ export function OmniNoteTab({
     setNewDraftTag('');
   };
 
+  const handleDirectSaveStudio = () => {
+    const text = rawArticle.trim();
+    if (!text && !draftTitle.trim()) {
+      onShowToast('請先寫下筆記內容再收入萬能智庫');
+      return;
+    }
+    const analyzed = analyzeAndFormatPastedText(text || draftTitle);
+    const finalTitle = draftTitle.trim() || analyzed.title;
+    const finalSnippets =
+      draftSnippets.filter((s) => s.trim()).length > 0
+        ? draftSnippets.filter((s) => s.trim())
+        : analyzed.bullets.length > 0
+          ? [...analyzed.bullets]
+          : [text.slice(0, 140)];
+    onSaveOmniNote({
+      title: finalTitle,
+      summary: draftSummary.trim() || analyzed.summary,
+      snippets: finalSnippets,
+      rawText: originalBackup.trim() ? `${text}\n\n---\n【保留原文】\n${originalBackup.trim()}` : text,
+      tags: draftTags.length > 0 ? draftTags : [...analyzed.tags],
+      elementId: draftElement,
+    });
+    setRawArticle('');
+    setOriginalBackup('');
+    setDraft(null);
+    setDraftTitle('');
+    setDraftSummary('');
+    setDraftSnippets([]);
+    setDraftTags([]);
+  };
+
   const handleCommitNote = () => {
     if (!draftTitle.trim() || draftSnippets.filter((s) => s.trim()).length === 0) {
       onShowToast('請確認標題與至少 1 條知識片段');
@@ -117,11 +159,14 @@ export function OmniNoteTab({
       title: draftTitle,
       summary: draftSummary,
       snippets: draftSnippets.filter((s) => s.trim()),
-      rawText: rawArticle,
+      rawText: originalBackup.trim()
+        ? `${rawArticle}\n\n---\n【保留原文】\n${originalBackup.trim()}`
+        : rawArticle,
       tags: draftTags,
       elementId: draftElement,
     });
     setRawArticle('');
+    setOriginalBackup('');
     setDraft(null);
     setDraftTitle('');
     setDraftSummary('');
@@ -164,15 +209,16 @@ export function OmniNoteTab({
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="text-xs font-bold text-[var(--gold-dark)]">
-              🧠 萬能筆記 OmniNote · 第二大腦萬能智庫
+              🧠 萬能筆記 OmniNote · 第二大腦大畫布
             </div>
             <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)]">
-              {state.omniNotes.length} 篇智庫筆記 · {totalSnippets} 條知識片段 · {tagStats.length} 個 #OmniTag
+              {state.omniNotes.length} 篇智庫 · {totalSnippets} 條片段 · {tagStats.length} 個 #OmniTag
             </div>
           </div>
           <button
             type="button"
             onClick={() => {
+              setOriginalBackup(SAMPLE_ARTICLE);
               setRawArticle(SAMPLE_ARTICLE);
               void handleCompile(SAMPLE_ARTICLE);
             }}
@@ -184,36 +230,58 @@ export function OmniNoteTab({
         </div>
       </div>
 
-      {/* 1. AI 編撰器（貼上文章 → 自動抓取標題、拆解知識片段、配 OmniTag） */}
-      <div className="citadel-panel space-y-2">
+      {/* 1. 筆記軟體級大空間撰寫室（支援貼上自動排版列點・自動抓標題・AI擴寫/濃縮/翻譯・保留原文・全螢幕沉浸模式） */}
+      <div className="citadel-panel space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[var(--gold-dark)]">✍️ AI 編撰器（文章轉知識片段）</span>
+          <span className="text-xs font-bold text-[var(--gold-dark)]">
+            ✍️ 萬能筆記撰寫工作站
+          </span>
           <span className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">+40 XP · +25 精靈共鳴</span>
         </div>
 
-        <textarea
-          rows={3}
-          value={rawArticle}
-          onChange={(e) => setRawArticle(e.target.value)}
+        <OmniWritingStudio
+          mode="note"
+          title={draftTitle}
+          onTitleChange={setDraftTitle}
+          content={rawArticle}
+          onContentChange={setRawArticle}
+          originalText={originalBackup}
+          onOriginalTextChange={setOriginalBackup}
+          onAutoSuggestedTags={(tags) => setDraftTags((prev) => Array.from(new Set([...prev, ...tags])))}
+          aiArtifactEquipped={aiWriterUnlocked}
+          onOpenModuleEquip={onOpenModuleEquip}
           disabled={isLayoutLocked}
-          placeholder="直接貼上任意文章、閱讀摘錄或會議紀錄，點擊下方 AI 編撰即可自動抓取標題、拆解知識片段並推薦 #OmniTag..."
-          className="citadel-textarea !text-xs"
+          titlePlaceholder="筆記標題（貼上文章時 AI 自動抓取標題，或自行命名）"
+          placeholder="在此自由撰寫長文或直接貼上段落文章——裝備【OM01-012 創世鵝毛筆】並開啟 AI 助寫時，貼上即自動優化排版列點、抓取標題並安全備份原文…"
+          saveLabel="💾 直接收入萬能智庫 (+40 XP · +2 INT)"
+          onSave={handleDirectSaveStudio}
+          onShowToast={onShowToast}
         />
 
-        <button
-          type="button"
-          disabled={isLayoutLocked || compiling || !rawArticle.trim()}
-          onClick={() => void handleCompile()}
-          className="citadel-btn-accent w-full !py-2 disabled:opacity-40"
-        >
-          {compiling ? '✨ AI 編撰解析中…' : '✨ AI 自動抓取標題・拆解片段・配萬能標籤'}
-        </button>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            disabled={isLayoutLocked || compiling || !rawArticle.trim()}
+            onClick={() => void handleCompile()}
+            className="citadel-btn-accent !py-2 !text-[11px] disabled:opacity-40"
+          >
+            {compiling ? '✨ 拆解解析中…' : '🧩 拆解為知識片段＆標籤'}
+          </button>
+          <button
+            type="button"
+            disabled={isLayoutLocked || (!rawArticle.trim() && !draftTitle.trim())}
+            onClick={handleDirectSaveStudio}
+            className="citadel-btn-primary !py-2 !text-[11px] disabled:opacity-40"
+          >
+            💾 直接收入萬能智庫
+          </button>
+        </div>
 
         {/* AI 編撰結果預覽與微調 */}
         {draft && (
           <div className="pt-2 border-t border-[var(--border-line)] space-y-2">
             <div className="flex items-center justify-between text-[10px] citadel-sans font-bold text-[var(--accent-dark)]">
-              <span>✦ AI 編撰草稿（可直接微調後收入智庫）</span>
+              <span>✦ 知識片段與標籤微調（確認後收入智庫）</span>
               <span>{draft.compilerSource === 'workers-ai' ? 'Cloudflare Workers AI' : '本地智慧編撰'}</span>
             </div>
 

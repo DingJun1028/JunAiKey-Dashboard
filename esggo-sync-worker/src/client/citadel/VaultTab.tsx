@@ -46,7 +46,7 @@ interface VaultTabProps {
     actionLabel: string;
     elementId: OmniElementId;
   }) => void;
-  readonly onEquipArtifact?: (slot: 'weapon' | 'relic', artifactId: string | null) => void;
+  readonly onEquipArtifact?: (slot: 'weapon' | 'relic' | 'module', artifactId: string | null) => void;
   readonly onUnlockAndEquipArtifact?: (artifactId: string) => void;
   readonly onShowToast: (msg: string) => void;
 }

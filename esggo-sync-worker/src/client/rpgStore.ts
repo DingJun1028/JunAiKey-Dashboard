@@ -291,9 +291,49 @@ export interface RpgAppState {
   readonly difficultyMode: DifficultyModeId;
   // 主角荷米斯五大素質（依完成任務神域／功能種類動態成長：力量/體力/智力/智慧/幸運）
   readonly heroStats: HeroCoreStats;
-  // 漫畫式新手 Onboarding 逐步解鎖進度（1..6；已完成或既有存檔自動為 6 + completed）
+  // 漫畫式新手 Onboarding 逐步實操解鎖進度（1..6；v2 支援互動實操導覽）
   readonly onboardingStage: number;
   readonly onboardingCompleted: boolean;
+  readonly onboardingVersion?: number;
+  // 每日筆記 × 互動月曆 × 活動待辦 × 智慧提醒（由系統神具 OM01-012..014 驅動）
+  readonly dailyNotes: Readonly<Record<string, DailyNoteEntry>>;
+  readonly calendarItems: readonly CalendarScheduleItem[];
+  readonly reminders: readonly SmartReminderItem[];
+}
+
+export interface DailyNoteEntry {
+  readonly dateKey: string; // YYYY-MM-DD
+  readonly title: string;
+  readonly content: string;
+  readonly originalText?: string;
+  readonly tags: readonly string[];
+  readonly mood?: string;
+  readonly updatedAt: string;
+}
+
+export interface CalendarScheduleItem {
+  readonly id: string;
+  readonly dateKey: string; // YYYY-MM-DD
+  readonly kind: 'event' | 'todo';
+  readonly title: string;
+  readonly time?: string; // HH:mm
+  readonly note?: string;
+  readonly quadrant?: 'q1' | 'q2' | 'q3' | 'q4';
+  readonly done: boolean;
+  readonly linkedQuestId?: string;
+  readonly createdAt: string;
+}
+
+export interface SmartReminderItem {
+  readonly id: string;
+  readonly title: string;
+  readonly dateKey: string; // YYYY-MM-DD
+  readonly time: string; // HH:mm
+  readonly repeat: 'none' | 'daily' | 'weekly';
+  readonly done: boolean;
+  readonly notifiedAt?: number;
+  readonly note?: string;
+  readonly createdAt: string;
 }
 
 export interface HeroCoreStats {
@@ -638,7 +678,139 @@ export function createInitialRpgState(): RpgAppState {
     heroStats: createInitialHeroStats(),
     onboardingStage: 1,
     onboardingCompleted: false,
+    onboardingVersion: ONBOARDING_VERSION,
+    dailyNotes: {},
+    calendarItems: [],
+    reminders: [],
   };
+}
+
+export const ONBOARDING_VERSION = 2;
+
+export interface OnboardingChapterGift {
+  readonly stage: 1 | 2 | 3 | 4 | 5 | 6;
+  readonly handCardIds: readonly string[];
+  readonly collectionIds: readonly string[];
+  readonly equipWeaponId?: string;
+  readonly equipRelicId?: string;
+  readonly equipModuleIds?: readonly string[];
+  readonly envCardId?: string;
+  readonly giftSummary: string;
+}
+
+/** 每話固定贈送的基本卡片（人人一致起點，6 話學完即擁有一套完整可開打的起手牌組、雙神器與四大系統神具！） */
+export const ONBOARDING_CHAPTER_FIXED_CARDS: readonly OnboardingChapterGift[] = [
+  {
+    stage: 1,
+    handCardIds: ['DC01-001'],
+    collectionIds: ['omni:OMNI-CORE-01', 'courier:DC01-001', 'item:OM01-015'],
+    equipModuleIds: ['OM01-015'],
+    envCardId: 'NS01-007',
+    giftSummary: '🃏【DC01-001 標準特派】＋ 🔍 神具【OM01-015 全視之鏡（長按放大）】＋ 🌈 彩虹橋',
+  },
+  {
+    stage: 2,
+    handCardIds: ['DC01-008'],
+    collectionIds: ['courier:DC01-008', 'item:DC01-007'],
+    equipWeaponId: 'DC01-007',
+    giftSummary: '🃏 策略卡【DC01-008 協議覆寫】＋ ⚔️ 基礎武器【DC01-007 純銀羽翼刺針手杖】',
+  },
+  {
+    stage: 3,
+    handCardIds: ['TK01-007'],
+    collectionIds: ['item:DC01-006'],
+    equipRelicId: 'DC01-006',
+    giftSummary: '🃏 策略卡【TK01-007 劍氣拔刀】＋ 💼 基礎寶具【DC01-006 機密公事包】',
+  },
+  {
+    stage: 4,
+    handCardIds: ['DC01-002'],
+    collectionIds: ['courier:DC01-002'],
+    giftSummary: '🃏 策略卡【DC01-002 零度潛行·白銀荷米斯】（無視護甲直擊核心）',
+  },
+  {
+    stage: 5,
+    handCardIds: ['DC01-009'],
+    collectionIds: ['courier:DC01-009', 'item:OM01-012', 'item:OM01-013'],
+    equipModuleIds: ['OM01-012', 'OM01-013'],
+    giftSummary: '🃏【DC01-009 時空通關令】＋ 🪶【OM01-012 AI鵝毛筆】＋ 📅【OM01-013 時序星曆儀】',
+  },
+  {
+    stage: 6,
+    handCardIds: ['DC01-010', 'OM01-011'],
+    collectionIds: [
+      'omni:OMNI-CORE-01',
+      'courier:DC01-001',
+      'courier:DC01-002',
+      'courier:DC01-008',
+      'courier:DC01-009',
+      'item:DC01-006',
+      'item:DC01-007',
+      'item:OM01-012',
+      'item:OM01-013',
+      'item:OM01-014',
+      'item:OM01-015',
+    ],
+    equipModuleIds: ['OM01-012', 'OM01-013', 'OM01-014', 'OM01-015'],
+    giftSummary: '🃏【DC01-010 全息殘影】＋【OM01-011 時空錨定】＋ 🔔【OM01-014 荷米斯鈴鐺】＋ 終章大禮包',
+  },
+];
+
+/** 真正乾淨的新手開局初始化狀態（人人一致起點：0 XP・無舊雜物・僅持母牌 OMNI-CORE-01 與全視之鏡，從第 1 話開始逐步拿卡） */
+export function createFreshStarterState(): RpgAppState {
+  const base = createInitialRpgState();
+  return {
+    ...base,
+    xp: 0,
+    spriteXp: 0,
+    shards: 20,
+    streak: 0,
+    lastCheckinDate: null,
+    quests: [],
+    habits: [],
+    oaths: [],
+    chronicles: [],
+    inbox: [],
+    omniNotes: [],
+    dailyNotes: {},
+    calendarItems: [],
+    reminders: [],
+    collection: {
+      'omni:OMNI-CORE-01': 1,
+      'item:OM01-015': 1,
+    },
+    equipped_artifacts: {
+      weapon_id: null,
+      relic_id: null,
+      system_modules: ['OM01-015'],
+    },
+    daily_draw: {
+      ...base.daily_draw,
+      environment_card_id: 'NS01-007',
+      hand_card_ids: ['DC01-001'],
+      used_cards: [],
+      rerolls_used: 0,
+      micro_ritual_done: false,
+    },
+    onboardingStage: 1,
+    onboardingCompleted: false,
+    onboardingVersion: ONBOARDING_VERSION,
+  };
+}
+
+/** 一鍵歸零初始化並重頭開始 6 話互動式實操教學 */
+export function resetAndInitializeOnboarding(): RpgAppState {
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_V3_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  const fresh = createFreshStarterState();
+  saveRpgState(fresh);
+  return fresh;
 }
 
 export function migrateLegacyV3State(raw: unknown): RpgAppState | null {
@@ -858,13 +1030,21 @@ export function loadRpgState(): RpgAppState {
           ...(parsed.heroStats && typeof parsed.heroStats === 'object' ? parsed.heroStats : {}),
         },
         onboardingStage:
-          typeof parsed.onboardingStage === 'number' && Number.isFinite(parsed.onboardingStage)
+          parsed.onboardingVersion === ONBOARDING_VERSION &&
+          typeof parsed.onboardingStage === 'number' &&
+          Number.isFinite(parsed.onboardingStage)
             ? Math.max(1, Math.min(6, Math.floor(parsed.onboardingStage)))
-            : (typeof parsed.xp === 'number' && parsed.xp > 0 ? 6 : 1),
+            : 1,
         onboardingCompleted:
+          parsed.onboardingVersion === ONBOARDING_VERSION &&
           typeof parsed.onboardingCompleted === 'boolean'
             ? parsed.onboardingCompleted
-            : (typeof parsed.xp === 'number' && parsed.xp > 0),
+            : false,
+        onboardingVersion: ONBOARDING_VERSION,
+        dailyNotes:
+          parsed.dailyNotes && typeof parsed.dailyNotes === 'object' ? parsed.dailyNotes : {},
+        calendarItems: Array.isArray(parsed.calendarItems) ? parsed.calendarItems : [],
+        reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
       };
     }
     const legacy = localStorage.getItem(LEGACY_V3_KEY);
@@ -875,7 +1055,7 @@ export function loadRpgState(): RpgAppState {
   } catch {
     // ignore corrupted storage
   }
-  return createInitialRpgState();
+  return createFreshStarterState();
 }
 
 export function saveRpgState(state: RpgAppState): void {
@@ -1548,11 +1728,66 @@ export function sealDelayQuest(
   return { state: next, triggeredImmunity: false, newSealCount: nextCount };
 }
 
-/** 推進漫畫式新手 Onboarding 進度（1..6，逐步開放平台功能並發放開局獎勵） */
+function applyChapterFixedGifts(
+  state: RpgAppState,
+  fromStage: number,
+  toStage: number
+): { state: RpgAppState; grantedCardNames: string[] } {
+  let nextCollection = { ...state.collection };
+  let nextHand = [...state.daily_draw.hand_card_ids];
+  let nextEquip = { ...state.equipped_artifacts };
+  let nextEnvId = state.daily_draw.environment_card_id;
+  const grantedCardNames: string[] = [];
+
+  for (const gift of ONBOARDING_CHAPTER_FIXED_CARDS) {
+    if (gift.stage < fromStage || gift.stage > toStage) continue;
+    for (const cid of gift.collectionIds) {
+      nextCollection[cid] = Math.max(1, nextCollection[cid] ?? 0);
+    }
+    for (const hid of gift.handCardIds) {
+      if (!nextHand.includes(hid)) {
+        nextHand.push(hid);
+      }
+    }
+    if (gift.equipWeaponId && !nextEquip.weapon_id) {
+      nextEquip = { ...nextEquip, weapon_id: gift.equipWeaponId };
+    }
+    if (gift.equipRelicId && !nextEquip.relic_id) {
+      nextEquip = { ...nextEquip, relic_id: gift.equipRelicId };
+    }
+    if (gift.equipModuleIds && gift.equipModuleIds.length > 0) {
+      const existingMods = Array.isArray(nextEquip.system_modules) ? nextEquip.system_modules : [];
+      nextEquip = {
+        ...nextEquip,
+        system_modules: Array.from(new Set([...existingMods, ...gift.equipModuleIds])),
+      };
+    }
+    if (gift.envCardId) {
+      nextEnvId = gift.envCardId;
+    }
+    grantedCardNames.push(gift.giftSummary);
+  }
+
+  return {
+    state: {
+      ...state,
+      collection: nextCollection,
+      equipped_artifacts: nextEquip,
+      daily_draw: {
+        ...state.daily_draw,
+        environment_card_id: nextEnvId,
+        hand_card_ids: nextHand.slice(0, 7),
+      },
+    },
+    grantedCardNames,
+  };
+}
+
+/** 推進漫畫式新手 Onboarding 進度（1..6，每話固定贈送基本卡牌，學完即擁有完整起手一套牌） */
 export function advanceOnboardingStage(
   state: RpgAppState,
   targetStage: number
-): { state: RpgAppState; newlyAdvanced: boolean; completedAll: boolean } {
+): { state: RpgAppState; newlyAdvanced: boolean; completedAll: boolean; grantedGiftText?: string } {
   const clamped = Math.max(1, Math.min(6, Math.floor(targetStage)));
   const cur = Math.max(1, Math.min(6, state.onboardingStage ?? 1));
   const newlyAdvanced = clamped > cur || (clamped === 6 && !state.onboardingCompleted);
@@ -1560,32 +1795,41 @@ export function advanceOnboardingStage(
   if (!newlyAdvanced) {
     return { state, newlyAdvanced: false, completedAll: state.onboardingCompleted };
   }
+  // 完成第 cur 話（或跳躍到 clamped）時發放對應話數的固定基本卡片
+  const giftThrough = completedAll ? 6 : Math.max(1, clamped - 1);
+  const gifted = applyChapterFixedGifts(state, 1, giftThrough);
   const elemGain = completedAll && !state.onboardingCompleted ? 50 : 10;
   const starGain = completedAll && !state.onboardingCompleted ? 15 : 3;
   const crystalGain = completedAll && !state.onboardingCompleted ? 20 : 5;
   return {
     state: {
-      ...state,
+      ...gifted.state,
       onboardingStage: Math.max(cur, clamped),
       onboardingCompleted: state.onboardingCompleted || completedAll,
-      omniElementShards: state.omniElementShards + elemGain,
-      starChartShards: state.starChartShards + starGain,
-      elementalCrystals: Math.min(CRYSTAL_MAX_CAP, state.elementalCrystals + crystalGain),
+      onboardingVersion: ONBOARDING_VERSION,
+      omniElementShards: gifted.state.omniElementShards + elemGain,
+      starChartShards: gifted.state.starChartShards + starGain,
+      elementalCrystals: Math.min(CRYSTAL_MAX_CAP, gifted.state.elementalCrystals + crystalGain),
     },
     newlyAdvanced: true,
     completedAll,
+    grantedGiftText: gifted.grantedCardNames[gifted.grantedCardNames.length - 1],
   };
 }
 
-/** 一鍵解鎖全部新手階段（適合老玩家或想立即體驗完整功能） */
+/** 一鍵解鎖全部新手階段並補發全套 6 話固定基本起手牌組與雙神器 */
 export function completeAllOnboarding(state: RpgAppState): RpgAppState {
-  if (state.onboardingCompleted && state.onboardingStage >= 6) return state;
+  const gifted = applyChapterFixedGifts(state, 1, 6);
+  if (state.onboardingCompleted && state.onboardingStage >= 6) {
+    return { ...gifted.state, onboardingVersion: ONBOARDING_VERSION };
+  }
   return {
-    ...state,
+    ...gifted.state,
     onboardingStage: 6,
     onboardingCompleted: true,
-    omniElementShards: state.omniElementShards + 35,
-    starChartShards: state.starChartShards + 10,
+    onboardingVersion: ONBOARDING_VERSION,
+    omniElementShards: gifted.state.omniElementShards + 35,
+    starChartShards: gifted.state.starChartShards + 10,
   };
 }
 
@@ -3213,3 +3457,266 @@ export async function askKnowledgeCloneCloudOrLocal(
   }
   return local;
 }
+
+// ============================================================
+// 每日筆記 × 互動月曆 × 活動待辦 × 智慧提醒（三合一 RPG 整合）
+// ============================================================
+
+export function upsertDailyNote(
+  state: RpgAppState,
+  payload: {
+    readonly dateKey: string;
+    readonly title: string;
+    readonly content: string;
+    readonly originalText?: string;
+    readonly tags?: readonly string[];
+    readonly mood?: string;
+  }
+): { state: RpgAppState; isFirstSaveForDay: boolean; xpGain: number } {
+  const dateKey = payload.dateKey || getTodayKey();
+  const existed = Boolean(state.dailyNotes?.[dateKey]?.content?.trim());
+  const normalizedTags = Array.from(
+    new Set((payload.tags ?? []).map(normalizeOmniTag).filter(Boolean))
+  );
+  const entry: DailyNoteEntry = {
+    dateKey,
+    title: payload.title.trim() || `${dateKey} 每日筆記`,
+    content: payload.content,
+    originalText: payload.originalText,
+    tags: normalizedTags.length > 0 ? normalizedTags : ['#每日筆記'],
+    mood: payload.mood,
+    updatedAt: formatShortTimestamp(),
+  };
+
+  const isFirstSaveForDay = !existed && payload.content.trim().length >= 6;
+  const xpGain = isFirstSaveForDay ? 25 : 0;
+  const nextDailyNotes = {
+    ...(state.dailyNotes ?? {}),
+    [dateKey]: entry,
+  };
+
+  const next: RpgAppState = {
+    ...state,
+    xp: state.xp + xpGain,
+    spriteXp: state.spriteXp + (isFirstSaveForDay ? 15 : 0),
+    omniElementShards: state.omniElementShards + (isFirstSaveForDay ? 8 : 0),
+    heroStats: isFirstSaveForDay ? gainHeroStat(state.heroStats, 'wis', 1) : state.heroStats,
+    dailyLog: isFirstSaveForDay
+      ? recordDailyActivity(state.dailyLog, { xp: xpGain }, dateKey)
+      : state.dailyLog,
+    elements: isFirstSaveForDay
+      ? chargeElements(state.elements, ['omni_memory', 'omni_learning'])
+      : state.elements,
+    dailyNotes: nextDailyNotes,
+  };
+  return { state: next, isFirstSaveForDay, xpGain };
+}
+
+export function addCalendarItem(
+  state: RpgAppState,
+  payload: {
+    readonly dateKey: string;
+    readonly kind: 'event' | 'todo';
+    readonly title: string;
+    readonly time?: string;
+    readonly note?: string;
+    readonly quadrant?: 'q1' | 'q2' | 'q3' | 'q4';
+  }
+): { state: RpgAppState; item: CalendarScheduleItem | null } {
+  const title = payload.title.trim();
+  if (!title) return { state, item: null };
+  const item: CalendarScheduleItem = {
+    id: `cal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    dateKey: payload.dateKey || getTodayKey(),
+    kind: payload.kind,
+    title,
+    time: payload.time?.trim() || undefined,
+    note: payload.note?.trim() || undefined,
+    quadrant: payload.quadrant ?? (payload.kind === 'event' ? 'q1' : 'q2'),
+    done: false,
+    createdAt: formatShortTimestamp(),
+  };
+  return {
+    state: {
+      ...state,
+      calendarItems: [item, ...(state.calendarItems ?? [])],
+    },
+    item,
+  };
+}
+
+export function toggleCalendarItem(
+  state: RpgAppState,
+  itemId: string
+): { state: RpgAppState; completedNow: boolean } {
+  const target = (state.calendarItems ?? []).find((c) => c.id === itemId);
+  if (!target) return { state, completedNow: false };
+  const completedNow = !target.done;
+  const nextItems = (state.calendarItems ?? []).map((c) =>
+    c.id === itemId ? { ...c, done: completedNow } : c
+  );
+  if (!completedNow) {
+    return { state: { ...state, calendarItems: nextItems }, completedNow: false };
+  }
+  const xpGain = target.kind === 'event' ? 25 : 20;
+  return {
+    state: {
+      ...state,
+      xp: state.xp + xpGain,
+      omniElementShards: state.omniElementShards + 10,
+      elementalCrystals: Math.min(CRYSTAL_MAX_CAP, state.elementalCrystals + 1),
+      heroStats: gainHeroStat(state.heroStats, target.kind === 'event' ? 'str' : 'wis', 1),
+      dailyLog: recordDailyActivity(state.dailyLog, { xp: xpGain }, target.dateKey),
+      calendarItems: nextItems,
+    },
+    completedNow: true,
+  };
+}
+
+export function deleteCalendarItem(state: RpgAppState, itemId: string): RpgAppState {
+  return {
+    ...state,
+    calendarItems: (state.calendarItems ?? []).filter((c) => c.id !== itemId),
+  };
+}
+
+export function promoteCalendarItemToQuest(
+  state: RpgAppState,
+  itemId: string
+): { state: RpgAppState; promotedTitle?: string } {
+  const item = (state.calendarItems ?? []).find((c) => c.id === itemId);
+  if (!item) return { state };
+  const prefix = item.time ? `[${item.dateKey.slice(5)} ${item.time}] ` : `[${item.dateKey.slice(5)}] `;
+  const qRes = addQuest(state, {
+    title: `${prefix}${item.title}`,
+    xp: item.quadrant === 'q1' ? 60 : item.quadrant === 'q3' ? 30 : 45,
+    steps: item.note ? [item.note] : [],
+    slotRow: item.quadrant ?? 'q1',
+  });
+  const linkedQuestId = qRes.quest?.id;
+  const nextItems = (qRes.state.calendarItems ?? []).map((c) =>
+    c.id === itemId ? { ...c, linkedQuestId } : c
+  );
+  return {
+    state: {
+      ...qRes.state,
+      calendarItems: nextItems,
+    },
+    promotedTitle: item.title,
+  };
+}
+
+export function addReminder(
+  state: RpgAppState,
+  payload: {
+    readonly title: string;
+    readonly dateKey: string;
+    readonly time: string;
+    readonly repeat?: 'none' | 'daily' | 'weekly';
+    readonly note?: string;
+  }
+): { state: RpgAppState; reminder: SmartReminderItem | null } {
+  const title = payload.title.trim();
+  if (!title) return { state, reminder: null };
+  const reminder: SmartReminderItem = {
+    id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    title,
+    dateKey: payload.dateKey || getTodayKey(),
+    time: payload.time || '09:00',
+    repeat: payload.repeat ?? 'none',
+    done: false,
+    note: payload.note?.trim() || undefined,
+    createdAt: formatShortTimestamp(),
+  };
+  return {
+    state: {
+      ...state,
+      reminders: [reminder, ...(state.reminders ?? [])],
+    },
+    reminder,
+  };
+}
+
+function addDaysToDateKey(dateKey: string, days: number): string {
+  const parts = dateKey.split('-').map(Number);
+  const d = new Date(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1);
+  d.setDate(d.getDate() + days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function toggleReminderDone(
+  state: RpgAppState,
+  reminderId: string
+): { state: RpgAppState; completedNow: boolean; rolledToNextDate?: string } {
+  const target = (state.reminders ?? []).find((r) => r.id === reminderId);
+  if (!target) return { state, completedNow: false };
+
+  const completedNow = !target.done;
+  let rolledToNextDate: string | undefined;
+
+  const nextReminders = (state.reminders ?? []).map((r) => {
+    if (r.id !== reminderId) return r;
+    if (completedNow && r.repeat !== 'none') {
+      const nextDate = addDaysToDateKey(r.dateKey, r.repeat === 'daily' ? 1 : 7);
+      rolledToNextDate = nextDate;
+      return { ...r, dateKey: nextDate, done: false, notifiedAt: undefined };
+    }
+    return { ...r, done: completedNow };
+  });
+
+  if (!completedNow) {
+    return { state: { ...state, reminders: nextReminders }, completedNow: false };
+  }
+
+  return {
+    state: {
+      ...state,
+      xp: state.xp + 15,
+      elementalCrystals: Math.min(CRYSTAL_MAX_CAP, state.elementalCrystals + 1),
+      heroStats: gainHeroStat(state.heroStats, 'luk', 1),
+      reminders: nextReminders,
+    },
+    completedNow: true,
+    rolledToNextDate,
+  };
+}
+
+export function snoozeReminder(
+  state: RpgAppState,
+  reminderId: string,
+  minutes = 15
+): RpgAppState {
+  const now = new Date(Date.now() + minutes * 60_000);
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return {
+    ...state,
+    reminders: (state.reminders ?? []).map((r) =>
+      r.id === reminderId ? { ...r, dateKey, time, done: false, notifiedAt: undefined } : r
+    ),
+  };
+}
+
+export function markReminderNotified(
+  state: RpgAppState,
+  reminderId: string,
+  nowMs = Date.now()
+): RpgAppState {
+  return {
+    ...state,
+    reminders: (state.reminders ?? []).map((r) =>
+      r.id === reminderId ? { ...r, notifiedAt: nowMs } : r
+    ),
+  };
+}
+
+export function deleteReminder(state: RpgAppState, reminderId: string): RpgAppState {
+  return {
+    ...state,
+    reminders: (state.reminders ?? []).filter((r) => r.id !== reminderId),
+  };
+}
+

@@ -115,7 +115,13 @@ export const BATTLEFIELD_ENV_CARDS: readonly BattlefieldEnvCard[] = [
   },
 ];
 
-export type ArtifactEquipSlot = 'weapon' | 'relic';
+export type ArtifactEquipSlot = 'weapon' | 'relic' | 'module';
+
+export type SystemModuleFeatureKey =
+  | 'ai_writer'
+  | 'daily_calendar'
+  | 'smart_reminder'
+  | 'card_zoom';
 
 export interface EquippableArtifactDef {
   readonly id: string;
@@ -126,6 +132,7 @@ export interface EquippableArtifactDef {
   readonly rarity: Rarity;
   readonly glyph: string;
   readonly unlockCostShards: number;
+  readonly systemModuleKey?: SystemModuleFeatureKey;
   readonly systemEffectTitle: string;
   readonly systemEffectDesc: string;
   readonly flavorText: string;
@@ -236,7 +243,74 @@ export const EQUIPPABLE_ARTIFACTS: readonly EquippableArtifactDef[] = [
     systemEffectDesc: '完成任務同時為 2 枚元素充能，加速觸發【維度同調 4】額外 +20% 共鳴！',
     flavorText: '融合三大神域演算法的黃金羅盤，無論身處哪個維度都能指明正北航向。',
   },
+  // ── 系統神具模組卡（抽到裝備即開啟對應 App 功能；拔掉時功能即時消失）──
+  {
+    id: 'OM01-012',
+    collectionId: 'item:OM01-012',
+    name: '創世鵝毛筆：AI全息編撰器',
+    slot: 'module',
+    slotLabel: '系統神具模組',
+    rarity: 'UR',
+    glyph: '🪶',
+    unlockCostShards: 80,
+    systemModuleKey: 'ai_writer',
+    systemEffectTitle: '啟動「AI 全息助寫＆貼上自動排版」',
+    systemEffectDesc: '裝備後於日記／萬能筆記／每日筆記啟用：貼上自動優化排版列點、自動抓標題、AI 增量擴寫、摘要濃縮、保留原文與一鍵翻譯；拔掉後即切回純手寫模式。',
+    flavorText: '鵝毛落紙的瞬間，雜亂的字句自動排列成星軌般的智慧結晶。',
+  },
+  {
+    id: 'OM01-013',
+    collectionId: 'item:OM01-013',
+    name: '時序星曆儀：每日筆記與月曆',
+    slot: 'module',
+    slotLabel: '系統神具模組',
+    rarity: 'UR',
+    glyph: '📅',
+    unlockCostShards: 80,
+    systemModuleKey: 'daily_calendar',
+    systemEffectTitle: '啟動「每日筆記 × 互動月曆 × 活動待辦」',
+    systemEffectDesc: '裝備後開啟月曆每日筆記三合一指揮艙，可依日期寫筆記、排程活動並一鍵推入 2×2 四象限；拔掉時此模組將收起鎖定。',
+    flavorText: '十二星宮與日晷重疊之處，每一天都能被精準錨定與回溯。',
+  },
+  {
+    id: 'OM01-014',
+    collectionId: 'item:OM01-014',
+    name: '荷米斯鈴鐺：智慧提醒鬧鐘',
+    slot: 'module',
+    slotLabel: '系統神具模組',
+    rarity: 'SSR',
+    glyph: '🔔',
+    unlockCostShards: 70,
+    systemModuleKey: 'smart_reminder',
+    systemEffectTitle: '啟動「智慧定時提醒與系統推播」',
+    systemEffectDesc: '裝備後啟用定時提醒、每日/每週重複、15 分鐘延後與完成領獎；拔掉時提醒鬧鐘與背景響鈴即時暫停。',
+    flavorText: '清脆的銀鈴響徹維度，提醒信使絕不錯過任何重要約定。',
+  },
+  {
+    id: 'OM01-015',
+    collectionId: 'item:OM01-015',
+    name: '全視之鏡：63×88 卡面放大鏡',
+    slot: 'module',
+    slotLabel: '系統神具模組',
+    rarity: 'SR',
+    glyph: '🔍',
+    unlockCostShards: 50,
+    systemModuleKey: 'card_zoom',
+    systemEffectTitle: '啟動「全站卡牌長按放大檢視」',
+    systemEffectDesc: '裝備後長按任何手牌、神器、英雄或 124 圖鑑卡面 0.4 秒即可放大欣賞 63×88 新藝術精裝詳情；拔掉時長按放大即刻失效。',
+    flavorText: '凝視鏡面超過半瞬，每張卡牌背後的創世銘文便會清晰浮現。',
+  },
 ];
+
+export const SYSTEM_MODULE_ARTIFACTS: readonly EquippableArtifactDef[] = EQUIPPABLE_ARTIFACTS.filter(
+  (a) => a.slot === 'module'
+);
+
+export function getSystemModuleArtifactByKey(
+  key: SystemModuleFeatureKey
+): EquippableArtifactDef | undefined {
+  return SYSTEM_MODULE_ARTIFACTS.find((a) => a.systemModuleKey === key);
+}
 
 export interface EnemyObstacleCard {
   readonly id: 'obs-perfectionism' | 'obs-overload' | 'obs-noise' | 'obs-styx-gravity' | 'obs-boss-entropy';

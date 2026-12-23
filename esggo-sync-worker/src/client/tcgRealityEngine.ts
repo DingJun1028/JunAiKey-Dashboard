@@ -9,11 +9,13 @@ import {
   getPatronDeityById,
   getPatronSkillById,
   getStrategyCardById,
+  getSystemModuleArtifactByKey,
   PATRON_DEITIES,
   STRATEGY_HAND_CARDS,
   type ArtifactEquipSlot,
   type EnemyObstacleCard,
   type PatronFactionId,
+  type SystemModuleFeatureKey,
 } from './tcgRealityCatalog';
 import {
   addQuest,
@@ -238,6 +240,8 @@ export interface DailyDrawState {
 export interface EquippedArtifactsState {
   readonly weapon_id: string | null;
   readonly relic_id: string | null;
+  /** 可熱插拔的系統神具模組卡（OM01-012..015）：裝備即開啟功能，拔掉即消失 */
+  readonly system_modules?: readonly string[];
 }
 
 export interface EncounterObstacleSlot {
@@ -301,11 +305,31 @@ export function createInitialDailyDraw(todayStr = getTodayKey()): DailyDrawState
   };
 }
 
+export const ALL_SYSTEM_MODULE_IDS: readonly string[] = [
+  'OM01-012',
+  'OM01-013',
+  'OM01-014',
+  'OM01-015',
+];
+
 export function createInitialEquippedArtifacts(): EquippedArtifactsState {
   return {
     weapon_id: 'DC01-007',
     relic_id: 'DC01-006',
+    system_modules: [...ALL_SYSTEM_MODULE_IDS],
   };
+}
+
+/** 檢查某項系統神具模組（AI助寫／每日月曆／智慧提醒／長按放大）是否已裝備啟用 */
+export function isSystemModuleActive(
+  state: Pick<RpgAppState, 'equipped_artifacts'>,
+  key: SystemModuleFeatureKey
+): boolean {
+  const def = getSystemModuleArtifactByKey(key);
+  if (!def) return true;
+  const equipped = state.equipped_artifacts?.system_modules;
+  if (!Array.isArray(equipped)) return true;
+  return equipped.includes(def.id);
 }
 
 export function getScheduledFormIndex(date = new Date()): number {
@@ -412,11 +436,62 @@ export function completeEnvMicroRitual(
   return { state: next, drawnCardName: bonusCard.name, alreadyDone: false };
 }
 
+export function toggleSystemModuleArtifact(
+  state: RpgAppState,
+  artifactId: string
+): { state: RpgAppState; equipped: boolean; artifactName?: string; error?: string } {
+  const def = getArtifactById(artifactId);
+  if (!def || def.slot !== 'module') {
+    return { state, equipped: false, error: '找不到對應的系統神具模組卡' };
+  }
+  const current = Array.isArray(state.equipped_artifacts.system_modules)
+    ? state.equipped_artifacts.system_modules
+    : [];
+  const isEquipped = current.includes(def.id);
+  if (isEquipped) {
+    return {
+      state: {
+        ...state,
+        equipped_artifacts: {
+          ...state.equipped_artifacts,
+          system_modules: current.filter((id) => id !== def.id),
+        },
+      },
+      equipped: false,
+      artifactName: def.name,
+    };
+  }
+  const owned = (state.collection[def.collectionId] ?? 0) > 0;
+  if (!owned) {
+    return {
+      state,
+      equipped: false,
+      error: `尚未獲得【${def.name}】，可透過新手教學、抽卡或消耗 ${def.unlockCostShards} 碎片兌換！`,
+    };
+  }
+  return {
+    state: {
+      ...state,
+      equipped_artifacts: {
+        ...state.equipped_artifacts,
+        system_modules: Array.from(new Set([...current, def.id])),
+      },
+    },
+    equipped: true,
+    artifactName: def.name,
+  };
+}
+
 export function equipArtifact(
   state: RpgAppState,
   slot: ArtifactEquipSlot,
   artifactId: string | null
 ): { state: RpgAppState; error?: string } {
+  if (slot === 'module') {
+    if (!artifactId) return { state };
+    const res = toggleSystemModuleArtifact(state, artifactId);
+    return { state: res.state, error: res.error };
+  }
   if (artifactId === null) {
     return {
       state: {
@@ -457,16 +532,25 @@ export function unlockAndEquipArtifact(
   if (!owned && state.shards < def.unlockCostShards) {
     return { state, error: `碎片不足！兌換【${def.name}】需 ${def.unlockCostShards} 碎片` };
   }
+  const currentModules = Array.isArray(state.equipped_artifacts.system_modules)
+    ? state.equipped_artifacts.system_modules
+    : [];
   const next: RpgAppState = {
     ...state,
     shards: owned ? state.shards : state.shards - def.unlockCostShards,
     collection: owned
       ? state.collection
       : { ...state.collection, [def.collectionId]: 1 },
-    equipped_artifacts: {
-      ...state.equipped_artifacts,
-      [def.slot === 'weapon' ? 'weapon_id' : 'relic_id']: def.id,
-    },
+    equipped_artifacts:
+      def.slot === 'module'
+        ? {
+            ...state.equipped_artifacts,
+            system_modules: Array.from(new Set([...currentModules, def.id])),
+          }
+        : {
+            ...state.equipped_artifacts,
+            [def.slot === 'weapon' ? 'weapon_id' : 'relic_id']: def.id,
+          },
   };
   return { state: next, artifactName: def.name };
 }

@@ -86,11 +86,12 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const wbTabOrder: readonly WorkbenchTab[] = ['focus', 'analytics', 'vault'];
   const workbenchSwipeHandlers = useSwipeNav({
     disabled: cloudHubOpen,
-    onSwipeLeft: () => {
+    // 向右滑 -> 下一頁（右方分頁）；向左滑 -> 上一頁（左方分頁）
+    onSwipeRight: () => {
       const idx = wbTabOrder.indexOf(activeTab);
       if (idx >= 0 && idx < wbTabOrder.length - 1) setActiveTab(wbTabOrder[idx + 1]!);
     },
-    onSwipeRight: () => {
+    onSwipeLeft: () => {
       const idx = wbTabOrder.indexOf(activeTab);
       if (idx > 0) setActiveTab(wbTabOrder[idx - 1]!);
     },

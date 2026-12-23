@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TCG_MASTER_124, type TcgMasterCard } from '../tcgMaster124';
-import { EQUIPPABLE_ARTIFACTS } from '../tcgRealityCatalog';
+import { EQUIPPABLE_ARTIFACTS, type ArtifactEquipSlot } from '../tcgRealityCatalog';
 import type { RpgAppState } from '../rpgStore';
+import { LongPressZoomCard } from './CardZoomLightbox';
 
 const EXPANSIONS = ['ALL', 'DC01', 'DC02', 'DC03', 'DC04', 'DC05', 'NS01', 'EG01', 'TK01', 'OM01'] as const;
 const RARITIES = ['ALL', 'SEC', 'UR', 'SSR', 'SR', 'R', 'C'] as const;
 
 interface TcgCodex124TabProps {
   readonly state: RpgAppState;
-  readonly onEquipArtifact: (slot: 'weapon' | 'relic', artifactId: string | null) => void;
+  readonly onEquipArtifact: (slot: ArtifactEquipSlot, artifactId: string | null) => void;
   readonly onUnlockAndEquipArtifact: (artifactId: string) => void;
 }
 
@@ -67,66 +68,86 @@ export function TcgCodex124Tab({
           {EQUIPPABLE_ARTIFACTS.map((art) => {
             const owned = (state.collection[art.collectionId] ?? 0) > 0;
             const equipped =
-              state.equipped_artifacts.weapon_id === art.id ||
-              state.equipped_artifacts.relic_id === art.id;
+              art.slot === 'module'
+                ? (state.equipped_artifacts.system_modules ?? []).includes(art.id)
+                : state.equipped_artifacts.weapon_id === art.id ||
+                  state.equipped_artifacts.relic_id === art.id;
             return (
-              <div
+              <LongPressZoomCard
                 key={art.id}
-                className={`rounded-lg border px-2.5 py-2 flex items-start justify-between gap-2 transition ${
-                  equipped
-                    ? 'bg-[#e6f7fa] border-[var(--accent)]'
-                    : 'bg-[#fffdf7] border-[var(--border-line)]'
-                }`}
+                card={{
+                  code: art.id,
+                  name: art.name,
+                  subtitle: art.slotLabel,
+                  rarity: art.rarity,
+                  glyph: art.glyph,
+                  effectTitle: art.systemEffectTitle,
+                  effectDesc: art.systemEffectDesc,
+                  flavorText: art.flavorText,
+                  ownedLabel: equipped
+                    ? '⚡ 已裝備生效'
+                    : owned
+                      ? '✓ 已擁有（可插上）'
+                      : `✦ ${art.unlockCostShards} 碎片`,
+                }}
               >
-                <div className="min-w-0">
-                  <div className="text-[11.5px] font-bold text-[var(--ink)]">
-                    {art.glyph} {art.name}{' '}
-                    <span className="text-[9.5px] citadel-sans text-[var(--gold-dark)]">
-                      [{art.slot === 'weapon' ? '武器' : '寶具'}]
-                    </span>
+                <div
+                  className={`rounded-lg border px-2.5 py-2 flex items-start justify-between gap-2 transition ${
+                    equipped
+                      ? 'bg-[#e6f7fa] border-[var(--accent)]'
+                      : 'bg-[#fffdf7] border-[var(--border-line)]'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] font-bold text-[var(--ink)]">
+                      {art.glyph} {art.name}{' '}
+                      <span className="text-[9.5px] citadel-sans text-[var(--gold-dark)]">
+                        [{art.slot === 'weapon' ? '武器' : art.slot === 'module' ? '系統神具' : '寶具'}]
+                      </span>
+                    </div>
+                    <div className="text-[10px] citadel-sans text-[var(--accent-dark)] font-semibold">
+                      {art.systemEffectTitle}
+                    </div>
                   </div>
-                  <div className="text-[10px] citadel-sans text-[var(--accent-dark)] font-semibold">
-                    {art.systemEffectTitle}
-                  </div>
+                  {equipped ? (
+                    <button
+                      type="button"
+                      onClick={() => onEquipArtifact(art.slot, art.slot === 'module' ? art.id : null)}
+                      className="px-2 py-1 rounded-md border border-rose-400/70 bg-rose-50 text-rose-800 text-[10px] citadel-sans font-bold shrink-0 cursor-pointer"
+                    >
+                      🔌 拔掉
+                    </button>
+                  ) : owned ? (
+                    <button
+                      type="button"
+                      onClick={() => onEquipArtifact(art.slot, art.id)}
+                      className="citadel-btn-accent !text-[10px] shrink-0"
+                    >
+                      ⚡ 裝備
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onUnlockAndEquipArtifact(art.id)}
+                      className="citadel-btn-primary !w-auto !px-2 !py-1 !text-[10px] shrink-0"
+                    >
+                      ✦ {art.unlockCostShards}
+                    </button>
+                  )}
                 </div>
-                {equipped ? (
-                  <button
-                    type="button"
-                    onClick={() => onEquipArtifact(art.slot, null)}
-                    className="citadel-btn-ghost !text-[10px] shrink-0"
-                  >
-                    已裝備
-                  </button>
-                ) : owned ? (
-                  <button
-                    type="button"
-                    onClick={() => onEquipArtifact(art.slot, art.id)}
-                    className="citadel-btn-accent !text-[10px] shrink-0"
-                  >
-                    裝備
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onUnlockAndEquipArtifact(art.id)}
-                    className="citadel-btn-primary !w-auto !px-2 !py-1 !text-[10px] shrink-0"
-                  >
-                    ✦ {art.unlockCostShards}
-                  </button>
-                )}
-              </div>
+              </LongPressZoomCard>
             );
           })}
         </div>
       </div>
 
-      {/* 全 124 張正典圖鑑（五大賽季・稀有度篩選＋63×88 卡面詳覽） */}
+      {/* 全 124 張正典圖鑑（五大賽季・稀有度篩選＋長按/點擊 63×88 卡面詳覽） */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="citadel-divider-title !my-0">
             🎴 正典全卡池圖鑑（{filtered.length}/{TCG_MASTER_124.length}）
           </div>
-          <span className="text-[10px] citadel-sans text-[var(--ink-muted)]">點擊卡面檢視全息詳情</span>
+          <span className="text-[10px] citadel-sans text-[var(--ink-muted)]">點擊或長按放大卡面🔍</span>
         </div>
 
         <input
@@ -175,30 +196,48 @@ export function TcgCodex124Tab({
 
         <div className="space-y-1.5 max-h-[380px] overflow-y-auto pr-0.5">
           {filtered.map((card) => (
-            <button
+            <LongPressZoomCard
               key={card.id}
-              type="button"
-              onClick={() => setInspectedCard(card)}
-              className={`citadel-panel tcg-foil-card w-full text-left !py-2 space-y-1 border-l-4 rarity-${card.rarity} cursor-pointer`}
+              card={{
+                code: card.id,
+                name: card.name,
+                subtitle: `${card.expansion} · ${card.cardType}`,
+                rarity: card.rarity,
+                faction: card.faction,
+                costBadge: `費用 ${card.manaCost}`,
+                statsBadge:
+                  card.attack !== null && card.health !== null
+                    ? `⚔️ ${card.attack} / 🛡️ ${card.health}`
+                    : undefined,
+                effectTitle: card.keywords.length > 0 ? `關鍵字：【${card.keywords.join('】【')}】` : undefined,
+                effectDesc: card.rulesText,
+                flavorText: card.flavorText,
+              }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold text-[var(--ink)] truncate">
-                  <span className="text-[10px] font-mono text-[var(--gold-dark)] mr-1">{card.id}</span>
-                  {card.name}
+              <button
+                type="button"
+                onClick={() => setInspectedCard(card)}
+                className={`citadel-panel tcg-foil-card w-full text-left !py-2 space-y-1 border-l-4 rarity-${card.rarity} cursor-pointer`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-[var(--ink)] truncate">
+                    <span className="text-[10px] font-mono text-[var(--gold-dark)] mr-1">{card.id}</span>
+                    {card.name}
+                  </div>
+                  <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-[#f0e6d2] text-[var(--ink)] shrink-0">
+                    {card.rarity} · 費{card.manaCost}
+                    {card.attack !== null && card.health !== null ? ` · ${card.attack}/${card.health}` : ''}
+                  </span>
                 </div>
-                <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-[#f0e6d2] text-[var(--ink)] shrink-0">
-                  {card.rarity} · 費{card.manaCost}
-                  {card.attack !== null && card.health !== null ? ` · ${card.attack}/${card.health}` : ''}
-                </span>
-              </div>
-              <div className="text-[10px] citadel-sans text-[var(--accent-dark)]">
-                {card.faction} · {card.cardType}
-                {card.keywords.length > 0 ? ` · 【${card.keywords.join('】【')}】` : ''}
-              </div>
-              <p className="text-[10.5px] citadel-sans text-[var(--ink)] leading-snug line-clamp-2">
-                {card.rulesText}
-              </p>
-            </button>
+                <div className="text-[10px] citadel-sans text-[var(--accent-dark)]">
+                  {card.faction} · {card.cardType}
+                  {card.keywords.length > 0 ? ` · 【${card.keywords.join('】【')}】` : ''}
+                </div>
+                <p className="text-[10.5px] citadel-sans text-[var(--ink)] leading-snug line-clamp-2">
+                  {card.rulesText}
+                </p>
+              </button>
+            </LongPressZoomCard>
           ))}
         </div>
       </div>

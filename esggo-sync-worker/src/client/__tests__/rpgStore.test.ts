@@ -511,7 +511,7 @@ describe('v8.0 TCG Reality Engine & 124-Card Dimension Courier Master Codex', ()
     expect(TCG_MASTER_124.some((c) => c.id === 'OM01-012')).toBe(true);
 
     expect(BATTLEFIELD_ENV_CARDS).toHaveLength(6);
-    expect(EQUIPPABLE_ARTIFACTS).toHaveLength(8);
+    expect(EQUIPPABLE_ARTIFACTS).toHaveLength(12);
     expect(ENEMY_OBSTACLE_CARDS).toHaveLength(4);
     expect(STRATEGY_HAND_CARDS).toHaveLength(7);
     expect(TACTICAL_BOARD_ROWS).toHaveLength(3);
@@ -1134,7 +1134,126 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     expect(skipped.onboardingStage).toBe(6);
     expect(skipped.onboardingCompleted).toBe(true);
   });
+
+  it('starts fresh users cleanly, awards identical deterministic starter deck across 6 acts, and toggles artifact-powered system modules live', async () => {
+    const { createFreshStarterState, advanceOnboardingStage } = await import('../rpgStore');
+    const { isSystemModuleActive, toggleSystemModuleArtifact } = await import('../tcgRealityEngine');
+
+    const fresh = createFreshStarterState();
+    expect(fresh.xp).toBe(0);
+    expect(fresh.quests).toHaveLength(0);
+    expect(fresh.omniNotes).toHaveLength(0);
+    expect(fresh.equipped_artifacts.weapon_id).toBeNull();
+    expect(fresh.equipped_artifacts.relic_id).toBeNull();
+    expect(fresh.collection['omni:OMNI-CORE-01']).toBe(1);
+    expect(isSystemModuleActive(fresh, 'card_zoom')).toBe(true);
+    expect(isSystemModuleActive(fresh, 'ai_writer')).toBe(false);
+    expect(isSystemModuleActive(fresh, 'daily_calendar')).toBe(false);
+    expect(isSystemModuleActive(fresh, 'smart_reminder')).toBe(false);
+
+    // 依序完成第 1→6 話：每話固定送卡，學完擁有完整起手牌組＋雙神器＋四大系統神具
+    let cur = fresh;
+    for (let next = 2; next <= 6; next++) {
+      cur = advanceOnboardingStage(cur, next).state;
+    }
+    expect(cur.onboardingCompleted).toBe(true);
+    expect(cur.equipped_artifacts.weapon_id).toBe('DC01-007');
+    expect(cur.equipped_artifacts.relic_id).toBe('DC01-006');
+    for (const cid of ['DC01-001', 'DC01-008', 'TK01-007', 'DC01-002', 'DC01-009', 'DC01-010', 'OM01-011']) {
+      expect(cur.daily_draw.hand_card_ids).toContain(cid);
+    }
+    expect(isSystemModuleActive(cur, 'ai_writer')).toBe(true);
+    expect(isSystemModuleActive(cur, 'daily_calendar')).toBe(true);
+    expect(isSystemModuleActive(cur, 'smart_reminder')).toBe(true);
+    expect(isSystemModuleActive(cur, 'card_zoom')).toBe(true);
+
+    // 拔掉【OM01-012 創世鵝毛筆】→ AI 助寫功能立即消失；重新插回 → 立即恢復
+    const unplugged = toggleSystemModuleArtifact(cur, 'OM01-012');
+    expect(unplugged.equipped).toBe(false);
+    expect(isSystemModuleActive(unplugged.state, 'ai_writer')).toBe(false);
+    const replugged = toggleSystemModuleArtifact(unplugged.state, 'OM01-012');
+    expect(replugged.equipped).toBe(true);
+    expect(isSystemModuleActive(replugged.state, 'ai_writer')).toBe(true);
+  });
+
+  it('supports Daily Notes, Calendar Events/Todos, 2x2 Quadrant sync, Smart Reminders, and OmniWriter auto-formatting', async () => {
+    const {
+      createFreshStarterState,
+      upsertDailyNote,
+      addCalendarItem,
+      toggleCalendarItem,
+      promoteCalendarItemToQuest,
+      addReminder,
+      toggleReminderDone,
+      snoozeReminder,
+    } = await import('../rpgStore');
+    const {
+      analyzeAndFormatPastedText,
+      aiExpandWriting,
+      aiSummarizeWriting,
+      extractActionablesFromNote,
+    } = await import('../omniWriterEngine');
+
+    let st = createFreshStarterState();
+    const dn = upsertDailyNote(st, {
+      dateKey: '2026-12-23',
+      title: '週三深度規劃',
+      content: '今天需要完成萬能筆記大畫布，並記得安排晚間運動。',
+      tags: ['#每日筆記'],
+    });
+    expect(dn.isFirstSaveForDay).toBe(true);
+    expect(dn.xpGain).toBe(25);
+    st = dn.state;
+    expect(st.dailyNotes['2026-12-23']?.title).toBe('週三深度規劃');
+
+    const calAdd = addCalendarItem(st, {
+      dateKey: '2026-12-23',
+      kind: 'event',
+      title: '架構評審會議',
+      time: '14:30',
+      quadrant: 'q1',
+    });
+    expect(calAdd.item?.title).toBe('架構評審會議');
+    st = calAdd.state;
+
+    const promoted = promoteCalendarItemToQuest(st, calAdd.item!.id);
+    expect(promoted.state.quests.length).toBe(1);
+    expect(promoted.state.quests[0]?.title).toContain('架構評審會議');
+    st = promoted.state;
+
+    const toggled = toggleCalendarItem(st, calAdd.item!.id);
+    expect(toggled.completedNow).toBe(true);
+    st = toggled.state;
+
+    const remAdd = addReminder(st, {
+      title: '睡前復盤',
+      dateKey: '2026-12-23',
+      time: '22:00',
+      repeat: 'daily',
+    });
+    expect(remAdd.reminder?.repeat).toBe('daily');
+    st = snoozeReminder(remAdd.state, remAdd.reminder!.id, 15);
+    const remDone = toggleReminderDone(st, remAdd.reminder!.id);
+    expect(remDone.completedNow).toBe(true);
+    expect(remDone.rolledToNextDate).toBeTruthy();
+
+    // OmniWriter 貼上分析、列點優化、抓標題、擴寫與濃縮
+    const sample =
+      '高效率知識管理的核心原則\n閱讀長文章後應該立刻整理成結構化列點，並需要安排本週實作驗證。記得每天晚上回顧並更新萬能標籤。';
+    const analyzed = analyzeAndFormatPastedText(sample, { includeOriginalAppendix: true });
+    expect(analyzed.title).toContain('高效率知識管理');
+    expect(analyzed.bullets.length).toBeGreaterThanOrEqual(2);
+    expect(analyzed.formattedMarkdown).toContain('📌 核心摘要');
+    expect(analyzed.formattedMarkdown).toContain('📄 保留原文備份');
+    expect(extractActionablesFromNote(sample).length).toBeGreaterThanOrEqual(1);
+
+    const expanded = await aiExpandWriting(sample, 'note');
+    expect(expanded.text.length).toBeGreaterThan(sample.length);
+    const summarized = await aiSummarizeWriting(sample);
+    expect(summarized.text).toContain('摘要濃縮');
+  });
 });
+
 
 
 

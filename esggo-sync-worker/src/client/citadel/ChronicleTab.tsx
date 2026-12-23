@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 import { CHRONICLE_ENVIRONMENTS, type OmniElementId } from '../rpgCatalog';
 import { resolveWorldview, type RpgAppState } from '../rpgStore';
+import { isSystemModuleActive } from '../tcgRealityEngine';
 import { OmniNoteTab } from './OmniNoteTab';
+import { DailyPlannerCalendarTab } from './DailyPlannerCalendarTab';
+import { OmniWritingStudio } from './OmniWritingStudio';
 import { SafeDeleteButton } from './OmniIcons';
 
-export type ChronicleSubTab = 'omninote' | 'chronicle';
+export type ChronicleSubTab = 'daily' | 'omninote' | 'chronicle';
 
 interface ChronicleTabProps {
   readonly state: RpgAppState;
   readonly initialSubTab?: ChronicleSubTab;
   readonly isLayoutLocked: boolean;
   readonly onOpenSeals: () => void;
+  readonly onOpenModuleEquip: () => void;
   readonly onSaveChronicle: (payload: {
     env: string;
     highlight: string;
@@ -32,14 +36,43 @@ interface ChronicleTabProps {
   readonly onSnippetToQuest: (snippet: string, noteTitle: string) => void;
   readonly onSnippetToCard: (snippet: string, elementId: OmniElementId) => void;
   readonly onCloneQueried: () => void;
+  // 每日筆記 × 互動月曆 × 活動待辦 × 智慧提醒
+  readonly onSaveDailyNote: (payload: {
+    dateKey: string;
+    title: string;
+    content: string;
+    originalText?: string;
+    tags: readonly string[];
+    mood?: string;
+  }) => void;
+  readonly onAddCalendarItem: (payload: {
+    dateKey: string;
+    kind: 'event' | 'todo';
+    title: string;
+    time?: string;
+    quadrant?: 'q1' | 'q2' | 'q3' | 'q4';
+  }) => void;
+  readonly onToggleCalendarItem: (itemId: string) => void;
+  readonly onDeleteCalendarItem: (itemId: string) => void;
+  readonly onPromoteCalendarToQuest: (itemId: string) => void;
+  readonly onAddReminder: (payload: {
+    title: string;
+    dateKey: string;
+    time: string;
+    repeat: 'none' | 'daily' | 'weekly';
+  }) => void;
+  readonly onToggleReminderDone: (reminderId: string) => void;
+  readonly onSnoozeReminder: (reminderId: string, minutes?: number) => void;
+  readonly onDeleteReminder: (reminderId: string) => void;
   readonly onShowToast: (msg: string) => void;
 }
 
 export function ChronicleTab({
   state,
-  initialSubTab = 'omninote',
+  initialSubTab = 'daily',
   isLayoutLocked,
   onOpenSeals,
+  onOpenModuleEquip,
   onSaveChronicle,
   onDeleteChronicle,
   onSaveOmniNote,
@@ -49,13 +82,26 @@ export function ChronicleTab({
   onSnippetToQuest,
   onSnippetToCard,
   onCloneQueried,
+  onSaveDailyNote,
+  onAddCalendarItem,
+  onToggleCalendarItem,
+  onDeleteCalendarItem,
+  onPromoteCalendarToQuest,
+  onAddReminder,
+  onToggleReminderDone,
+  onSnoozeReminder,
+  onDeleteReminder,
   onShowToast,
 }: ChronicleTabProps) {
   const wv = resolveWorldview(state);
+  const aiWriterUnlocked = isSystemModuleActive(state, 'ai_writer');
+  const calendarUnlocked = isSystemModuleActive(state, 'daily_calendar');
+
   const [subTab, setSubTab] = useState<ChronicleSubTab>(initialSubTab);
   const [env, setEnv] = useState<string>(CHRONICLE_ENVIRONMENTS[0].full);
   const [highlight, setHighlight] = useState('');
   const [lesson, setLesson] = useState('');
+  const [lessonOriginal, setLessonOriginal] = useState('');
   const [release, setRelease] = useState('');
   const [search, setSearch] = useState('');
 
@@ -68,6 +114,7 @@ export function ChronicleTab({
     if (highlight.trim() || lesson.trim()) {
       setHighlight('');
       setLesson('');
+      setLessonOriginal('');
       setRelease('');
     }
   };
@@ -85,28 +132,56 @@ export function ChronicleTab({
 
   const archiveLv = state.buildings['star-archive'] ?? 0;
   const xpReward = 30 + archiveLv * 5;
+  const dailyCount = Object.keys(state.dailyNotes ?? {}).length;
+  const activeRemindersCount = (state.reminders ?? []).filter((r) => !r.done).length;
 
   return (
     <div className="citadel-fade space-y-2.5">
-      {/* 雙子分頁：萬能筆記 OmniNote（第二大腦智庫） / 主堡日誌（記憶琥珀） */}
-      <div className="grid grid-cols-2 gap-1.5">
+      {/* 三合一子分頁：📅 每日＆日曆 / 🧠 萬能筆記 / ✒ 主堡日誌 */}
+      <div className="grid grid-cols-3 gap-1">
+        <button
+          type="button"
+          onClick={() => setSubTab('daily')}
+          className={`citadel-tab-btn !text-[11px] !px-1.5 ${subTab === 'daily' ? 'active' : ''}`}
+        >
+          {calendarUnlocked ? '📅' : '🔒'} 每日日曆
+          {activeRemindersCount > 0 ? ` (${activeRemindersCount}🔔)` : dailyCount > 0 ? ` (${dailyCount})` : ''}
+        </button>
         <button
           type="button"
           onClick={() => setSubTab('omninote')}
-          className={`citadel-tab-btn ${subTab === 'omninote' ? 'active' : ''}`}
+          className={`citadel-tab-btn !text-[11px] !px-1.5 ${subTab === 'omninote' ? 'active' : ''}`}
         >
           🧠 萬能筆記 ({state.omniNotes.length})
         </button>
         <button
           type="button"
           onClick={() => setSubTab('chronicle')}
-          className={`citadel-tab-btn ${subTab === 'chronicle' ? 'active' : ''}`}
+          className={`citadel-tab-btn !text-[11px] !px-1.5 ${subTab === 'chronicle' ? 'active' : ''}`}
         >
           ✒ {wv.vocab.chronicle} ({state.chronicles.length})
         </button>
       </div>
 
-      {subTab === 'omninote' ? (
+      {subTab === 'daily' ? (
+        <DailyPlannerCalendarTab
+          state={state}
+          isLayoutLocked={isLayoutLocked}
+          onSaveDailyNote={onSaveDailyNote}
+          onPromoteDailyToOmniNote={onSaveOmniNote}
+          onPromoteDailyToChronicle={onSaveChronicle}
+          onAddCalendarItem={onAddCalendarItem}
+          onToggleCalendarItem={onToggleCalendarItem}
+          onDeleteCalendarItem={onDeleteCalendarItem}
+          onPromoteCalendarToQuest={onPromoteCalendarToQuest}
+          onAddReminder={onAddReminder}
+          onToggleReminderDone={onToggleReminderDone}
+          onSnoozeReminder={onSnoozeReminder}
+          onDeleteReminder={onDeleteReminder}
+          onOpenModuleEquip={onOpenModuleEquip}
+          onShowToast={onShowToast}
+        />
+      ) : subTab === 'omninote' ? (
         <OmniNoteTab
           state={state}
           isLayoutLocked={isLayoutLocked}
@@ -117,6 +192,7 @@ export function ChronicleTab({
           onSnippetToQuest={onSnippetToQuest}
           onSnippetToCard={onSnippetToCard}
           onCloneQueried={onCloneQueried}
+          onOpenModuleEquip={onOpenModuleEquip}
           onShowToast={onShowToast}
         />
       ) : (
@@ -162,51 +238,51 @@ export function ChronicleTab({
             </button>
           </div>
 
-          <div>
-            <label className="flex justify-between items-center text-xs font-bold text-[var(--gold-dark)] mb-1">
-              <span>1. 今日關鍵送達</span>
-              <span className="text-[9px] font-normal text-[var(--ink-muted)] tracking-wider">HIGHLIGHT</span>
-            </label>
-            <input
-              type="text"
-              value={highlight}
-              onChange={(e) => setHighlight(e.target.value)}
-              placeholder="今天完成了什麼最值得紀錄的推進？"
-              className="citadel-input"
-            />
-          </div>
+          {/* 筆記軟體級大空間主堡日記撰寫區（可展開全螢幕大畫布＋AI排版/擴寫/濃縮/翻譯/保留原文） */}
+          <div className="citadel-panel space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[var(--gold-dark)]">
+                ✒ 主堡日記・大空間記憶琥珀撰寫室
+              </span>
+              <span className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">支援全螢幕撰寫</span>
+            </div>
 
-          <div>
-            <label className="flex justify-between items-center text-xs font-bold text-[var(--gold-dark)] mb-1">
-              <span>2. 今日帶給你的洞察</span>
-              <span className="text-[9px] font-normal text-[var(--ink-muted)] tracking-wider">WHAT TODAY TAUGHT YOU</span>
-            </label>
-            <textarea
-              rows={2}
-              value={lesson}
-              onChange={(e) => setLesson(e.target.value)}
-              placeholder="記錄一個學到的經驗、轉念或發現的盲點..."
-              className="citadel-textarea"
+            <OmniWritingStudio
+              mode="diary"
+              title={highlight}
+              onTitleChange={setHighlight}
+              content={lesson}
+              onContentChange={setLesson}
+              originalText={lessonOriginal}
+              onOriginalTextChange={setLessonOriginal}
+              aiArtifactEquipped={aiWriterUnlocked}
+              onOpenModuleEquip={onOpenModuleEquip}
+              disabled={isLayoutLocked}
+              titlePlaceholder="1. 今日關鍵送達／日記標題（貼上日記段落時 AI 可自動抓標題）"
+              placeholder="2. 自由書寫今日洞察、感恩、轉念或長篇日記（可點右上「⛶ 大畫布」展開全螢幕沉浸書寫，貼上段落自動整理列點並保留原文）…"
+              saveLabel={`SEAL CHRONICLE｜封存記憶琥珀 (+${xpReward} ${wv.vocab.xp})`}
+              onSave={handleSubmit}
+              onShowToast={onShowToast}
             />
-          </div>
 
-          <div>
-            <label className="flex justify-between items-center text-xs font-bold text-[var(--gold-dark)] mb-1">
-              <span>3. 封緘留白（選填）</span>
-              <span className="text-[9px] font-normal text-[var(--ink-muted)] tracking-wider">RELEASE</span>
-            </label>
-            <input
-              type="text"
-              value={release}
-              onChange={(e) => setRelease(e.target.value)}
-              placeholder="今天決定放下、不帶入明天的煩惱..."
-              className="citadel-input"
-            />
-          </div>
+            <div>
+              <label className="flex justify-between items-center text-xs font-bold text-[var(--gold-dark)] mb-1">
+                <span>3. 封緘留白（選填）</span>
+                <span className="text-[9px] font-normal text-[var(--ink-muted)] tracking-wider">RELEASE</span>
+              </label>
+              <input
+                type="text"
+                value={release}
+                onChange={(e) => setRelease(e.target.value)}
+                placeholder="今天決定放下、不帶入明天的煩惱..."
+                className="citadel-input"
+              />
+            </div>
 
-          <button type="button" onClick={handleSubmit} className="citadel-btn-primary">
-            SEAL CHRONICLE｜封存記憶琥珀 (+{xpReward} {wv.vocab.xp} · +15 {wv.vocab.shards})
-          </button>
+            <button type="button" onClick={handleSubmit} className="citadel-btn-primary">
+              SEAL CHRONICLE｜封存記憶琥珀 (+{xpReward} {wv.vocab.xp} · +15 {wv.vocab.shards})
+            </button>
+          </div>
 
           {/* 回憶琥珀時間軸 */}
           <div>
@@ -244,7 +320,7 @@ export function ChronicleTab({
                         )}
                       </div>
                     </div>
-                    <div className="text-xs citadel-sans leading-relaxed space-y-0.5 text-[var(--ink)]">
+                    <div className="text-xs citadel-sans leading-relaxed space-y-1 text-[var(--ink)]">
                       {entry.highlight && (
                         <p>
                           <strong className="text-[var(--gold-dark)]">關鍵送達：</strong>
@@ -252,7 +328,7 @@ export function ChronicleTab({
                         </p>
                       )}
                       {entry.lesson && (
-                        <p>
+                        <p className="whitespace-pre-line">
                           <strong className="text-[var(--gold-dark)]">戰場洞察：</strong>
                           {entry.lesson}
                         </p>

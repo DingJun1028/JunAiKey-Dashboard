@@ -20,6 +20,7 @@ import {
 } from '../heroStarChartEngine';
 import { buildEncounterTacticalAdvice } from '../omniSpriteBrain';
 import type { RpgAppState } from '../rpgStore';
+import { LongPressZoomCard } from './CardZoomLightbox';
 
 type ActionTab = 'hand' | 'summon' | 'patron';
 
@@ -188,35 +189,49 @@ export function TcgEncounterModal({
             {enemyCards.map((obs) => {
               const countered = Boolean(obs.countered_by);
               return (
-                <div
+                <LongPressZoomCard
                   key={obs.uid}
-                  className={`rounded-xl border-2 p-2.5 transition ${
-                    countered
-                      ? 'border-[#16a34a] bg-gradient-to-br from-[#142a1e] to-[#0d1f15] text-[#f0fdf4]'
-                      : obs.is_boss
-                        ? 'border-[#a855f7] bg-gradient-to-br from-[#2e1065] to-[#1a102b] text-[#f6f0e2]'
-                        : 'border-[#991b1b] bg-gradient-to-br from-[#27222f] to-[#1a1621] text-[#f6f0e2]'
-                  }`}
+                  card={{
+                    code: obs.id.toUpperCase(),
+                    name: obs.name,
+                    subtitle: obs.is_boss ? '冥界首領阻礙牌' : '敵方心理阻礙牌',
+                    rarity: obs.is_boss ? 'BOSS' : 'ENEMY',
+                    glyph: obs.glyph,
+                    accentColor: obs.is_boss ? '#7e22ce' : '#991b1b',
+                    statsBadge: obs.armor_layers > 0 ? `🛡️ 護甲 ×${obs.armor_layers}` : undefined,
+                    effectTitle: countered ? '✅ 已被策略破除' : '⚠️ 敵方阻力效果',
+                    effectDesc: countered && obs.counter_effect ? obs.counter_effect : obs.effect,
+                  }}
                 >
-                  <div className="flex items-center justify-between gap-1">
-                    <div
-                      className={`text-[11px] font-bold truncate ${
-                        countered ? 'text-[#86efac]' : obs.is_boss ? 'text-[#e9d5ff]' : 'text-[#fca5a5]'
-                      }`}
-                    >
-                      {countered ? '✅ ' : obs.is_boss ? '👑 ' : ''}
-                      {obs.glyph} {obs.name}
+                  <div
+                    className={`rounded-xl border-2 p-2.5 transition ${
+                      countered
+                        ? 'border-[#16a34a] bg-gradient-to-br from-[#142a1e] to-[#0d1f15] text-[#f0fdf4]'
+                        : obs.is_boss
+                          ? 'border-[#a855f7] bg-gradient-to-br from-[#2e1065] to-[#1a102b] text-[#f6f0e2]'
+                          : 'border-[#991b1b] bg-gradient-to-br from-[#27222f] to-[#1a1621] text-[#f6f0e2]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <div
+                        className={`text-[11px] font-bold truncate ${
+                          countered ? 'text-[#86efac]' : obs.is_boss ? 'text-[#e9d5ff]' : 'text-[#fca5a5]'
+                        }`}
+                      >
+                        {countered ? '✅ ' : obs.is_boss ? '👑 ' : ''}
+                        {obs.glyph} {obs.name}
+                      </div>
+                      {obs.armor_layers > 0 && !countered && (
+                        <span className="text-[9px] citadel-sans px-1.5 py-0.5 rounded-full bg-red-900/70 text-red-200 border border-red-400/50 shrink-0">
+                          🛡️×{obs.armor_layers}
+                        </span>
+                      )}
                     </div>
-                    {obs.armor_layers > 0 && !countered && (
-                      <span className="text-[9px] citadel-sans px-1.5 py-0.5 rounded-full bg-red-900/70 text-red-200 border border-red-400/50 shrink-0">
-                        🛡️×{obs.armor_layers}
-                      </span>
-                    )}
+                    <p className="text-[10px] citadel-sans mt-1 leading-snug opacity-90 line-clamp-2">
+                      {countered && obs.counter_effect ? obs.counter_effect : obs.effect}
+                    </p>
                   </div>
-                  <p className="text-[10px] citadel-sans mt-1 leading-snug opacity-90 line-clamp-2">
-                    {countered && obs.counter_effect ? obs.counter_effect : obs.effect}
-                  </p>
-                </div>
+                </LongPressZoomCard>
               );
             })}
           </div>
@@ -336,31 +351,46 @@ export function TcgEncounterModal({
                   (e) => !e.countered_by && card.countersObstacleIds.includes(e.id)
                 );
                 return (
-                  <button
+                  <LongPressZoomCard
                     key={cid}
-                    type="button"
-                    disabled={used || state.elementalCrystals < playHandCost}
-                    onClick={() => onPlayCard(cid, cid === 'DC01-010' ? distractionText : undefined)}
-                    className={`w-full text-left rounded-xl border p-2.5 transition cursor-pointer ${
-                      used || state.elementalCrystals < playHandCost
-                        ? 'opacity-45 cursor-not-allowed bg-[#ece2cc] border-[var(--border-line)]'
-                        : isCounter
-                          ? 'bg-[#fffdf7] border-[var(--accent)] hover:bg-[rgba(0,168,198,0.08)] shadow-sm'
-                          : 'bg-[#fffdf7] border-[var(--border-line)] hover:border-[var(--gold-dark)]'
-                    }`}
+                    card={{
+                      code: card.id,
+                      name: card.name,
+                      subtitle: '策略破局手牌（長按檢視全效）',
+                      rarity: card.rarity,
+                      glyph: card.glyph,
+                      costBadge: `💎 消耗 ${playHandCost} 水晶`,
+                      effectTitle: card.realityActionLabel,
+                      effectDesc: card.gameEffect,
+                      realityPower: card.realityEffectDesc,
+                      accentColor: isCounter ? '#00829c' : '#c9a14a',
+                    }}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#2a241c]">
-                        {card.glyph} {card.name}
-                      </span>
-                      <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded-full bg-cyan-50 text-cyan-900 border border-cyan-400">
-                        {used ? '已使用' : `💎 ${playHandCost}${isCounter ? ' · ★克制' : ''}`}
-                      </span>
-                    </div>
-                    <div className="text-[10.5px] citadel-sans text-[var(--gold-dark)] font-semibold mt-0.5">
-                      {card.realityActionLabel} — {card.realityEffectDesc}
-                    </div>
-                  </button>
+                    <button
+                      type="button"
+                      disabled={used || state.elementalCrystals < playHandCost}
+                      onClick={() => onPlayCard(cid, cid === 'DC01-010' ? distractionText : undefined)}
+                      className={`w-full text-left rounded-xl border p-2.5 transition cursor-pointer ${
+                        used || state.elementalCrystals < playHandCost
+                          ? 'opacity-45 cursor-not-allowed bg-[#ece2cc] border-[var(--border-line)]'
+                          : isCounter
+                            ? 'bg-[#fffdf7] border-[var(--accent)] hover:bg-[rgba(0,168,198,0.08)] shadow-sm'
+                            : 'bg-[#fffdf7] border-[var(--border-line)] hover:border-[var(--gold-dark)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#2a241c]">
+                          {card.glyph} {card.name}
+                        </span>
+                        <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded-full bg-cyan-50 text-cyan-900 border border-cyan-400">
+                          {used ? '已使用' : `💎 ${playHandCost}${isCounter ? ' · ★克制' : ''}`}
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] citadel-sans text-[var(--gold-dark)] font-semibold mt-0.5">
+                        {card.realityActionLabel} — {card.realityEffectDesc}
+                      </div>
+                    </button>
+                  </LongPressZoomCard>
                 );
               })}
             </div>
