@@ -1,4 +1,5 @@
-import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import { lazy, Suspense, useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { SyncClient } from './syncClient';
 import { useSyncByType } from './useSyncByType';
 import { usePersonalMetrics } from './usePersonalMetrics';
@@ -6,6 +7,11 @@ import { evaluateOmniSprite } from './omniSprite';
 import { OmniSpriteOrb } from './OmniSpriteOrb';
 import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
+import {
+  getCurrentCloudSession,
+  subscribeAuthState,
+  subscribeOmniCloudRealtime,
+} from './supabasePlatform';
 import { t, setLocale, getLocale, type Locale } from './i18n';
 import { RpgPanel } from './RpgPanel';
 import {
@@ -18,6 +24,10 @@ import {
 } from './rpgStore';
 import { OmniSvgIcon } from './citadel/OmniIcons';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
+
+const SupabaseCloudModal = lazy(() =>
+  import('./citadel/SupabaseCloudModal').then((m) => ({ default: m.SupabaseCloudModal }))
+);
 
 // Chart.js lazy-load to keep initial bundle lean
 let ChartModule: typeof import('chart.js') | null = null;
@@ -71,6 +81,10 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('focus');
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [cloudHubOpen, setCloudHubOpen] = useState(false);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [onlineDevices, setOnlineDevices] = useState<number>(1);
+  const [deviceNames, setDeviceNames] = useState<string[]>([]);
 
   // 極速統合輸入列狀態（真正綁定 Alt+1 / Alt+2 / Alt+3）
   const [captureMode, setCaptureMode] = useState<CaptureMode>('memory');
@@ -89,12 +103,51 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const chartRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstance = useRef<unknown>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const sendPulseRef = useRef<((message: string) => Promise<void>) | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2600);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentCloudSession().then(({ user }) => {
+      if (active) setCloudUser(user);
+    });
+    const unsub = subscribeAuthState((_session, user) => {
+      if (active) setCloudUser(user);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cloudUser) {
+      setOnlineDevices(1);
+      setDeviceNames([]);
+      sendPulseRef.current = null;
+      return;
+    }
+    const handle = subscribeOmniCloudRealtime({
+      userId: cloudUser.id,
+      onPresenceCount: (count, devices) => {
+        setOnlineDevices(count);
+        setDeviceNames(devices);
+      },
+      onBroadcastPulse: (payload) => {
+        showToast(`📡 [${payload.device}] ${payload.message}`);
+      },
+    });
+    sendPulseRef.current = handle.sendPulse;
+    return () => {
+      handle.unsubscribe();
+      sendPulseRef.current = null;
+    };
+  }, [cloudUser, showToast]);
 
   useEffect(() => {
     return () => {
@@ -813,6 +866,32 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
               <span className="citadel-icon-badge" aria-hidden="true">
                 {locale === 'en' ? 'EN' : '繁'}
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCloudHubOpen(true)}
+              aria-expanded={cloudHubOpen}
+              aria-label={locale === 'en' ? 'Supabase Cloud Hub' : 'Supabase 免費層雲端中樞'}
+              title={
+                cloudUser
+                  ? `Supabase 免費層已連線（${cloudUser.email || '訪客'} · ${onlineDevices} 裝置共振）`
+                  : '開啟 Supabase 免費層全應用中樞（Auth・雲端存檔・Realtime・Storage・Edge）'
+              }
+              className={`citadel-toolbar-icon !min-w-[36px] !min-h-[36px] relative ${
+                cloudUser
+                  ? '!border-emerald-400/70 !text-emerald-200 !bg-emerald-950/50'
+                  : cloudHubOpen
+                    ? 'citadel-toolbar-icon-active'
+                    : ''
+              }`}
+            >
+              <OmniSvgIcon name="icon-rune-sockets" size={18} filled={Boolean(cloudUser)} />
+              {cloudUser && (
+                <span className="citadel-icon-badge !bg-emerald-500 !text-slate-950" aria-hidden="true">
+                  {onlineDevices}
+                </span>
+              )}
             </button>
 
             <button
@@ -1688,6 +1767,38 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
           </div>
         </div>
       </div>
+
+      {/* Supabase 免費層全應用雲端中樞 */}
+      {cloudHubOpen && (
+        <Suspense fallback={null}>
+          <SupabaseCloudModal
+            open={cloudHubOpen}
+            onClose={() => setCloudHubOpen(false)}
+            user={cloudUser}
+            onlineDevices={onlineDevices}
+            deviceNames={deviceNames}
+            localNotes={memories.items.map((m) => ({
+              id: m.id,
+              title: String(m.meta.content ?? '').slice(0, 48) || '靈感片段',
+              content: String(m.meta.content ?? ''),
+              tags: [...(m.meta.tags ?? ['工作台'])],
+              starSeal: 'INT',
+            }))}
+            onSaveDigestedNote={({ title, content, tags }) => {
+              void memories.upsert(`mem-edge-${Date.now()}`, {
+                kind: 'semantic',
+                content: `${title}\n${content}`,
+                tags,
+                importance: 4,
+              });
+            }}
+            onSendRealtimePulse={async (msg) => {
+              if (sendPulseRef.current) await sendPulseRef.current(msg);
+            }}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
 
       {/* 輕量回饋 Toast */}
       {toastMsg && (

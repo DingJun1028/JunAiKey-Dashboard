@@ -171,8 +171,20 @@ const TcgEquipModal = lazy(() =>
 const BattleReportCardModal = lazy(() =>
   import('./citadel/BattleReportCardModal').then((m) => ({ default: m.BattleReportCardModal }))
 );
+import type { User } from '@supabase/supabase-js';
+import {
+  getCloudAutoSyncEnabled,
+  getCurrentCloudSession,
+  pushCitadelSnapshot,
+  subscribeAuthState,
+  subscribeOmniCloudRealtime,
+} from './supabasePlatform';
+
 const PatronStarChartModal = lazy(() =>
   import('./citadel/PatronStarChartModal').then((m) => ({ default: m.PatronStarChartModal }))
+);
+const SupabaseCloudModal = lazy(() =>
+  import('./citadel/SupabaseCloudModal').then((m) => ({ default: m.SupabaseCloudModal }))
 );
 
 let kernelModulePromise: Promise<typeof import('./omniCoreKernel')> | null = null;
@@ -208,6 +220,12 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [battleCardOpen, setBattleCardOpen] = useState(false);
   const [starChartOpen, setStarChartOpen] = useState(false);
   const [toolbarMoreOpen, setToolbarMoreOpen] = useState(false);
+  const [cloudHubOpen, setCloudHubOpen] = useState(false);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [onlineDevices, setOnlineDevices] = useState<number>(1);
+  const [deviceNames, setDeviceNames] = useState<string[]>([]);
+  const sendPulseRef = useRef<((message: string) => Promise<void>) | null>(null);
+  const skipNextAutoPushRef = useRef<boolean>(false);
   const [energyNextSec, setEnergyNextSec] = useState(30);
   const [rewardBurst, setRewardBurst] = useState<string | null>(null);
   const [isLayoutLocked, setIsLayoutLocked] = useState(false);
@@ -288,6 +306,81 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
+
+  // Supabase 免費層：自動還原登入工作階段、訂閱多裝置 Presence／Broadcast 與跨裝置存檔異動
+  useEffect(() => {
+    let active = true;
+    void getCurrentCloudSession().then(({ user }) => {
+      if (active) setCloudUser(user);
+    });
+    const unsubAuth = subscribeAuthState((_session, user) => {
+      if (active) setCloudUser(user);
+    });
+    return () => {
+      active = false;
+      unsubAuth();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cloudUser) {
+      setOnlineDevices(1);
+      setDeviceNames([]);
+      sendPulseRef.current = null;
+      return;
+    }
+    const handle = subscribeOmniCloudRealtime({
+      userId: cloudUser.id,
+      onPresenceCount: (count, devices) => {
+        setOnlineDevices(count);
+        setDeviceNames(devices);
+      },
+      onRemoteSnapshot: (row) => {
+        if (!row?.state_json || typeof row.state_json !== 'object') return;
+        skipNextAutoPushRef.current = true;
+        setState((prev) => {
+          const merged = { ...prev, ...(row.state_json as Partial<RpgAppState>) };
+          saveRpgState(merged);
+          return merged;
+        });
+        setToast(`☁ 已即時接收來自 ${row.device_label} 的雲端進度（Lv.${row.hero_level}）`);
+      },
+      onBroadcastPulse: (payload) => {
+        setToast(`📡 [${payload.device}] ${payload.message}`);
+      },
+    });
+    sendPulseRef.current = handle.sendPulse;
+    return () => {
+      handle.unsubscribe();
+      sendPulseRef.current = null;
+    };
+  }, [cloudUser]);
+
+  // Supabase 免費層：已登入且開啟自動同步時，於關鍵狀態變更後 8 秒防抖自動上傳快照
+  const doneQuestCount = state.quests.filter((q) => q.status === 'done').length;
+  const starNodesCount = state.unlockedHeroStarNodes.length;
+  const cloudSyncFingerprint = `${state.xp}:${doneQuestCount}:${state.quests.length}:${(state.omniNotes ?? []).length}:${starNodesCount}`;
+  useEffect(() => {
+    if (!cloudUser || !getCloudAutoSyncEnabled()) return;
+    if (skipNextAutoPushRef.current) {
+      skipNextAutoPushRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void pushCitadelSnapshot(
+        cloudUser.id,
+        state as unknown as Record<string, unknown>,
+        {
+          heroLevel: levelInfo.level,
+          totalXp: state.xp,
+          completedQuests: doneQuestCount,
+          starNodesUnlocked: starNodesCount,
+        }
+      );
+    }, 8000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudUser, cloudSyncFingerprint]);
 
   // 四重形態時間排程（若啟用則依時段自動切換白金/耀金/便服/零度潛行）
   useEffect(() => {
@@ -1091,6 +1184,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       handleRuneQuickAction(rune, 'gdrive-pack');
     } else if (rune.id === 'rune-edge') {
       handleRuneQuickAction(rune, 'edge-health-ping');
+      setCloudHubOpen(true);
     } else {
       showToast(
         `${rune.glyph} ${rune.appName} 完全集成執行：【${rune.actionLabel}】+${res.xpGain} ${wv.vocab.xp} · +${res.shardGain} ${wv.vocab.shards} · +1 🍀LUK`
@@ -1816,6 +1910,36 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               setIconGuideOpen(true);
             }}
           />
+
+          {/* Supabase 免費層雲端中樞（Auth・Postgres RLS・Realtime 共振・Storage・Edge AI） */}
+          <button
+            type="button"
+            onClick={() => setCloudHubOpen(true)}
+            aria-expanded={cloudHubOpen}
+            aria-label={locale === 'en' ? 'Supabase Cloud Hub' : 'Supabase 免費層雲端中樞'}
+            title={
+              cloudUser
+                ? `Supabase 免費層已連線（${cloudUser.email || '訪客'} · ${onlineDevices} 裝置共振）`
+                : '開啟 Supabase 免費層全應用中樞（Auth・雲端存檔・Realtime・Storage・Edge）'
+            }
+            className={`citadel-toolbar-icon relative ${
+              cloudUser
+                ? '!border-emerald-400/70 !text-emerald-200 !bg-emerald-950/50'
+                : cloudHubOpen
+                  ? 'citadel-toolbar-icon-active'
+                  : ''
+            }`}
+          >
+            <OmniSvgIcon name="icon-rune-sockets" size={18} filled={Boolean(cloudUser)} />
+            {cloudUser && (
+              <span
+                className="citadel-icon-badge !bg-emerald-500 !text-slate-950"
+                aria-hidden="true"
+              >
+                {onlineDevices}
+              </span>
+            )}
+          </button>
 
           {/* 收納式系統工具彈層（音效／語系／匯出／匯入，保持頂部嚴格單排） */}
           <div className="relative">
@@ -2747,6 +2871,61 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             locale={locale}
             onClose={() => setBattleCardOpen(false)}
             onShowToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {/* Supabase 免費層全應用雲端中樞 */}
+      {cloudHubOpen && (
+        <Suspense fallback={null}>
+          <SupabaseCloudModal
+            open={cloudHubOpen}
+            onClose={() => setCloudHubOpen(false)}
+            user={cloudUser}
+            onlineDevices={onlineDevices}
+            deviceNames={deviceNames}
+            getCurrentRpgSnapshot={() => ({
+              stateJson: state as unknown as Record<string, unknown>,
+              meta: {
+                heroLevel: levelInfo.level,
+                totalXp: state.xp,
+                completedQuests: doneQuestCount,
+                starNodesUnlocked: starNodesCount,
+              },
+            })}
+            onRestoreRpgSnapshot={(incoming) => {
+              if (!incoming || typeof incoming !== 'object') return;
+              skipNextAutoPushRef.current = true;
+              const merged = { ...state, ...(incoming as Partial<RpgAppState>) };
+              saveRpgState(merged);
+              setState(merged);
+            }}
+            localNotes={(state.omniNotes ?? []).map((n) => ({
+              id: n.id,
+              title: n.title,
+              content: n.rawText || n.summary,
+              tags: [...n.tags],
+              starSeal: 'INT',
+            }))}
+            onSaveDigestedNote={({ title, content, tags }) => {
+              const compiled = saveOmniNote(state, {
+                title,
+                summary: content.slice(0, 160),
+                snippets: content
+                  .split(/\n+/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 4),
+                rawText: content,
+                tags,
+                elementId: 'omni_memory',
+              });
+              setState(compiled.state);
+            }}
+            onSendRealtimePulse={async (msg) => {
+              if (sendPulseRef.current) await sendPulseRef.current(msg);
+            }}
+            onToast={showToast}
           />
         </Suspense>
       )}

@@ -2,13 +2,16 @@ import { useEffect, useRef } from 'react';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import type { EntityType } from '../domain/registry';
 
+export const DEFAULT_SUPABASE_URL = 'https://achguefnmctyfprajdsl.supabase.co';
+export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_nIYbFTCysvbT1sPOOqf2tw_hhHmgC4g';
+
 // 前端公開設定：透過全域 window.__ESGGO_CONFIG__ 或環境注入
-// 預設使用公開的 ANON/Publishable Key（只讀與訂閱 Realtime）
-function getBrowserSupabaseConfig(): { url: string; anonKey: string } {
+// 採用啟用中的 Supabase Publishable Key（搭配嚴格 RLS、Auth、Realtime、Storage、Edge Functions）
+export function getBrowserSupabaseConfig(): { url: string; anonKey: string } {
   const cfg = (typeof window !== 'undefined' && (window as any).__ESGGO_CONFIG__) || {};
   return {
-    url: cfg.supabaseUrl ?? 'https://achguefnmctyfprajdsl.supabase.co',
-    anonKey: cfg.supabaseAnonKey ?? '',
+    url: cfg.supabaseUrl || DEFAULT_SUPABASE_URL,
+    anonKey: cfg.supabaseAnonKey || DEFAULT_SUPABASE_PUBLISHABLE_KEY,
   };
 }
 
@@ -20,7 +23,12 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
   const { url, anonKey } = getBrowserSupabaseConfig();
   if (!anonKey) return null;
   browserClient = createClient(url, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storageKey: 'omnicitadel_supabase_auth_v1',
+    },
   });
   return browserClient;
 }
