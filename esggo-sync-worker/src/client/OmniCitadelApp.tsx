@@ -1737,12 +1737,12 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
 
   return (
     <div
-      className="citadel-shell px-2.5 pt-3 pb-7"
+      className="citadel-shell px-1.5 sm:px-3 pt-1.5 pb-2"
       data-form={currentForm.id}
       data-playmat={playmatView ? 'true' : 'false'}
     >
       {/* 頂部全域單排極簡快捷列（嚴格單排 flex-nowrap，次要設定收納於 ⋯ 彈層，確保桌機與手機皆永不換行） */}
-      <div className="citadel-stage mx-auto mb-3 flex items-center justify-between gap-2 px-0.5 flex-nowrap relative z-30">
+      <div className="citadel-stage mx-auto mb-1.5 flex items-center justify-between gap-2 px-0.5 flex-nowrap relative z-30">
         <div className="flex items-center gap-1.5 min-w-0 shrink">
           <span className="text-xs sm:text-sm font-bold tracking-wider text-[#ebd49a] truncate">
             ⚿ {locale === 'en' ? tc('appBadge', locale) : `《${wv.name.split('：')[0]}》`}
@@ -1923,96 +1923,116 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               <circle cx="12" cy="12" r="2.5" fill="var(--accent)" />
             </svg>
 
-            <header className="citadel-top-header !pb-2">
-              <div className="citadel-kicker">{headerTitles[tab][0]}</div>
-              <h1 className="citadel-page-title">{headerTitles[tab][1]}</h1>
-              {/* v8.2 雙能量（💎元素水晶 / 🔷精靈法力 在線 2× 回復）＋ 陣營主神星盤 ＋ 資源條 */}
-              <div className="flex items-center justify-center flex-wrap gap-1 mt-1.5 text-[10px] citadel-sans font-bold">
-                <span
-                  className="px-2 py-0.5 rounded-full border border-cyan-500 bg-cyan-50 text-cyan-900 tabular-nums"
-                  title="元素水晶：出牌與召喚扣水晶｜離線 1/min・在線使用程式 2× 速度 (30s +1)"
-                >
-                  💎 {state.elementalCrystals}/{CRYSTAL_MAX_CAP}
-                  {state.elementalCrystals < CRYSTAL_MAX_CAP ? ` ⚡2×(${energyNextSec}s)` : ' 滿'}
-                </span>
-                <span
-                  className="px-2 py-0.5 rounded-full border border-indigo-400 bg-indigo-50 text-indigo-900 tabular-nums"
-                  title="精靈法力：萬能精靈施放陣營主神星盤技能扣法力｜在線 2× 回復"
-                >
-                  🔷 {state.spriteMana}/{MANA_MAX_CAP}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setStarChartOpen(true)}
-                  className="px-2 py-0.5 rounded-full border border-[var(--gold-dark)] bg-gradient-to-r from-[#fffdf7] to-[#efe3c4] text-[var(--gold-dark)] cursor-pointer hover:brightness-95"
-                  title="開啟四大神域五大陣營 60 技能英雄星盤：主神供養、血誓同盟化身與點亮星點"
-                >
-                  🌌 荷米斯{activeAllyFaction ? `＋${activeAllyFaction.glyph}${activeAllyFaction.shortName}` : ''}星盤
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCycleDifficultyMode}
-                  className="px-2 py-0.5 rounded-full border border-rose-400 bg-rose-50 text-rose-900 cursor-pointer hover:brightness-95"
-                  title={difficultyDef.desc}
-                >
-                  {difficultyDef.glyph} {difficultyDef.shortLabel}
-                </button>
-                <span
-                  className="px-2 py-0.5 rounded-full border border-amber-400 bg-amber-50 text-amber-900 tabular-nums"
-                  title="萬能元素碎片：經驗成長自動獲得，交給萬能精靈供養主神＆血誓同盟"
-                >
-                  ✨ {state.omniElementShards}
-                </span>
-                <span
-                  className="px-2 py-0.5 rounded-full border border-indigo-400 bg-indigo-50 text-indigo-900 tabular-nums"
-                  title="星盤碎片：完成任務與遊戲活動獲得，解鎖 60 技能英雄星盤"
-                >
-                  🌠 {state.starChartShards}
-                </span>
-                <span className="px-2 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--gold-dark)] tabular-nums">
-                  ✦ {state.starlight}/9
-                </span>
-                <span className="px-2 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-purple-800 tabular-nums">
-                  ◈ {state.soulEnergy}/9
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full border tabular-nums ${
-                    domainSync.isSynchronized4
-                      ? 'border-[var(--accent)] bg-[rgba(0,168,198,0.14)] text-[var(--accent-dark)]'
-                      : 'border-[var(--border-line)] bg-[#fffdf7] text-[var(--ink-muted)]'
-                  }`}
-                  title="奧林匹斯・瓦爾哈拉・赫利奧波利斯・高天原四神域同調"
-                >
-                  🗺 {domainSync.count}/4
-                </span>
-                {maatBalance.balanced && (
-                  <span className="px-2 py-0.5 rounded-full border border-emerald-600 bg-emerald-50 text-emerald-800">
-                    ⚖ 天秤均衡
+            <header className="citadel-top-header !py-1.5 !px-2.5 space-y-1">
+              {/* Row 1：精簡標題 ＋ 單行環境卡膠囊 ＋ 抽牌 Icon（省下整列垂直高度） */}
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h1 className="text-sm font-bold tracking-wider text-[var(--ink)] truncate">
+                    {headerTitles[tab][1]}
+                  </h1>
+                  <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded-full bg-[rgba(143,107,40,0.12)] text-[var(--gold-dark)] shrink-0 tabular-nums">
+                    Lv.{levelInfo.level}
                   </span>
-                )}
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <span
+                    className="max-w-[140px] sm:max-w-[200px] truncate text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full border border-[var(--accent)]/50 bg-[rgba(0,168,198,0.1)] text-[var(--accent-dark)]"
+                    title={`今日戰場環境 [${envCard.id}] ${envCard.name}：${envCard.buffNote}`}
+                  >
+                    {envCard.glyph} {envCard.name.split('·')[1] ?? envCard.name}
+                  </span>
+                  <OmniIconButton
+                    icon="icon-tcg-draw"
+                    variant="compact"
+                    size={16}
+                    locale={locale}
+                    className="!min-w-[30px] !min-h-[30px]"
+                    onClick={handleDrawDailyBattlefield}
+                  />
+                </div>
               </div>
-              {tab === 'chronicle' && <div className="citadel-date-badge">{dateLabel}</div>}
-            </header>
 
-            {/* v8.0 當日戰場環境橫幅（每日抽牌決定當日難度與加成） */}
-            <div className="mx-3 mt-2 px-2.5 py-1.5 rounded-xl border border-[var(--accent-dark)] bg-gradient-to-r from-[rgba(0,168,198,0.12)] to-[#fffdf7] flex items-center justify-between gap-2 shrink-0">
-              <div className="min-w-0 text-[11px] citadel-sans">
-                <span className="text-[var(--ink-muted)]">環境：</span>
-                <strong className="text-[var(--accent-dark)]">
-                  {envCard.glyph} {envCard.name}
-                </strong>
-                <span className="ml-1 text-[9.5px] font-mono text-[var(--gold-dark)]">
-                  [{envCard.id}]
-                </span>
+              {/* Row 2：純圖示微資源單排條（flex-nowrap 絕不換行，最大化主內容空間） */}
+              <div className="flex items-center justify-between gap-1 flex-nowrap overflow-x-auto no-scrollbar text-[10px] citadel-sans font-bold">
+                <div className="flex items-center gap-1 flex-nowrap shrink-0 tabular-nums">
+                  <span
+                    className="px-1.5 py-0.5 rounded-full border border-cyan-500/70 bg-cyan-50 text-cyan-900"
+                    title={`元素水晶 ${state.elementalCrystals}/${CRYSTAL_MAX_CAP}（在線 2× 回復：${energyNextSec}s）`}
+                  >
+                    💎{state.elementalCrystals}
+                  </span>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full border border-indigo-400/70 bg-indigo-50 text-indigo-900"
+                    title={`精靈法力 ${state.spriteMana}/${MANA_MAX_CAP}（施放星盤主動技）`}
+                  >
+                    🔷{state.spriteMana}
+                  </span>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full border border-amber-400/70 bg-amber-50 text-amber-900"
+                    title="萬能元素碎片（主神供養＆血誓）"
+                  >
+                    ✨{state.omniElementShards}
+                  </span>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full border border-violet-400/70 bg-violet-50 text-violet-900"
+                    title="星盤碎片（點亮 60 技能星盤）"
+                  >
+                    🌠{state.starChartShards}
+                  </span>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--gold-dark)]"
+                    title={`星輝 ${state.starlight}/9`}
+                  >
+                    ✦{state.starlight}
+                  </span>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-purple-800"
+                    title={`魂能 ${state.soulEnergy}/9`}
+                  >
+                    ◈{state.soulEnergy}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full border ${
+                      domainSync.isSynchronized4
+                        ? 'border-[var(--accent)] bg-[rgba(0,168,198,0.14)] text-[var(--accent-dark)]'
+                        : 'border-[var(--border-line)] bg-[#fffdf7] text-[var(--ink-muted)]'
+                    }`}
+                    title={`四神域同調 ${domainSync.count}/4`}
+                  >
+                    🗺{domainSync.count}
+                  </span>
+                  {maatBalance.balanced && (
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-emerald-600 bg-emerald-50 text-emerald-800"
+                      title="天秤均衡已達成"
+                    >
+                      ⚖
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1 flex-nowrap shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setStarChartOpen(true)}
+                    className="px-1.5 py-0.5 rounded-full border border-[var(--gold-dark)] bg-[#fffdf7] text-[var(--gold-dark)] cursor-pointer hover:brightness-95"
+                    title={`英雄星盤：荷米斯${activeAllyFaction ? `＋${activeAllyFaction.shortName}` : ''}`}
+                    aria-label="開啟英雄星盤"
+                  >
+                    🌌{activeAllyFaction ? activeAllyFaction.glyph : ''}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCycleDifficultyMode}
+                    className="px-1.5 py-0.5 rounded-full border border-rose-400 bg-rose-50 text-rose-900 cursor-pointer hover:brightness-95"
+                    title={`${difficultyDef.name} (${difficultyDef.rewardMult}×)：${difficultyDef.desc}`}
+                    aria-label="切換難易度"
+                  >
+                    {difficultyDef.glyph}
+                  </button>
+                </div>
               </div>
-              <OmniIconButton
-                icon="icon-tcg-draw"
-                variant="compact"
-                size={18}
-                locale={locale}
-                onClick={handleDrawDailyBattlefield}
-              />
-            </div>
+            </header>
 
             <main className="citadel-scroll">
               {/* 1. 主堡中樞 (Hub — 緊湊新藝術首屏資訊架構) */}
@@ -2595,8 +2615,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               )}
             </main>
 
-            {/* 底部五欄統一 20px SVG 導覽列 */}
-            <nav className="citadel-bottom-nav" aria-label={tc('appBadge', locale)}>
+            {/* 底部五欄極致大空間純 Icon 導覽列（20px SVG，僅選定態顯示微圓點指示，長按/懸停提示名稱） */}
+            <nav className="citadel-bottom-nav !py-1" aria-label={tc('appBadge', locale)}>
               {navItems.map(({ key, icon, label, shortcut }) => {
                 const isActive = tab === key;
                 return (
@@ -2607,12 +2627,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     aria-label={label}
                     aria-current={isActive ? 'page' : undefined}
                     title={`${label} (${shortcut})`}
-                    className={`citadel-nav-btn ${isActive ? 'active' : ''}`}
+                    className={`citadel-nav-btn !py-0.5 ${isActive ? 'active' : ''}`}
                   >
-                    <div className="ico">
+                    <div className="ico !w-9 !h-9">
                       <OmniSvgIcon name={icon} size={20} filled={isActive} />
                     </div>
-                    <span className="text-[9.5px] citadel-sans font-bold">{label}</span>
+                    <span
+                      className={`h-1 rounded-full transition-all ${
+                        isActive ? 'w-4 bg-[var(--accent)]' : 'w-1 bg-transparent'
+                      }`}
+                      aria-hidden="true"
+                    />
                   </button>
                 );
               })}
@@ -2632,11 +2657,11 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               <circle cx="12" cy="12" r="2.5" fill="var(--accent)" />
             </svg>
 
-            <div className="text-center pb-2 border-b border-[var(--border-line)] shrink-0">
-              <div className="citadel-kicker">{tc('commandDeckKicker', locale)}</div>
-              <div className="text-base font-bold tracking-widest text-[var(--ink)] mt-0.5">
-                {tc('commandDeckTitle', locale)}
-              </div>
+            <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-line)] shrink-0">
+              <span className="text-xs font-bold tracking-wider text-[var(--ink)]">
+                ✦ {tc('commandDeckTitle', locale)}
+              </span>
+              <span className="citadel-kicker !tracking-wider">{tc('commandDeckKicker', locale)}</span>
             </div>
 
             <CompanionPanel {...sharedCompanionProps} />

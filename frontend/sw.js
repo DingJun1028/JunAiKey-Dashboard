@@ -1,4 +1,4 @@
-const CACHE = "omnicitadel-v13";
+const CACHE = "omnicitadel-v15";
 const ASSETS = [
   "./",
   "./index.html",
@@ -24,11 +24,30 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Network-first for API/WebSocket, cache-first for shell assets
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/ws")) {
-    event.respondWith(fetch(req).catch(() => caches.match(req)));
+  // Network-first for API, WebSocket, HTML navigations, JS, and CSS so deployments take effect immediately
+  const isCodeOrDoc =
+    req.mode === "navigate" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/ws") ||
+    /\.(?:html|js|css)$/.test(url.pathname) ||
+    url.pathname.endsWith("/");
+
+  if (isCodeOrDoc) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === "basic") {
+            const clone = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
     return;
   }
+
+  // Cache-first for static icons/images/manifest
   event.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req).then((res) => {

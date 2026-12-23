@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import type { EntityType } from '../domain/registry';
 
@@ -13,6 +13,7 @@ function getBrowserSupabaseConfig(): { url: string; anonKey: string } {
 }
 
 let browserClient: SupabaseClient | null = null;
+let realtimeChannelSeq = 0;
 
 export function getSupabaseBrowserClient(): SupabaseClient | null {
   if (browserClient) return browserClient;
@@ -28,29 +29,43 @@ export function useSupabaseRealtime(
   entityType: EntityType | 'ALL',
   onRemoteChange: () => void
 ): void {
+  const callbackRef = useRef(onRemoteChange);
+  callbackRef.current = onRemoteChange;
+
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    const channelName = `omniesggo_master:${entityType}`;
 
-    const channel: RealtimeChannel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'omniesggo_master',
-          ...(entityType !== 'ALL' ? { filter: `entity_type=eq.${entityType}` } : {}),
-        },
-        () => {
-          onRemoteChange();
-        }
-      )
-      .subscribe();
+    // 每次掛載使用獨立序號，避免 StrictMode 雙重掛載或多組件訂閱同 entityType 時
+    // 拿到已 subscribe() 的同實例 channel 導致 Supabase v2 拋出 postgres_changes 例外
+    const channelName = `omniesggo_master:${entityType}:${++realtimeChannelSeq}`;
+    let channel: RealtimeChannel | null = null;
+
+    try {
+      channel = supabase
+        .channel(channelName)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'omniesggo_master',
+            ...(entityType !== 'ALL' ? { filter: `entity_type=eq.${entityType}` } : {}),
+          },
+          () => {
+            callbackRef.current();
+          }
+        )
+        .subscribe();
+    } catch {
+      // Realtime 連線異常不應中斷離線優先工作台 UI
+      channel = null;
+    }
 
     return () => {
-      void supabase.removeChannel(channel);
+      if (channel) {
+        void supabase.removeChannel(channel);
+      }
     };
-  }, [entityType, onRemoteChange]);
+  }, [entityType]);
 }

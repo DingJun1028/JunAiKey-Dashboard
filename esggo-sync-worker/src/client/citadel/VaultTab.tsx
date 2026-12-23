@@ -13,6 +13,7 @@ import {
 } from '../rpgCatalog';
 import { resolveWorldview, type RpgAppState } from '../rpgStore';
 import { OtherworldRunesTab } from './OtherworldRunesTab';
+import { OmniSvgIcon } from './OmniIcons';
 
 const TcgCodex124Tab = lazy(() =>
   import('./TcgCodex124Tab').then((m) => ({ default: m.TcgCodex124Tab }))
@@ -84,44 +85,41 @@ export function VaultTab({
   const socketedCount = state.runeSlots.filter(Boolean).length;
 
   return (
-    <div className="citadel-fade space-y-2.5">
-      {/* 五分頁：異界符文 / 124正典圖鑑與神器 / 48印記 / 維度抽卡 / 建設成就 */}
-      <div className="grid grid-cols-5 gap-1">
-        <button
-          type="button"
-          onClick={() => setSubTab('runes')}
-          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'runes' ? 'active' : ''}`}
-        >
-          🔮 符文({socketedCount})
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('codex')}
-          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'codex' ? 'active' : ''}`}
-        >
-          🎴 124圖鑑
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('seals')}
-          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'seals' ? 'active' : ''}`}
-        >
-          ✪ 印記
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('archive')}
-          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'archive' ? 'active' : ''}`}
-        >
-          🃏 抽卡
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('citadel')}
-          className={`citadel-tab-btn !text-[10px] !px-0.5 ${subTab === 'citadel' ? 'active' : ''}`}
-        >
-          🏛️ 建設
-        </button>
+    <div className="citadel-fade space-y-2">
+      {/* 五分頁全面 Icon 化（大空間純 SVG 圖示＋微角標） */}
+      <div className="grid grid-cols-5 gap-1" role="tablist" aria-label="聖典寶庫子分頁">
+        {(
+          [
+            { id: 'runes', icon: 'icon-rune-sockets', title: '異界符文系統', badge: String(socketedCount) },
+            { id: 'codex', icon: 'icon-ai-card', title: '124 張正典圖鑑與神器', badge: '124' },
+            { id: 'seals', icon: 'icon-star-chart', title: '48 枚聖典印記', badge: '48' },
+            { id: 'archive', icon: 'icon-tcg-draw', title: '維度檔案庫抽卡', badge: String(ownedUniqueCount) },
+            { id: 'citadel', icon: 'icon-idle-domains', title: '主堡建設與稱號', badge: '' },
+          ] as const
+        ).map((item) => {
+          const active = subTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={item.title}
+              title={item.title}
+              onClick={() => setSubTab(item.id)}
+              className={`citadel-tab-btn !py-1.5 !px-1 flex items-center justify-center gap-1 relative ${
+                active ? 'active' : ''
+              }`}
+            >
+              <OmniSvgIcon name={item.icon} size={18} filled={active} />
+              {item.badge && (
+                <span className="text-[9px] citadel-sans font-bold tabular-nums opacity-85">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* 0.5. 124 張正典圖鑑 ＋ 8 件現實化神器庫 */}

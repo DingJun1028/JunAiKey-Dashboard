@@ -3,6 +3,39 @@ import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from './ErrorBoundary';
 import { OmniCitadelApp } from './OmniCitadelApp';
 
+// 防禦性 DOM 保護（React #11538 / iOS Safari & Edge 自動翻譯與 Suspense 切換防護）
+// 避免瀏覽器或外部擴充改動文字節點後，React 執行 removeChild / insertBefore 拋出 NotFoundError
+if (typeof Node === 'function' && Node.prototype && !(Node.prototype as unknown as { __omniDomGuarded?: boolean }).__omniDomGuarded) {
+  (Node.prototype as unknown as { __omniDomGuarded?: boolean }).__omniDomGuarded = true;
+  const origRemoveChild = Node.prototype.removeChild;
+  Node.prototype.removeChild = function <T extends Node>(child: T): T {
+    if (!child || child.parentNode !== this) {
+      return child;
+    }
+    try {
+      return origRemoveChild.call(this, child) as T;
+    } catch {
+      return child;
+    }
+  };
+
+  const origInsertBefore = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function <T extends Node>(newNode: T, referenceNode: Node | null): T {
+    if (referenceNode && referenceNode.parentNode !== this) {
+      try {
+        return this.appendChild(newNode) as T;
+      } catch {
+        return newNode;
+      }
+    }
+    try {
+      return origInsertBefore.call(this, newNode, referenceNode) as T;
+    } catch {
+      return newNode;
+    }
+  };
+}
+
 const LazySyncWorkbench = lazy(() =>
   import('./SyncWorkbench').then((m) => ({ default: m.SyncWorkbench }))
 );
@@ -36,25 +69,32 @@ function AppRoot() {
     }
   };
 
-  if (mode === 'workbench') {
-    return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-slate-950 text-[#ebd49a] flex items-center justify-center text-sm tracking-wider">
-            ⚙ 正在載入工程同步工作台…
-          </div>
-        }
-      >
-        <LazySyncWorkbench onOpenRpg={() => switchMode('rpg')} />
-      </Suspense>
-    );
-  }
-
-  return <OmniCitadelApp onSwitchToWorkbench={() => switchMode('workbench')} />;
+  return (
+    <div className="omni-app-shell min-h-screen" translate="no">
+      {mode === 'workbench' ? (
+        <div key="mode-workbench">
+          <Suspense
+            fallback={
+              <div className="min-h-screen bg-slate-950 text-[#ebd49a] flex items-center justify-center text-sm tracking-wider">
+                ⚙ 正在載入 JunAiKey 個人工作生產台…
+              </div>
+            }
+          >
+            <LazySyncWorkbench onOpenRpg={() => switchMode('rpg')} />
+          </Suspense>
+        </div>
+      ) : (
+        <div key="mode-rpg">
+          <OmniCitadelApp onSwitchToWorkbench={() => switchMode('workbench')} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 const container = document.getElementById('root');
 if (container) {
+  container.textContent = '';
   const root = createRoot(container);
   root.render(
     <ErrorBoundary>

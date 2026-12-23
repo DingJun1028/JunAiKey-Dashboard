@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-TW" translate="no" class="notranslate">
 <head>
 <script>window.__ESGGO_CONFIG__ = { supabaseUrl: "https://achguefnmctyfprajdsl.supabase.co", supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjaGd1ZWZubWN0eWZwcmFqZHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5MzE1MTYsImV4cCI6MjEwNjUwNzUxNn0.N0VhezkIJSu2AtLhgZ1Y3I3cJhHOQ9wl3z2yTADGpxE" };</script>
 
   <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>萬能精靈｜《萬能元鑰・始源》RPG 式生產力 APP</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#171511">
@@ -18,11 +19,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tailwind.css?v=20261223a">
+  <link rel="stylesheet" href="css/tailwind.css?v=20261223c">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+  (function(){
+    if (typeof Node !== 'function' || !Node.prototype || Node.prototype.__omniDomGuarded) return;
+    Node.prototype.__omniDomGuarded = true;
+    var origRemove = Node.prototype.removeChild;
+    Node.prototype.removeChild = function(child) {
+      if (!child || child.parentNode !== this) return child;
+      try { return origRemove.call(this, child); } catch (e) { return child; }
+    };
+    var origInsert = Node.prototype.insertBefore;
+    Node.prototype.insertBefore = function(newNode, refNode) {
+      if (refNode && refNode.parentNode !== this) {
+        try { return this.appendChild(newNode); } catch (e) { return newNode; }
+      }
+      try { return origInsert.call(this, newNode, refNode); } catch (e) { return newNode; }
+    };
+  })();
+  </script>
 </head>
-<body class="min-h-screen bg-[#171511]">
+<body class="min-h-screen bg-[#171511] notranslate" translate="no">
   <div id="root"></div>
-  <script type="module" src="assets/main.js?v=20261223a"></script>
+  <script type="module" src="assets/main.js?v=20261223c"></script>
 </body>
 </html>

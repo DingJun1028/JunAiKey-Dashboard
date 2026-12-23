@@ -699,22 +699,22 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
           一、頂部單排極簡主控快捷列（嚴格單排 flex-nowrap，絕不換行！）
          ==================================================================== */}
       <header className="sticky top-0 z-40 border-b border-[#d4af37]/25 bg-[#0a0f18]/90 backdrop-blur-xl">
-        <div className="max-w-[1380px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2 flex-nowrap">
+        <div className="max-w-[1520px] mx-auto px-2.5 sm:px-4 h-12 flex items-center justify-between gap-2 flex-nowrap">
           {/* 左側品牌與連線狀態 */}
           <div className="flex items-center gap-2 min-w-0 shrink">
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#d4af37] to-[#9b7326] text-slate-950 font-black flex items-center justify-center text-sm shrink-0 shadow">
+            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#d4af37] to-[#9b7326] text-slate-950 font-black flex items-center justify-center text-xs shrink-0 shadow">
               ⚿
             </span>
             <div className="min-w-0">
               <h1 className="text-xs sm:text-sm font-bold text-[#ebd49a] tracking-wide truncate">
-                {locale === 'en' ? 'JunAiKey Workbench' : 'JunAiKey 個人工作生產台'}
+                {locale === 'en' ? 'JunAiKey Workbench' : 'JunAiKey 工作台'}
               </h1>
               <div className="hidden md:flex items-center gap-1.5 text-[10px] text-slate-400">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>{totalEntityCount} {locale === 'en' ? 'entities' : '筆同步實體'}</span>
+                <span>{totalEntityCount}</span>
                 {snapshot && (
                   <span className="text-emerald-300 font-mono">
-                    · Merkle {snapshot.rootHash.slice(0, 8)}
+                    · {snapshot.rootHash.slice(0, 8)}
                   </span>
                 )}
               </div>
@@ -731,7 +731,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
               onClick={() => focusCapture('memory')}
               title={locale === 'en' ? 'Quick Capture (Alt+1)' : '極速捕捉 (Alt+1)'}
               aria-label={locale === 'en' ? 'Quick Capture' : '極速捕捉'}
-              className="citadel-toolbar-icon"
+              className="citadel-toolbar-icon !min-w-[36px] !min-h-[36px]"
             >
               <OmniSvgIcon name="icon-spark-capture" size={18} />
             </button>
@@ -742,7 +742,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
               disabled={verifying}
               title={locale === 'en' ? 'Verify Merkle Root (Alt+M)' : '校驗 Merkle Root (Alt+M)'}
               aria-label={t('merkle.verify')}
-              className={`citadel-toolbar-icon ${snapshot ? '!border-emerald-400/60 !text-emerald-200' : ''}`}
+              className={`citadel-toolbar-icon !min-w-[36px] !min-h-[36px] ${snapshot ? '!border-emerald-400/60 !text-emerald-200' : ''}`}
             >
               <OmniSvgIcon name="icon-kernel-lock" size={18} spinning={verifying} />
             </button>
@@ -753,7 +753,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
               aria-pressed={isLocked}
               title={isLocked ? t('unlock') : t('lock')}
               aria-label={isLocked ? t('unlock') : t('lock')}
-              className={`citadel-toolbar-icon ${isLocked ? 'citadel-toolbar-icon-active' : ''}`}
+              className={`citadel-toolbar-icon !min-w-[36px] !min-h-[36px] ${isLocked ? 'citadel-toolbar-icon-active' : ''}`}
             >
               <OmniSvgIcon name="icon-layout-lock" size={18} filled={isLocked} />
             </button>
@@ -766,14 +766,14 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                 aria-expanded={exportMenuOpen}
                 aria-label={t('export')}
                 title={locale === 'en' ? 'Export Data (JSON/MD/CSV/PNG/PDF)' : '匯出報告（JSON/MD/CSV/PNG/PDF）'}
-                className={`citadel-toolbar-icon ${exportMenuOpen ? 'citadel-toolbar-icon-active' : ''}`}
+                className={`citadel-toolbar-icon !min-w-[36px] !min-h-[36px] ${exportMenuOpen ? 'citadel-toolbar-icon-active' : ''}`}
               >
                 <OmniSvgIcon name="icon-backup-export" size={18} />
               </button>
               {exportMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-12 z-50 w-44 rounded-xl border border-[#d4af37]/40 bg-[#0f172a]/95 backdrop-blur-xl p-1.5 shadow-2xl space-y-1 text-xs"
+                  className="absolute right-0 top-11 z-50 w-44 rounded-xl border border-[#d4af37]/40 bg-[#0f172a]/95 backdrop-blur-xl p-1.5 shadow-2xl space-y-1 text-xs"
                 >
                   {(
                     [
@@ -807,7 +807,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
               }}
               aria-label={t('locale.toggle')}
               title={t('locale.toggle')}
-              className="citadel-toolbar-icon relative"
+              className="citadel-toolbar-icon !min-w-[36px] !min-h-[36px] relative"
             >
               <OmniSvgIcon name="icon-lang-switch" size={18} />
               <span className="citadel-icon-badge" aria-hidden="true">
@@ -818,17 +818,18 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
             <button
               type="button"
               onClick={() => (onOpenRpg ? onOpenRpg() : setView('rpg'))}
-              className="h-10 px-3 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#b58c22] hover:brightness-110 text-slate-950 text-xs font-bold transition shadow-sm flex items-center gap-1.5 shrink-0 cursor-pointer"
+              title={locale === 'en' ? 'Return to OmniSprite RPG' : '返回萬能精靈 RPG'}
+              aria-label={locale === 'en' ? 'OmniSprite RPG' : '萬能精靈 RPG'}
+              className="h-9 px-2.5 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#b58c22] hover:brightness-110 text-slate-950 text-xs font-bold transition shadow-sm flex items-center gap-1 shrink-0 cursor-pointer"
             >
-              <span>⚿</span>
-              <span className="hidden sm:inline">{locale === 'en' ? 'OmniSprite RPG' : '萬能精靈 RPG'}</span>
-              <span className="sm:hidden">RPG</span>
+              <OmniSvgIcon name="icon-nav-hub" size={16} filled />
+              <span className="hidden sm:inline">RPG</span>
             </button>
           </nav>
         </div>
       </header>
 
-      <div className="max-w-[1380px] mx-auto px-3 sm:px-5 pt-4 space-y-4">
+      <div className="max-w-[1520px] mx-auto px-2.5 sm:px-4 pt-3 space-y-3">
         {/* 衝突通知橫幅 */}
         {conflictMsg && (
           <div
@@ -968,40 +969,45 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* 左側主工作區（8 cols） */}
           <div className="lg:col-span-8 space-y-4">
-            {/* 極速統合輸入列（支援 Alt+1 靈感 / Alt+2 任務 / Alt+3 知識卡 / 溝通草稿） */}
-            <section className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
+            {/* 極速統合輸入列（全圖示模式切換＋Enter 直接送出，最大化輸入寬度） */}
+            <section className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-nowrap">
+                <div className="flex items-center gap-1 flex-nowrap">
                   {(
                     [
-                      ['memory', '💡 捕捉靈感', 'Alt+1'],
-                      ['task', '✅ 新增任務', 'Alt+2'],
-                      ['card', '🃏 鍛造知識卡', 'Alt+3'],
-                      ['comm', '✉️ 溝通草稿', ''],
+                      ['memory', 'icon-spark-capture', '捕捉靈感 (Alt+1)', '靈感'],
+                      ['task', 'icon-quest-deliver', '新增任務 (Alt+2)', '任務'],
+                      ['card', 'icon-spark-alchemize', '鍛造知識卡 (Alt+3)', '卡牌'],
+                      ['comm', 'icon-sprite-ask', '溝通草稿', '草稿'],
                     ] as const
-                  ).map(([mode, label, hint]) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setCaptureMode(mode)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer border ${
-                        captureMode === mode
-                          ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#ebd49a]'
-                          : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      {label} {hint && <span className="opacity-65 text-[9.5px] ml-0.5">{hint}</span>}
-                    </button>
-                  ))}
+                  ).map(([mode, iconName, title, short]) => {
+                    const active = captureMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setCaptureMode(mode)}
+                        title={title}
+                        aria-label={title}
+                        aria-pressed={active}
+                        className={`h-8 px-2.5 rounded-lg text-[11px] font-bold transition cursor-pointer border inline-flex items-center gap-1.5 ${
+                          active
+                            ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#ebd49a]'
+                            : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <OmniSvgIcon name={iconName} size={16} filled={active} />
+                        <span className={active ? 'inline' : 'hidden sm:inline'}>{short}</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 {isLocked && (
-                  <span className="text-[10.5px] text-amber-300 font-semibold">
-                    🔒 版面已鎖定（Alt+L 解鎖）
-                  </span>
+                  <span className="text-[10px] text-amber-300 font-semibold shrink-0">🔒</span>
                 )}
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-1.5">
                 <input
                   ref={captureInputRef}
                   type="text"
@@ -1011,63 +1017,69 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                   onKeyDown={(e) => e.key === 'Enter' && void handleQuickSubmit()}
                   placeholder={
                     captureMode === 'memory'
-                      ? '閃現靈感、文章筆記或待處理想法…（按 Enter 投入熵減煉金爐）'
+                      ? '捕捉靈感…（Enter 投入煉金爐）'
                       : captureMode === 'task'
-                        ? '輸入具體下一步行動任務…（按 Enter 新增，可再一鍵派發至 RPG）'
+                        ? '輸入下一步任務…（Enter 新增）'
                         : captureMode === 'card'
-                          ? `輸入知識原則名稱…（將以當前 ${energyMode.tier} 精力階級鍛造卡牌）`
-                          : '輸入對外溝通訊息或公告草稿…（按 Enter 存檔）'
+                          ? `鍛造 ${energyMode.tier} 知識卡…`
+                          : '輸入溝通草稿…'
                   }
-                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#d4af37] disabled:opacity-40"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#d4af37] disabled:opacity-40"
                 />
                 <button
                   type="button"
                   disabled={isLocked || !captureText.trim()}
                   onClick={() => void handleQuickSubmit()}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0abab5] to-[#00829c] hover:brightness-110 text-slate-950 font-bold text-xs transition shrink-0 cursor-pointer disabled:opacity-40"
+                  aria-label={locale === 'en' ? 'Create' : '送出建立'}
+                  title={locale === 'en' ? 'Create (Enter)' : '送出建立 (Enter)'}
+                  className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#0abab5] to-[#00829c] hover:brightness-110 text-slate-950 font-bold transition shrink-0 inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
                 >
-                  {locale === 'en' ? 'Create' : '送出建立'}
+                  <OmniSvgIcon name="icon-sprite-ask" size={18} filled />
                 </button>
               </div>
             </section>
 
-            {/* 三大工作情境分頁列（清晰分流，終結 8 張凌亂原始表） */}
+            {/* 三大工作情境純 Icon 導覽列 */}
             <div
-              className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/10"
+              className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white/[0.04] border border-white/10"
               role="tablist"
               aria-label="Workbench Views"
             >
               {(
                 [
-                  ['focus', locale === 'en' ? '⚡ Focus & Alchemy' : '⚡ 行動與煉金'],
-                  ['analytics', locale === 'en' ? '📊 Analytics & Evo' : '📊 數據與進化'],
-                  ['vault', locale === 'en' ? '🛡️ Vault & Audit' : '🛡️ 稽核與系統'],
+                  ['focus', 'icon-spark-promote', locale === 'en' ? 'Focus & Alchemy' : '行動與煉金'],
+                  ['analytics', 'icon-ai-settlement', locale === 'en' ? 'Analytics & Evo' : '數據與進化'],
+                  ['vault', 'icon-kernel-lock', locale === 'en' ? 'Vault & Audit' : '稽核與系統'],
                 ] as const
-              ).map(([tabId, label]) => (
-                <button
-                  key={tabId}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tabId}
-                  onClick={() => setActiveTab(tabId)}
-                  className={`py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
-                    activeTab === tabId
-                      ? 'bg-[#d4af37] text-slate-950 shadow'
-                      : 'text-slate-300 hover:bg-white/5'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+              ).map(([tabId, iconName, label]) => {
+                const active = activeTab === tabId;
+                return (
+                  <button
+                    key={tabId}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => setActiveTab(tabId)}
+                    className={`py-1.5 px-2 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                      active ? 'bg-[#d4af37] text-slate-950 shadow' : 'text-slate-300 hover:bg-white/5'
+                    }`}
+                  >
+                    <OmniSvgIcon name={iconName} size={18} filled={active} />
+                    <span className="hidden sm:inline">{label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* --------------------------------------------------------------
                 TAB 1：⚡ 行動與煉金（任務清單 + 熵減煉金爐 + 知識卡牌庫）
                -------------------------------------------------------------- */}
             {activeTab === 'focus' && (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* 1. 任務執行面板 */}
-                <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+                <section className="p-3 sm:p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-sky-300 flex items-center gap-2">
                       <span>✅ {locale === 'en' ? 'Action Tasks' : '核心執行任務'}</span>
@@ -1081,7 +1093,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={locale === 'en' ? 'Filter tasks…' : '搜尋任務…'}
-                        className="w-32 sm:w-44 px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+                        className="w-28 sm:w-40 px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
                       />
                       {(['all', 'active', 'done'] as const).map((f) => (
                         <button
@@ -1101,17 +1113,17 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                   </div>
 
                   {filteredTasks.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-slate-400 rounded-xl bg-black/20 border border-dashed border-white/10">
-                      目前尚無符合條件的任務，可在上方切至「✅ 新增任務」立即建立！
+                    <div className="py-5 text-center text-xs text-slate-400 rounded-xl bg-black/20 border border-dashed border-white/10">
+                      目前尚無符合條件的任務，按 <kbd className="px-1 rounded bg-white/10">Alt+2</kbd> 立即新增！
                     </div>
                   ) : (
-                    <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    <ul className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                       {filteredTasks.map((item) => {
                         const isDone = item.meta.status === 'done';
                         return (
                           <li
                             key={item.id}
-                            className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
+                            className={`p-2 rounded-xl border flex items-center justify-between gap-2 transition ${
                               isDone
                                 ? 'bg-emerald-950/20 border-emerald-500/20 opacity-75'
                                 : 'bg-black/25 border-white/10 hover:border-sky-400/40'
@@ -1121,7 +1133,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                               type="button"
                               disabled={isLocked}
                               onClick={() => void handleToggleTaskStatus(item)}
-                              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer disabled:opacity-40"
+                              className="flex items-center gap-2 min-w-0 text-left cursor-pointer disabled:opacity-40"
                             >
                               <span
                                 className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11px] shrink-0 ${
@@ -1140,25 +1152,26 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                                 {item.meta.title}
                               </span>
                             </button>
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1 shrink-0">
                               {!isDone && (
                                 <button
                                   type="button"
                                   onClick={() => handleSendTaskToRpg(item.meta.title)}
                                   title="同步派發至萬能精靈 RPG 3×5 戰術矩陣"
-                                  className="px-2 py-1 rounded-lg bg-[#d4af37]/15 hover:bg-[#d4af37]/30 border border-[#d4af37]/40 text-[#ebd49a] text-[10.5px] font-semibold cursor-pointer"
+                                  aria-label="送進 RPG 特急件"
+                                  className="w-7 h-7 rounded-lg bg-[#d4af37]/15 hover:bg-[#d4af37]/30 border border-[#d4af37]/40 text-[#ebd49a] inline-flex items-center justify-center cursor-pointer"
                                 >
-                                  ⚿ 送進 RPG
+                                  <OmniSvgIcon name="icon-nav-quests" size={16} />
                                 </button>
                               )}
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
                                   isDone
                                     ? 'bg-emerald-500/20 text-emerald-300'
                                     : 'bg-sky-500/15 text-sky-300'
                                 }`}
                               >
-                                {isDone ? '已完成' : '待辦'}
+                                {isDone ? '✓' : '•'}
                               </span>
                             </div>
                           </li>
@@ -1169,9 +1182,9 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                 </section>
 
                 {/* 2. 熵減煉金爐 + 知識卡牌雙欄 */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {/* 熵減煉金爐 */}
-                  <section className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+                  <section className="p-3 sm:p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h2 className="text-sm font-bold text-violet-300">
                         🔥 {t('inbox.title')} ({inboxItems.length})
@@ -1179,49 +1192,57 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                       <button
                         type="button"
                         onClick={() => focusCapture('memory')}
-                        className="text-[11px] text-violet-300 hover:text-violet-100 cursor-pointer"
+                        title="投入靈感 (Alt+1)"
+                        aria-label="投入靈感"
+                        className="w-7 h-7 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 inline-flex items-center justify-center cursor-pointer"
                       >
-                        + 投入靈感
+                        <OmniSvgIcon name="icon-spark-capture" size={16} />
                       </button>
                     </div>
                     {inboxItems.length === 0 ? (
-                      <div className="py-6 text-center text-xs text-slate-400 rounded-xl bg-black/20 border border-dashed border-white/10">
-                        收件匣已清空零熵！靈感隨時按 <kbd className="px-1 rounded bg-white/10">Alt+1</kbd> 捕捉。
+                      <div className="py-5 text-center text-xs text-slate-400 rounded-xl bg-black/20 border border-dashed border-white/10">
+                        收件匣已清空零熵！按 <kbd className="px-1 rounded bg-white/10">Alt+1</kbd> 捕捉靈感。
                       </div>
                     ) : (
-                      <ul className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      <ul className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
                         {inboxItems.map((m) => (
                           <li
                             key={m.id}
-                            className="p-2.5 rounded-xl bg-black/25 border border-white/10 space-y-2"
+                            className="p-2 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between gap-2"
                           >
-                            <div className="text-xs text-slate-200 leading-relaxed break-words">
+                            <div className="text-xs text-slate-200 leading-snug truncate flex-1">
                               {String(m.meta.content ?? '')}
                             </div>
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                            <div className="flex items-center gap-1 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => void handlePromoteToTask(m)}
                                 disabled={isLocked}
-                                className="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                                title={t('inbox.title.task')}
+                                aria-label={t('inbox.promote.task')}
+                                className="w-7 h-7 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
                               >
-                                ✅ {t('inbox.promote.task')}
+                                <OmniSvgIcon name="icon-spark-promote" size={16} />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handlePromoteToCard(m)}
                                 disabled={isLocked}
-                                className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-[#ebd49a] text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                                title={t('inbox.title.card')}
+                                aria-label={t('inbox.promote.card')}
+                                className="w-7 h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-[#ebd49a] inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
                               >
-                                🃏 {t('inbox.promote.card')}
+                                <OmniSvgIcon name="icon-spark-alchemize" size={16} />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleArchiveMemory(m)}
                                 disabled={isLocked}
-                                className="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-slate-500/35 text-slate-300 text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                                title={t('inbox.title.archive')}
+                                aria-label={t('inbox.archive')}
+                                className="w-7 h-7 rounded-lg bg-slate-500/20 hover:bg-slate-500/35 text-slate-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
                               >
-                                📦 {t('inbox.archive')}
+                                <OmniSvgIcon name="icon-spark-archive" size={16} />
                               </button>
                             </div>
                           </li>
