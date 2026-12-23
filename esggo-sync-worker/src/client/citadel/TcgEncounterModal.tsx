@@ -8,7 +8,9 @@ import {
   CRYSTAL_MAX_CAP,
   getCrystalActionCost,
   getEncounterProgress,
+  getQuadrantDef,
   MANA_MAX_CAP,
+  normalizeQuestQuadrant,
   type ActiveEncounterState,
 } from '../tcgRealityEngine';
 import { getHeroFactionById } from '../heroStarChartCatalog';
@@ -85,6 +87,10 @@ export function TcgEncounterModal({
   const heroActiveSkills = getActiveEncounterHeroSkills(state);
 
   const playHandCost = getCrystalActionCost(state, 'play_hand');
+  const encQuadrant = encounter.quadrant ?? normalizeQuestQuadrant(quest?.slotRow);
+  const encQuadDef = getQuadrantDef(encQuadrant);
+  const isQ3FastMana = playHandCost > 0 && encQuadrant === 'q3' && state.spriteMana >= 1;
+  const handCostBadge = playHandCost === 0 ? '0💧免耗' : isQ3FastMana ? '-1💧快清' : `-${playHandCost}💎`;
   const randomSummonCost = getCrystalActionCost(state, 'random_strategy');
   const pickSummonCost = getCrystalActionCost(state, 'pick_strategy');
   const canon124Cost = getCrystalActionCost(state, 'canon_124');
@@ -114,6 +120,19 @@ export function TcgEncounterModal({
           <h2 className="text-base font-bold text-[#2a241c]">
             {quest?.glyph ?? '📜'} {quest?.title ?? '加密特急件'}
           </h2>
+          <div className="flex items-center justify-center flex-wrap gap-1 text-[9.5px] citadel-sans font-bold">
+            <span
+              className="px-2 py-0.5 rounded-full border bg-white/90"
+              style={{ borderColor: encQuadDef.borderColor, color: encQuadDef.accentColor }}
+            >
+              {encQuadDef.glyph} {encQuadDef.code} {encQuadDef.shortName} · {encQuadDef.rewardBadge}
+            </span>
+            {encounter.q3_noise_pressure && (
+              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-500">
+                ⚡ Q3 積壓引發訊號雜訊
+              </span>
+            )}
+          </div>
           <div className="flex items-center justify-center flex-wrap gap-1.5 text-[10px] citadel-sans font-bold">
             <span className="px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-900 border border-cyan-500 tabular-nums">
               💎 水晶 {state.elementalCrystals}/{CRYSTAL_MAX_CAP}
@@ -274,7 +293,7 @@ export function TcgEncounterModal({
             onClick={() => setActionTab('hand')}
             className={`citadel-tab-btn !py-1.5 !text-[10.5px] ${actionTab === 'hand' ? 'active' : ''}`}
           >
-            🃏 手牌出牌 (-{playHandCost}💎)
+            🃏 手牌 ({handCostBadge})
           </button>
           <button
             type="button"

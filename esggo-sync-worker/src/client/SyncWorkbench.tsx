@@ -23,6 +23,7 @@ import {
   type UnifiedBridgeSnapshot,
 } from './rpgStore';
 import { OmniSvgIcon } from './citadel/OmniIcons';
+import { useSwipeNav } from './useSwipeNav';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
 
 const SupabaseCloudModal = lazy(() =>
@@ -82,6 +83,18 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [cloudHubOpen, setCloudHubOpen] = useState(false);
+  const wbTabOrder: readonly WorkbenchTab[] = ['focus', 'analytics', 'vault'];
+  const workbenchSwipeHandlers = useSwipeNav({
+    disabled: cloudHubOpen,
+    onSwipeLeft: () => {
+      const idx = wbTabOrder.indexOf(activeTab);
+      if (idx >= 0 && idx < wbTabOrder.length - 1) setActiveTab(wbTabOrder[idx + 1]!);
+    },
+    onSwipeRight: () => {
+      const idx = wbTabOrder.indexOf(activeTab);
+      if (idx > 0) setActiveTab(wbTabOrder[idx - 1]!);
+    },
+  });
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [onlineDevices, setOnlineDevices] = useState<number>(1);
   const [deviceNames, setDeviceNames] = useState<string[]>([]);
@@ -1046,8 +1059,8 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
             三、主畫布 12 欄 Bento 佈局（左 8 主工作區 + 右 4 常駐智慧幕僚欄）
            ================================================================== */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* 左側主工作區（8 cols） */}
-          <div className="lg:col-span-8 space-y-4">
+          {/* 左側主工作區（8 cols，支援左右滑邊切換三大工作情境） */}
+          <div className="lg:col-span-8 space-y-4" {...workbenchSwipeHandlers}>
             {/* 極速統合輸入列（全圖示模式切換＋Enter 直接送出，最大化輸入寬度） */}
             <section className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-nowrap">

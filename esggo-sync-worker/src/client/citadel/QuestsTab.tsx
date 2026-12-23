@@ -8,14 +8,16 @@ import {
   type RpgAppState,
 } from '../rpgStore';
 import { HERO_STAT_META, type HeroStatKey } from '../heroStarChartCatalog';
+import { getDifficultyModeDef } from '../heroStarChartEngine';
+import { buildMorningQuadrantGuidance } from '../omniSpriteBrain';
 import {
   computeMaatBalance,
-  getRowCap,
+  EISENHOWER_QUADRANTS,
+  getQuadrantSuggestedCap,
   isQuestSubmerged,
-  normalizeQuestRow,
+  normalizeQuestQuadrant,
   QUEST_DOMAINS,
-  TACTICAL_BOARD_COLS,
-  TACTICAL_BOARD_ROWS,
+  type EisenhowerQuadrant,
   type QuestDomain,
   type QuestSlotRow,
 } from '../tcgRealityEngine';
@@ -40,6 +42,7 @@ interface QuestsTabProps {
   readonly onDeliverQuest: (questId: string) => void;
   readonly onEngageQuest?: (questId: string, slotLabel?: string) => void;
   readonly onShiftQuestSlot?: (questId: string, targetRow: QuestSlotRow) => void;
+  readonly onEliminateQ4Quest?: (questId: string) => void;
   readonly onRollbackQuest?: (questId: string) => void;
   readonly onSealDelayQuest: (questId: string) => void;
   readonly onUseSilverCane: (questId: string) => void;
@@ -57,6 +60,7 @@ export function QuestsTab({
   onDeliverQuest,
   onEngageQuest,
   onShiftQuestSlot,
+  onEliminateQ4Quest,
   onRollbackQuest,
   onSealDelayQuest,
   onUseSilverCane,
@@ -70,14 +74,14 @@ export function QuestsTab({
   const [composerOpen, setComposerOpen] = useState(false);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
 
-  // 表單狀態
+  // 表單狀態（預設投入 Q1 前排攻堅）
   const [title, setTitle] = useState('');
   const [templateId, setTemplateId] = useState('');
   const [description, setDescription] = useState('');
   const [stepInput, setStepInput] = useState('');
   const [tempSteps, setTempSteps] = useState<string[]>([]);
   const [xp, setXp] = useState(50);
-  const [slotRow, setSlotRow] = useState<QuestSlotRow>('front');
+  const [slotRow, setSlotRow] = useState<EisenhowerQuadrant>('q1');
   const [domain, setDomain] = useState<QuestDomain>('olympus');
   const [manualAttr, setManualAttr] = useState<HeroStatKey | null>(null);
   const [reminder, setReminder] = useState(false);
@@ -92,13 +96,18 @@ export function QuestsTab({
   const activeQuests = state.quests.filter((q) => q.status === 'active');
   const deliveredQuests = state.quests.filter((q) => q.status === 'done');
 
-  // 3×5 戰術部署矩陣（3 列 × 5 欄：前排 / 後排 / 軌道滯空，共 15 格）
-  const questsByRow: Record<QuestSlotRow, typeof activeQuests> = {
-    front: activeQuests.filter((q) => normalizeQuestRow(q.slotRow) === 'front'),
-    back: activeQuests.filter((q) => normalizeQuestRow(q.slotRow) === 'back'),
-    slipstream: activeQuests.filter((q) => normalizeQuestRow(q.slotRow) === 'slipstream'),
+  // 2×2 艾森豪四象限戰術格位（Q1 重要緊急 / Q2 重要不緊急 / Q3 不重要緊急 / Q4 不重要不緊急）
+  const questsByQuadrant: Record<EisenhowerQuadrant, typeof activeQuests> = {
+    q1: activeQuests.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q1'),
+    q2: activeQuests.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q2'),
+    q3: activeQuests.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q3'),
+    q4: activeQuests.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q4'),
   };
-  const totalOccupiedSlots = Math.min(TACTICAL_BOARD_ROWS.length * TACTICAL_BOARD_COLS, activeQuests.length);
+  const diffMode = getDifficultyModeDef(state.difficultyMode);
+  const genieMorningHint = buildMorningQuadrantGuidance(state);
+  const q3NoiseWarning =
+    (state.difficultyMode === 'expedition' || state.difficultyMode === 'genesis') &&
+    questsByQuadrant.q3.length >= 2;
   const maat = computeMaatBalance(state, today);
 
   // 專屬神器主動／被動判定
@@ -110,8 +119,8 @@ export function QuestsTab({
     state.equipped_artifacts.relic_id === 'DC05-003' || (state.collection['item:DC05-003'] ?? 0) > 0;
   const todayQuestsDone = state.dailyLog[today]?.quests ?? 0;
 
-  const openComposerForRow = (targetRow: QuestSlotRow) => {
-    setSlotRow(targetRow);
+  const openComposerForQuadrant = (targetQuad: EisenhowerQuadrant) => {
+    setSlotRow(targetQuad);
     setComposerOpen(true);
     window.setTimeout(() => titleInputRef.current?.focus(), 60);
   };
@@ -164,14 +173,14 @@ export function QuestsTab({
 
   return (
     <div className="citadel-fade space-y-2.5">
-      {/* 子分頁切換：3×5 戰術矩陣與特急件 / 姿態連鎖 */}
+      {/* 子分頁切換：2×2 艾森豪四象限戰術板 / 姿態連鎖 */}
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
           onClick={() => setSubTab('dispatch')}
           className={`citadel-tab-btn ${subTab === 'dispatch' ? 'active' : ''}`}
         >
-          ⚔️ {wv.vocab.quests}・3×5 ({activeQuests.length})
+          ⚔️ 四象限 2×2 ({activeQuests.length})
         </button>
         <button
           type="button"
@@ -183,108 +192,203 @@ export function QuestsTab({
       </div>
 
       {subTab === 'dispatch' ? (
-        <div className="space-y-3">
-          {/* 3×5 戰術部署矩陣（3 列 × 5 欄 = 15 戰術格位） */}
-          <div className="citadel-panel space-y-2 border-[var(--gold-dark)] bg-gradient-to-b from-[#fffdf7] to-[#f4ead4]">
+        <div className="space-y-2.5">
+          {/* GENIE-00 萬能精靈四象限晨間輔助引導列 */}
+          <div className="rounded-xl border border-[var(--gold)] bg-gradient-to-r from-[#fffdf7] to-[#f4ead4] px-2.5 py-2 flex items-center gap-2 shadow-sm">
+            <img
+              src="art/genie-00.webp"
+              alt="GENIE-00 萬能精靈"
+              className="w-9 h-9 rounded-full object-cover border border-[var(--gold-dark)] shrink-0 bg-[#f7f0dc]"
+            />
+            <p className="text-[10.5px] citadel-sans text-[var(--ink)] leading-snug">
+              {genieMorningHint}
+            </p>
+          </div>
+
+          {/* 2×2 艾森豪四象限戰術格位（手機直式最大好按格局） */}
+          <div className="citadel-panel !p-2.5 space-y-2 border-[var(--gold-dark)] bg-gradient-to-b from-[#fffdf7] to-[#f4ead4]">
             <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--border-line)]">
               <div className="text-[11px] citadel-sans font-bold text-[var(--gold-dark)] truncate">
-                🗺️ 3×5 戰術部署矩陣（點任務迎戰・點空格部署）
+                🗺️ 2×2 艾森豪四象限（點卡迎戰出牌・點＋部署）
               </div>
-              <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[#fffdf7] border border-[var(--gold)] text-[var(--accent-dark)] shrink-0 tabular-nums">
-                {totalOccupiedSlots}/15 格
+              <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[#fffdf7] border border-[var(--gold)] text-[var(--accent-dark)] shrink-0">
+                {diffMode.glyph} {diffMode.shortLabel}
               </span>
             </div>
 
-            <div className="space-y-2">
-              {TACTICAL_BOARD_ROWS.map((rowDef) => {
-                const rowCap = getRowCap(state, rowDef.id);
-                const rowQuests = questsByRow[rowDef.id];
+            <div className="grid grid-cols-2 gap-2">
+              {EISENHOWER_QUADRANTS.map((qDef) => {
+                const list = questsByQuadrant[qDef.id];
+                const suggestedCap = getQuadrantSuggestedCap(state, qDef.id);
+                const overSanctuarySuggestion =
+                  state.difficultyMode === 'sanctuary' &&
+                  (qDef.id === 'q1' || qDef.id === 'q2') &&
+                  list.length > suggestedCap;
                 return (
-                  <div key={rowDef.id} className="space-y-1">
-                    <div className="flex items-center justify-between gap-1 text-[10px] citadel-sans">
-                      <span className="font-bold flex items-center gap-1" style={{ color: rowDef.accentColor }}>
-                        <span>{rowDef.glyph}</span>
-                        <span>
-                          R{rowDef.index} {rowDef.name}
-                          {rowDef.id === 'front' ? '（同時佇列上限 5）' : ''}
+                  <div
+                    key={qDef.id}
+                    className="rounded-xl border-2 p-2 flex flex-col justify-between gap-1.5 min-h-[152px] transition"
+                    style={{
+                      borderColor: `${qDef.borderColor}88`,
+                      backgroundColor: qDef.bgTint,
+                    }}
+                  >
+                    {/* 象限標題頭 */}
+                    <div className="space-y-0.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className="text-[11px] citadel-sans font-bold flex items-center gap-1 truncate"
+                          style={{ color: qDef.accentColor }}
+                        >
+                          <span>{qDef.glyph}</span>
+                          <span>
+                            {qDef.code} {qDef.shortName}
+                          </span>
                         </span>
-                        <span className="text-[9px] font-normal text-[var(--ink-muted)] hidden sm:inline">
-                          · {rowDef.desc}
+                        <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded-full bg-white/85 border border-[var(--border-line)] text-[var(--ink)] shrink-0 tabular-nums">
+                          {list.length}
+                          {state.difficultyMode === 'sanctuary' && (qDef.id === 'q1' || qDef.id === 'q2')
+                            ? `/${suggestedCap}建`
+                            : ''}
                         </span>
-                      </span>
-                      <span className="text-[9.5px] font-bold text-[var(--ink-muted)] tabular-nums">
-                        {Math.min(rowQuests.length, rowCap)}/{rowCap}
-                        {rowCap < TACTICAL_BOARD_COLS ? '（靜默）' : ''}
-                      </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 text-[9px] citadel-sans">
+                        <span className="text-[var(--ink-muted)] truncate">{qDef.matrixLabel}</span>
+                        <span
+                          className="font-bold px-1.5 py-0.5 rounded bg-white/80 shrink-0"
+                          style={{ color: qDef.accentColor }}
+                        >
+                          {qDef.rewardBadge}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
-                      {[0, 1, 2, 3, 4].map((colIdx) => {
-                        if (colIdx >= rowCap) {
+                    {/* 該象限中的待辦任務卡清單（直覺大面積觸控迎戰） */}
+                    <div className="flex-1 space-y-1">
+                      {list.length === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => openComposerForQuadrant(qDef.id)}
+                          className="w-full h-full min-h-[64px] rounded-lg border border-dashed border-[var(--border-line)] bg-white/55 hover:bg-white/90 text-[10px] citadel-sans text-[var(--ink-muted)] flex flex-col items-center justify-center gap-0.5 cursor-pointer p-1.5 text-center"
+                        >
+                          <span className="font-bold text-[var(--ink)]">＋ 部署至 {qDef.code}</span>
+                          <span className="text-[9px] opacity-80">{qDef.actionTag}</span>
+                        </button>
+                      ) : (
+                        list.map((q, idx) => {
+                          const submerged = isQuestSubmerged(q);
                           return (
                             <div
-                              key={`${rowDef.id}-lock-${colIdx}`}
-                              className="tactical-slot-card min-w-0 overflow-hidden !p-1 border border-dashed border-[var(--border-line)] bg-[#e5dfd1] items-center justify-center text-[9px] citadel-sans text-[var(--ink-muted)] opacity-60"
-                              title="斯提克斯靜默領域封鎖"
+                              key={q.id}
+                              className={`rounded-lg border p-1.5 bg-[#fffdf8] shadow-sm space-y-1 ${
+                                submerged ? 'border-sky-500 bg-sky-50/90' : 'border-[var(--gold)]/80'
+                              }`}
                             >
-                              🌑
+                              <button
+                                type="button"
+                                onClick={() => onEngageQuest?.(q.id, `${qDef.id}_${idx}`)}
+                                className="w-full text-left cursor-pointer group"
+                                title={`${q.title} — 點擊發起遭遇戰出牌破局`}
+                              >
+                                <div className="flex items-center justify-between gap-1 text-[9.5px] citadel-sans">
+                                  <span className="truncate font-bold text-[var(--ink)] group-hover:text-[var(--accent-dark)]">
+                                    {submerged ? '🌊 ' : `${q.glyph} `}
+                                    {q.title}
+                                  </span>
+                                  <span className="font-bold text-[var(--gold-dark)] shrink-0 tabular-nums">
+                                    +{qDef.xpMult > 1 ? Math.round(q.xp * qDef.xpMult) : q.xp}
+                                  </span>
+                                </div>
+                              </button>
+                              <div className="flex items-center justify-between gap-1 pt-0.5 border-t border-[var(--border-line)]/50">
+                                <button
+                                  type="button"
+                                  onClick={() => onEngageQuest?.(q.id, `${qDef.id}_${idx}`)}
+                                  className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-[var(--accent-dark)] text-white cursor-pointer"
+                                >
+                                  ⚔️ 迎戰
+                                </button>
+                                <div className="flex items-center gap-0.5">
+                                  {qDef.id === 'q4' && onEliminateQ4Quest ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => onEliminateQ4Quest(q.id)}
+                                      className="text-[9px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-emerald-700 text-white cursor-pointer"
+                                      title="斷捨離歸檔刪除並獲得 +10 ❖ 元素碎片"
+                                    >
+                                      🍃 歸檔+10❖
+                                    </button>
+                                  ) : (
+                                    onShiftQuestSlot &&
+                                    (['q1', 'q2', 'q3', 'q4'] as const)
+                                      .filter((targetQ) => targetQ !== qDef.id)
+                                      .slice(0, 2)
+                                      .map((targetQ) => (
+                                        <button
+                                          key={targetQ}
+                                          type="button"
+                                          onClick={() => onShiftQuestSlot(q.id, targetQ)}
+                                          className="text-[8.5px] citadel-sans font-bold px-1 py-0.5 rounded border border-[var(--border-line)] bg-white text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                                          title={`移至 ${targetQ.toUpperCase()}`}
+                                        >
+                                          →{targetQ.toUpperCase()}
+                                        </button>
+                                      ))
+                                  )}
+                                </div>
+                              </div>
                             </div>
                           );
-                        }
-                        const q = rowQuests[colIdx];
-                        const submerged = q ? isQuestSubmerged(q) : false;
-                        return q ? (
-                          <button
-                            key={q.id}
-                            type="button"
-                            onClick={() => onEngageQuest?.(q.id, `${rowDef.id}_${colIdx}`)}
-                            title={`${q.title} (+${q.xp} XP) — 點擊迎戰`}
-                            className={`tactical-slot-card tcg-foil-card min-w-0 overflow-hidden !p-1 sm:!p-1.5 text-center cursor-pointer border-2 ${
-                              submerged
-                                ? 'border-sky-600 bg-sky-50'
-                                : rowDef.isFrontTier
-                                  ? 'border-[var(--accent-dark)] bg-gradient-to-b from-[#fffdf8] to-[#f0e5c8]'
-                                  : 'border-[var(--gold-dark)] bg-[#fffdf7]'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between w-full text-[8.5px] citadel-sans">
-                              <span>{submerged ? '🌊' : q.glyph}</span>
-                              <span className="font-bold text-[var(--gold-dark)] tabular-nums">+{q.xp}</span>
-                            </div>
-                            <div className="text-[9px] sm:text-[9.5px] citadel-sans font-bold text-[var(--ink)] line-clamp-2 leading-tight my-0.5 break-words">
-                              {q.title}
-                            </div>
-                            <div
-                              className="text-[8.5px] citadel-sans font-bold truncate w-full"
-                              style={{ color: submerged ? '#0369a1' : rowDef.accentColor }}
-                            >
-                              {submerged ? '淹沒' : '⚔️迎戰'}
-                            </div>
-                          </button>
-                        ) : (
-                          <button
-                            key={`${rowDef.id}-empty-${colIdx}`}
-                            type="button"
-                            onClick={() => openComposerForRow(rowDef.id)}
-                            className="tactical-slot-card min-w-0 overflow-hidden !p-1 border border-dashed border-[var(--border-line)] bg-white/55 hover:bg-white/90 hover:border-[var(--accent)] items-center justify-center text-[9px] citadel-sans text-[var(--ink-muted)] cursor-pointer"
-                            title={`點擊快速部署任務至【${rowDef.name}】第 ${colIdx + 1} 格`}
-                          >
-                            <span className="truncate">
-                              ＋{rowDef.shortName}
-                              {colIdx + 1}
-                            </span>
-                          </button>
-                        );
-                      })}
+                        })
+                      )}
                     </div>
+
+                    {/* 底部快速新增至本象限 */}
+                    {list.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openComposerForQuadrant(qDef.id)}
+                        className="w-full py-1 rounded-md border border-dashed border-[var(--border-line)] bg-white/60 hover:bg-white text-[9.5px] citadel-sans font-bold text-[var(--ink-muted)] cursor-pointer"
+                      >
+                        ＋ 新增至 {qDef.code}
+                      </button>
+                    )}
+
+                    {overSanctuarySuggestion && (
+                      <div className="text-[9px] citadel-sans text-emerald-800 bg-emerald-50 border border-emerald-300 rounded px-1.5 py-0.5">
+                        🕊️ 聖域建議各留 1 件核心
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
 
+            {/* 難易度對應四象限規則提示條 */}
+            <div className="rounded-lg bg-[#fffdf7] border border-[var(--border-line)] px-2.5 py-1.5 text-[10px] citadel-sans text-[var(--ink-muted)] leading-snug">
+              {state.difficultyMode === 'sanctuary' && (
+                <span>
+                  🕊️ <strong>聖域模式（0.8×）</strong>：Q1/Q2 建議各放 1 件核心，策略手牌<strong>免耗 💧 法力</strong>，且不觸發延期封緘警告。
+                </span>
+              )}
+              {state.difficultyMode === 'standard' && (
+                <span>
+                  ⚡ <strong>標準特派（1.0×）</strong>：四象限全開；Q1/Q2 連續延後 2 次，第 3 次自動觸發 <strong>【封緘免疫】</strong> 保護。
+                </span>
+              )}
+              {(state.difficultyMode === 'expedition' || state.difficultyMode === 'genesis') && (
+                <span className={q3NoiseWarning ? 'text-amber-900 font-bold' : ''}>
+                  🔥 <strong>{diffMode.name}（{diffMode.rewardMult}×）</strong>：
+                  {q3NoiseWarning
+                    ? `⚠️ Q3 已積壓 ${questsByQuadrant.q3.length} 件！遭遇戰提高【訊號干擾雜訊】機率，快用 1💧 壓縮或丟 Q4 斷捨離！`
+                    : '四象限全開享高倍率獎勵；請避免 Q3 積壓 ≥ 2 件引發【訊號干擾雜訊】！'}
+                </span>
+              )}
+            </div>
+
             {maat.overloaded && (
-              <div className="rounded-lg bg-amber-50 border border-amber-500 px-2.5 py-1.5 text-[10.5px] citadel-sans text-amber-900">
-                ⚖️ <strong>靈魂天秤過載警戒</strong>：前排累計 {maat.frontXpLoad} XP（＞300），建議將次要任務調度至後排支援或軌道滯空區！
+              <div className="rounded-lg bg-amber-50 border border-amber-500 px-2.5 py-1.5 text-[10px] citadel-sans text-amber-900">
+                ⚖️ <strong>靈魂天秤過載警戒</strong>：前排（Q1+Q2）累計 {maat.frontXpLoad} XP（＞300），建議調度至 Q3 委派或 Q4 歸檔減壓！
               </div>
             )}
           </div>
@@ -299,7 +403,7 @@ export function QuestsTab({
             </div>
           )}
 
-          {/* 可收合的新增特急件表單（讓 3×5 戰術板與待送達任務直覺置頂） */}
+          {/* 可收合的新增特急件表單（直覺指定 Q1-Q4 象限） */}
           <div className="citadel-panel !p-2.5 space-y-2.5">
             <button
               type="button"
@@ -307,7 +411,7 @@ export function QuestsTab({
               onClick={() => setComposerOpen((v) => !v)}
               className="w-full flex items-center justify-between gap-2 text-xs font-bold text-[var(--gold-dark)] cursor-pointer"
             >
-              <span>📜 {composerOpen ? '收合特急件撰寫儀' : '＋ 部署新加密特急件至 3×5 戰術格位'}</span>
+              <span>📜 {composerOpen ? '收合特急件撰寫儀' : '＋ 部署新加密特急件至 2×2 四象限'}</span>
               <span className="text-[10.5px] citadel-sans text-[var(--accent-dark)]">
                 {composerOpen ? '▴ 收合' : '▾ 展開'}
               </span>
@@ -330,17 +434,17 @@ export function QuestsTab({
                   />
                 </div>
 
-                {/* 3×5 格位排組 + 四大神域象限 */}
+                {/* 2×2 艾森豪象限選擇 + 四大神域 */}
                 <div className="grid grid-cols-2 gap-1.5">
                   <select
                     value={slotRow}
-                    onChange={(e) => setSlotRow(e.target.value as QuestSlotRow)}
+                    onChange={(e) => setSlotRow(e.target.value as EisenhowerQuadrant)}
                     className="citadel-select !py-1.5 !text-xs"
-                    aria-label="3×5 戰術部署列"
+                    aria-label="2×2 艾森豪象限"
                   >
-                    {TACTICAL_BOARD_ROWS.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.glyph} R{r.index} {r.name}（{r.desc}）
+                    {EISENHOWER_QUADRANTS.map((q) => (
+                      <option key={q.id} value={q.id}>
+                        {q.glyph} {q.code} {q.shortName}（{q.matrixLabel}）
                       </option>
                     ))}
                   </select>
@@ -565,7 +669,7 @@ export function QuestsTab({
                     onClick={() => submitQuest(false)}
                     className="citadel-btn-ghost !py-2.5 !text-xs font-bold"
                   >
-                    📌 部署至 3×5 矩陣
+                    📌 部署至 2×2 四象限
                   </button>
                   <button
                     type="button"
@@ -588,7 +692,9 @@ export function QuestsTab({
               </div>
             ) : (
               <div className="space-y-2">
-                {activeQuests.map((q) => (
+                {activeQuests.map((q) => {
+                  const qQuad = normalizeQuestQuadrant(q.slotRow);
+                  return (
                   <div
                     key={q.id}
                     className={`citadel-panel space-y-2 ${
@@ -647,19 +753,29 @@ export function QuestsTab({
                     <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-[var(--border-line)] flex-wrap">
                       {onShiftQuestSlot && (
                         <select
-                          value={normalizeQuestRow(q.slotRow)}
+                          value={qQuad}
                           onChange={(e) => onShiftQuestSlot(q.id, e.target.value as QuestSlotRow)}
-                          aria-label="調度 3×5 戰術列"
+                          aria-label="調度 2×2 四象限"
                           className="citadel-select !w-auto !py-1 !px-2 !text-[10.5px] font-bold"
                         >
-                          {TACTICAL_BOARD_ROWS.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.glyph} R{r.index} {r.shortName}
+                          {EISENHOWER_QUADRANTS.map((qd) => (
+                            <option key={qd.id} value={qd.id}>
+                              {qd.glyph} {qd.code} {qd.shortName}
                             </option>
                           ))}
                         </select>
                       )}
                       <div className="flex items-center gap-2 ml-auto">
+                        {qQuad === 'q4' && onEliminateQ4Quest && (
+                          <button
+                            type="button"
+                            onClick={() => onEliminateQ4Quest(q.id)}
+                            className="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] citadel-sans font-bold cursor-pointer"
+                            title="Q4 斷捨離歸檔刪除並獲得 +10 ❖ 元素碎片"
+                          >
+                            🍃 斷捨離+10❖
+                          </button>
+                        )}
                         {hasHourglassEquipped && onRollbackQuest && (
                           <OmniIconButton
                             icon="icon-tcg-rollback"
@@ -684,7 +800,7 @@ export function QuestsTab({
                             icon="icon-tcg-engage"
                             variant="surface"
                             className="gold"
-                            onClick={() => onEngageQuest(q.id, `${q.slotRow ?? 'front'}_card`)}
+                            onClick={() => onEngageQuest(q.id, `${qQuad}_card`)}
                           />
                         )}
                         <OmniIconButton
@@ -695,7 +811,8 @@ export function QuestsTab({
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

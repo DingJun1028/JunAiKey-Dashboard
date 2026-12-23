@@ -46,13 +46,125 @@ export const DEFAULT_UNLOCKED_STAR_SKILLS: readonly string[] = [
   'ama-blade',
 ];
 
-export type QuestSlotRow = 'front' | 'back' | 'slipstream';
+export type EisenhowerQuadrant = 'q1' | 'q2' | 'q3' | 'q4';
+export type QuestSlotRow = 'front' | 'back' | 'slipstream' | EisenhowerQuadrant;
 export type QuestDomain = 'olympus' | 'valhalla' | 'heliopolis' | 'takamagahara';
 
 export const TACTICAL_BOARD_COLS = 5;
 
+export interface EisenhowerQuadrantDef {
+  readonly id: EisenhowerQuadrant;
+  readonly code: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  readonly positionLabel: string;
+  readonly matrixLabel: string;
+  readonly tacticalName: string;
+  readonly shortName: string;
+  readonly actionTag: string;
+  readonly glyph: string;
+  readonly rewardBadge: string;
+  readonly strategyDesc: string;
+  readonly accentColor: string;
+  readonly bgTint: string;
+  readonly borderColor: string;
+  readonly isFrontTier: boolean;
+  readonly xpMult: number;
+  readonly bonusStarShards: number;
+  readonly bonusElementShards: number;
+}
+
+export const EISENHOWER_QUADRANTS: readonly EisenhowerQuadrantDef[] = [
+  {
+    id: 'q1',
+    code: 'Q1',
+    positionLabel: '左上',
+    matrixLabel: '重要且緊急',
+    tacticalName: '前排攻堅・特急件',
+    shortName: '前排攻堅',
+    actionTag: 'Do First',
+    glyph: '🔥',
+    rewardBadge: '1.2× XP · +✪星盤',
+    strategyDesc: '立刻動手：遭遇戰優先觸發，簽收享 1.2× XP 與額外 ✪ 星盤碎片掉落。',
+    accentColor: '#b91c1c',
+    bgTint: 'rgba(220, 38, 38, 0.06)',
+    borderColor: '#dc2626',
+    isFrontTier: true,
+    xpMult: 1.2,
+    bonusStarShards: 3,
+    bonusElementShards: 0,
+  },
+  {
+    id: 'q2',
+    code: 'Q2',
+    positionLabel: '右上',
+    matrixLabel: '重要不緊急',
+    tacticalName: '前排藍圖・里程碑',
+    shortName: '前排藍圖',
+    actionTag: 'Schedule',
+    glyph: '✦',
+    rewardBadge: '+15 ❖元素 · 番茄',
+    strategyDesc: '排程推進：對應長期目標與深度專注（番茄遠征），完成額外獎勵 +15 ❖ 元素碎片。',
+    accentColor: '#006f85',
+    bgTint: 'rgba(0, 168, 198, 0.07)',
+    borderColor: '#00829c',
+    isFrontTier: true,
+    xpMult: 1.0,
+    bonusStarShards: 0,
+    bonusElementShards: 15,
+  },
+  {
+    id: 'q3',
+    code: 'Q3',
+    positionLabel: '左下',
+    matrixLabel: '不重要但緊急',
+    tacticalName: '後排委派・干擾攔截',
+    shortName: '後排委派',
+    actionTag: 'Delegate',
+    glyph: '⚡',
+    rewardBadge: '1💧 快清壓縮',
+    strategyDesc: '快速清理 / 委派：多為突發雜事或【訊號干擾雜訊】，可用 1 💧 策略牌快速壓縮處理。',
+    accentColor: '#b45309',
+    bgTint: 'rgba(217, 119, 6, 0.07)',
+    borderColor: '#d97706',
+    isFrontTier: false,
+    xpMult: 1.0,
+    bonusStarShards: 0,
+    bonusElementShards: 0,
+  },
+  {
+    id: 'q4',
+    code: 'Q4',
+    positionLabel: '右下',
+    matrixLabel: '不重要不緊急',
+    tacticalName: '後排歸檔・雜念暫存',
+    shortName: '後排歸檔',
+    actionTag: 'Eliminate',
+    glyph: '🍃',
+    rewardBadge: '斷捨離 +10 ❖',
+    strategyDesc: '斷捨離 / 封存：主動將無意義瑣事移入此格並刪除歸檔，即可領取 +10 ❖ 元素碎片獎勵。',
+    accentColor: '#475569',
+    bgTint: 'rgba(71, 85, 105, 0.07)',
+    borderColor: '#64748b',
+    isFrontTier: false,
+    xpMult: 1.0,
+    bonusStarShards: 0,
+    bonusElementShards: 10,
+  },
+];
+
+export function normalizeQuestQuadrant(row?: string): EisenhowerQuadrant {
+  if (row === 'q1' || row === 'front') return 'q1';
+  if (row === 'q2') return 'q2';
+  if (row === 'q3' || row === 'back' || row === 'flank') return 'q3';
+  if (row === 'q4' || row === 'slipstream') return 'q4';
+  return 'q1';
+}
+
+export function getQuadrantDef(quadrant: EisenhowerQuadrant): EisenhowerQuadrantDef {
+  return EISENHOWER_QUADRANTS.find((q) => q.id === quadrant) ?? EISENHOWER_QUADRANTS[0]!;
+}
+
 export interface TacticalBoardRowDef {
-  readonly id: QuestSlotRow;
+  readonly id: 'front' | 'back' | 'slipstream';
   readonly index: number;
   readonly name: string;
   readonly shortName: string;
@@ -66,38 +178,38 @@ export const TACTICAL_BOARD_ROWS: readonly TacticalBoardRowDef[] = [
   {
     id: 'front',
     index: 1,
-    name: '前排主戰',
+    name: '前排攻堅',
     shortName: '前排',
     glyph: '🔥',
-    desc: '今日核心特急送達',
+    desc: 'Q1/Q2 今日核心送達',
     accentColor: '#006f85',
     isFrontTier: true,
   },
   {
     id: 'back',
     index: 2,
-    name: '後排支援',
-    shortName: '後排',
-    glyph: '🛡️',
-    desc: '協同追蹤與蓄能',
+    name: '後排委派',
+    shortName: '委派',
+    glyph: '⚡',
+    desc: 'Q3 干擾攔截與快清',
     accentColor: '#b45309',
     isFrontTier: false,
   },
   {
     id: 'slipstream',
     index: 3,
-    name: '軌道滯空',
-    shortName: '滯空',
-    glyph: '🛸',
-    desc: '跨週遠征與緩衝區',
+    name: '後排歸檔',
+    shortName: '歸檔',
+    glyph: '🍃',
+    desc: 'Q4 雜念暫存與斷捨離',
     accentColor: '#475569',
     isFrontTier: false,
   },
 ];
 
-export function normalizeQuestRow(row?: string): QuestSlotRow {
-  if (row === 'back' || row === 'flank') return 'back';
-  if (row === 'slipstream') return 'slipstream';
+export function normalizeQuestRow(row?: string): 'front' | 'back' | 'slipstream' {
+  if (row === 'back' || row === 'flank' || row === 'q3') return 'back';
+  if (row === 'slipstream' || row === 'q4') return 'slipstream';
   return 'front';
 }
 
@@ -152,6 +264,8 @@ export interface SummonedCardEntry {
 export interface ActiveEncounterState {
   readonly quest_id: string;
   readonly quest_slot: string;
+  readonly quadrant?: EisenhowerQuadrant;
+  readonly q3_noise_pressure?: boolean;
   readonly difficulty_label: string;
   readonly difficulty_xp_mult: number;
   readonly crystal_refund: number;
@@ -357,13 +471,25 @@ export function unlockAndEquipArtifact(
   return { state: next, artifactName: def.name };
 }
 
+export function getQuadrantSuggestedCap(state: RpgAppState, quadrant: EisenhowerQuadrant): number {
+  if (state.difficultyMode === 'sanctuary' && (quadrant === 'q1' || quadrant === 'q2')) {
+    return 1;
+  }
+  if (quadrant === 'q1') return getFrontlineCap(state);
+  return TACTICAL_BOARD_COLS;
+}
+
 export function getRowCap(state: RpgAppState, row: QuestSlotRow): number {
-  if (row === 'front') return getFrontlineCap(state);
+  if (row === 'front' || row === 'q1') return getFrontlineCap(state);
   return TACTICAL_BOARD_COLS;
 }
 
 export function getRowLabel(row: QuestSlotRow): string {
-  return TACTICAL_BOARD_ROWS.find((r) => r.id === row)?.name ?? '前排主戰';
+  if (row === 'q1' || row === 'q2' || row === 'q3' || row === 'q4') {
+    const q = getQuadrantDef(row);
+    return `${q.code} ${q.tacticalName}`;
+  }
+  return TACTICAL_BOARD_ROWS.find((r) => r.id === row)?.name ?? '前排攻堅';
 }
 
 export function shiftQuestSlot(
@@ -374,22 +500,28 @@ export function shiftQuestSlot(
   const target = state.quests.find((q) => q.id === questId);
   if (!target || target.status === 'done') return { state };
 
+  const isQuadrantTarget = targetRow === 'q1' || targetRow === 'q2' || targetRow === 'q3' || targetRow === 'q4';
   const cap = getRowCap(state, targetRow);
-  const occupied = state.quests.filter(
-    (q) => q.status === 'active' && normalizeQuestRow(q.slotRow) === targetRow && q.id !== questId
-  );
+  const occupied = state.quests.filter((q) => {
+    if (q.status !== 'active' || q.id === questId) return false;
+    return isQuadrantTarget
+      ? normalizeQuestQuadrant(q.slotRow) === targetRow
+      : normalizeQuestRow(q.slotRow) === targetRow;
+  });
   if (occupied.length >= cap) {
     return {
       state,
-      error: `【${getRowLabel(targetRow)}】格位已滿（上限 ${cap} 格），請先簽收或移往其他戰術列！`,
+      error: `【${getRowLabel(targetRow)}】格位已滿（上限 ${cap} 格），請先簽收或移往其他象限！`,
     };
   }
 
-  // DC01-032 光芒刻印金屬板：從前排主動斷捨離移往後排／滯空時贈送 +15 碎片降壓
-  const prevRow = normalizeQuestRow(target.slotRow);
-  const movedToSupport = targetRow === 'back' || targetRow === 'slipstream';
+  // DC01-032 光芒刻印金屬板：從前排（Q1/Q2/front）主動斷捨離移往後排（Q3/Q4/back/slipstream）時贈送 +15 碎片降壓
+  const prevQuad = normalizeQuestQuadrant(target.slotRow);
+  const nextQuad = normalizeQuestQuadrant(targetRow);
+  const prevFront = prevQuad === 'q1' || prevQuad === 'q2';
+  const movedToSupport = nextQuad === 'q3' || nextQuad === 'q4';
   const hasMetalPlate = state.equipped_artifacts.relic_id === 'DC01-032';
-  const metalPlateBonus = hasMetalPlate && prevRow === 'front' && movedToSupport;
+  const metalPlateBonus = hasMetalPlate && prevFront && movedToSupport;
 
   return {
     state: {
@@ -398,6 +530,29 @@ export function shiftQuestSlot(
       quests: state.quests.map((q) => (q.id === questId ? { ...q, slotRow: targetRow } : q)),
     },
     metalPlateBonus,
+  };
+}
+
+/** Q4 後排歸檔・雜念暫存：主動斷捨離刪除無意義瑣事，立即獲得 +10 ❖ 元素碎片獎勵 */
+export function eliminateQ4Quest(
+  state: RpgAppState,
+  questId: string
+): { state: RpgAppState; questTitle: string; elementShardsGain: number; error?: string } {
+  const target = state.quests.find((q) => q.id === questId && q.status === 'active');
+  if (!target) {
+    return { state, questTitle: '', elementShardsGain: 0, error: '找不到要歸檔的任務' };
+  }
+  const reward = 10;
+  return {
+    state: {
+      ...state,
+      quests: state.quests.filter((q) => q.id !== questId),
+      omniElementShards: state.omniElementShards + reward,
+      active_encounter:
+        state.active_encounter?.quest_id === questId ? null : state.active_encounter,
+    },
+    questTitle: target.title,
+    elementShardsGain: reward,
   };
 }
 
@@ -683,21 +838,33 @@ function applyStrategyCardEffect(
 export function engageQuestEncounter(
   state: RpgAppState,
   questId: string,
-  slotLabel = 'front_0'
+  slotLabel = 'q1_0'
 ): { state: RpgAppState; encounter: ActiveEncounterState | null } {
   const quest = state.quests.find((q) => q.id === questId && q.status === 'active');
   if (!quest) return { state, encounter: null };
 
+  const quadrant = normalizeQuestQuadrant(quest.slotRow);
+  const qDef = getQuadrantDef(quadrant);
   const diff = getEncounterDifficulty(quest);
   const diffMode = getDifficultyModeDef(state.difficultyMode);
   const antiDeadlock = quest.sealImmune || quest.sealCount >= 2;
   const rawTargetCount = Math.min(4, diff.cardCount + diffMode.extraEnemyCards);
   const targetCount = antiDeadlock ? Math.max(1, Math.ceil(rawTargetCount / 2)) : rawTargetCount;
 
-  // 主阻礙牌依任務特徵決定（與歷史行為 100% 相容）
+  // 破局遠征／創世試煉：若 Q3（緊急不重要）累積 >= 2 件，系統提高打出【訊號干擾雜訊】機率
+  const activeQ3Count = state.quests.filter(
+    (q) => q.status === 'active' && normalizeQuestQuadrant(q.slotRow) === 'q3'
+  ).length;
+  const q3NoisePressure =
+    (state.difficultyMode === 'expedition' || state.difficultyMode === 'genesis') &&
+    activeQ3Count >= 2;
+
+  // 主阻礙牌依任務特徵與四象限決定
   let primary: EnemyObstacleCard;
   if (quest.sealCount > 0) {
     primary = ENEMY_OBSTACLE_CARDS.find((o) => o.id === 'obs-styx-gravity')!;
+  } else if (quadrant === 'q3' || q3NoisePressure) {
+    primary = ENEMY_OBSTACLE_CARDS.find((o) => o.id === 'obs-noise')!;
   } else if (quest.xp >= 75 || quest.steps.length >= 3) {
     primary = ENEMY_OBSTACLE_CARDS.find((o) => o.id === 'obs-overload')!;
   } else if (quest.reminder || quest.calendar) {
@@ -740,7 +907,9 @@ export function engageQuestEncounter(
   const encounter: ActiveEncounterState = {
     quest_id: quest.id,
     quest_slot: slotLabel,
-    difficulty_label: diff.label,
+    quadrant,
+    q3_noise_pressure: q3NoisePressure,
+    difficulty_label: `${qDef.code} ${diff.label}`,
     difficulty_xp_mult: diff.xpMult,
     crystal_refund: diff.crystalRefund,
     enemy_obstacle_card: {
@@ -782,7 +951,7 @@ export function playStrategyCardInEncounter(
   state: RpgAppState,
   cardId: string,
   distractionNote?: string
-): { state: RpgAppState; message: string; crystalCost?: number; error?: string } {
+): { state: RpgAppState; message: string; crystalCost?: number; manaCost?: number; error?: string } {
   const enc = state.active_encounter;
   if (!enc) return { state, message: '', error: '目前沒有進行中的任務遭遇戰' };
   if (!state.daily_draw.hand_card_ids.includes(cardId)) {
@@ -795,18 +964,27 @@ export function playStrategyCardInEncounter(
   const card = getStrategyCardById(cardId);
   if (!card) return { state, message: '', error: '找不到此策略牌定義' };
 
-  const cost = getCrystalActionCost(state, 'play_hand');
-  if (state.elementalCrystals < cost) {
+  const quest = state.quests.find((q) => q.id === enc.quest_id);
+  const quadrant = enc.quadrant ?? normalizeQuestQuadrant(quest?.slotRow);
+  const diffMode = getDifficultyModeDef(state.difficultyMode);
+
+  // Q3 後排委派・干擾攔截：可用 1 💧 法力快速壓縮處理（聖域模式則為 0 💧 / 0 💎）
+  const useQ3FastMana = !diffMode.freeStrategyHand && quadrant === 'q3' && state.spriteMana >= 1;
+  const crystalCost = useQ3FastMana ? 0 : getCrystalActionCost(state, 'play_hand');
+  const manaCost = useQ3FastMana ? 1 : 0;
+
+  if (state.elementalCrystals < crystalCost) {
     return {
       state,
       message: '',
-      error: `💎 元素水晶不足！出牌需 ${cost} 💎（目前 ${state.elementalCrystals} 💎，在線使用程式每 30 秒回 +1 💎）`,
+      error: `💎 元素水晶不足！出牌需 ${crystalCost} 💎（目前 ${state.elementalCrystals} 💎，在線使用程式每 30 秒回 +1 💎）`,
     };
   }
 
   const deducted: RpgAppState = {
     ...state,
-    elementalCrystals: state.elementalCrystals - cost,
+    elementalCrystals: state.elementalCrystals - crystalCost,
+    spriteMana: Math.max(0, state.spriteMana - manaCost),
     daily_draw: {
       ...state.daily_draw,
       used_cards: [...state.daily_draw.used_cards, cardId],
@@ -814,13 +992,19 @@ export function playStrategyCardInEncounter(
   };
 
   const applied = applyStrategyCardEffect(deducted, enc, cardId, distractionNote);
+  const costLabel = diffMode.freeStrategyHand
+    ? '聖域免耗 0💧'
+    : useQ3FastMana
+      ? 'Q3 快速壓縮 -1 💧'
+      : `-${crystalCost} 💎`;
   return {
     state: {
       ...applied.state,
       active_encounter: applied.encounter,
     },
-    message: `${applied.message} (-${cost} 💎)`,
-    crystalCost: cost,
+    message: `${applied.message} (${costLabel})`,
+    crystalCost,
+    manaCost,
   };
 }
 

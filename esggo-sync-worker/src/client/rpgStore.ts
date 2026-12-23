@@ -27,8 +27,10 @@ import {
   CRYSTAL_MAX_CAP,
   DEFAULT_UNLOCKED_STAR_SKILLS,
   getFrontlineCap,
+  getQuadrantDef,
   MANA_INITIAL,
   MANA_MAX_CAP,
+  normalizeQuestQuadrant,
   normalizeQuestRow,
   type ActiveEncounterState,
   type DailyDrawState,
@@ -287,8 +289,11 @@ export interface RpgAppState {
   readonly idleDomains: IdleDomainsState;
   // v11.3 四大難易度切換（聖域 / 標準 / 遠征 / 創世）
   readonly difficultyMode: DifficultyModeId;
-  // 主角荷米斯四大素質（依完成任務神域／功能種類動態成長：執行/突破/智慧/心流）
+  // 主角荷米斯五大素質（依完成任務神域／功能種類動態成長：力量/體力/智力/智慧/幸運）
   readonly heroStats: HeroCoreStats;
+  // 漫畫式新手 Onboarding 逐步解鎖進度（1..6；已完成或既有存檔自動為 6 + completed）
+  readonly onboardingStage: number;
+  readonly onboardingCompleted: boolean;
 }
 
 export interface HeroCoreStats {
@@ -631,6 +636,8 @@ export function createInitialRpgState(): RpgAppState {
     idleDomains: createInitialIdleDomainsState(),
     difficultyMode: 'standard',
     heroStats: createInitialHeroStats(),
+    onboardingStage: 1,
+    onboardingCompleted: false,
   };
 }
 
@@ -850,6 +857,14 @@ export function loadRpgState(): RpgAppState {
           ...createInitialHeroStats(),
           ...(parsed.heroStats && typeof parsed.heroStats === 'object' ? parsed.heroStats : {}),
         },
+        onboardingStage:
+          typeof parsed.onboardingStage === 'number' && Number.isFinite(parsed.onboardingStage)
+            ? Math.max(1, Math.min(6, Math.floor(parsed.onboardingStage)))
+            : (typeof parsed.xp === 'number' && parsed.xp > 0 ? 6 : 1),
+        onboardingCompleted:
+          typeof parsed.onboardingCompleted === 'boolean'
+            ? parsed.onboardingCompleted
+            : (typeof parsed.xp === 'number' && parsed.xp > 0),
       };
     }
     const legacy = localStorage.getItem(LEGACY_V3_KEY);
@@ -1314,11 +1329,15 @@ export function addQuest(
   const activeFrontCount = state.quests.filter(
     (q) => q.status === 'active' && normalizeQuestRow(q.slotRow) === 'front'
   ).length;
-  const requestedRow: QuestSlotRow = normalizeQuestRow(input.slotRow);
-  let resolvedRow: QuestSlotRow = input.slotRow ? requestedRow : activeFrontCount < frontCap ? 'front' : 'back';
+  const isExplicitQuadrant =
+    input.slotRow === 'q1' || input.slotRow === 'q2' || input.slotRow === 'q3' || input.slotRow === 'q4';
+  const requestedRow: QuestSlotRow = isExplicitQuadrant
+    ? input.slotRow!
+    : normalizeQuestRow(input.slotRow);
+  let resolvedRow: QuestSlotRow = input.slotRow ? requestedRow : activeFrontCount < frontCap ? 'q1' : 'q3';
   let queuedToBackline = false;
-  if (!deliverNow && resolvedRow === 'front' && activeFrontCount >= frontCap) {
-    resolvedRow = 'back';
+  if (!deliverNow && (resolvedRow === 'front' || resolvedRow === 'q1') && activeFrontCount >= frontCap) {
+    resolvedRow = isExplicitQuadrant ? 'q3' : 'back';
     queuedToBackline = true;
   }
   const resolvedDomain: QuestDomain = input.domain ?? 'olympus';
@@ -1432,7 +1451,11 @@ export function deliverQuest(
   const bonusXp = briefcaseTriggered ? Math.max(5, Math.round(target.xp * 0.1)) : 0;
   const bonusShards = briefcaseTriggered ? 10 : 0;
   const starBonus = computeActiveStarChartBonuses(state);
-  const gainedXp = Math.round((target.xp + bonusXp) * (1 + starBonus.xpBonusPct / 100));
+  const quad = normalizeQuestQuadrant(target.slotRow);
+  const quadDef = getQuadrantDef(quad);
+  const gainedXp = Math.round(
+    (target.xp + bonusXp) * quadDef.xpMult * (1 + starBonus.xpBonusPct / 100)
+  );
   const prog = computeProgressionShardRewards(state, gainedXp);
   const statGain = Math.max(1, Math.round(target.xp / 25));
   const dom: QuestDomain = target.domain ?? 'olympus';
@@ -1443,8 +1466,8 @@ export function deliverQuest(
     xp: state.xp + gainedXp,
     spriteXp: state.spriteXp + 10,
     shards: state.shards + target.shards + bonusShards,
-    omniElementShards: state.omniElementShards + prog.elementShards,
-    starChartShards: state.starChartShards + prog.starShards,
+    omniElementShards: state.omniElementShards + prog.elementShards + quadDef.bonusElementShards,
+    starChartShards: state.starChartShards + prog.starShards + quadDef.bonusStarShards,
     heroStats: gainHeroStat(state.heroStats, statKey, statGain),
     idleDomains: { ...state.idleDomains, energy: state.idleDomains.energy + 40 },
     starlight: Math.min(9, state.starlight + 1),
@@ -1472,7 +1495,7 @@ export function deliverQuest(
     briefcaseTriggered,
     statKey,
     statGain,
-    starShardsGain: prog.starShards,
+    starShardsGain: prog.starShards + quadDef.bonusStarShards,
   };
 }
 
@@ -1485,6 +1508,11 @@ export function sealDelayQuest(
     return { state, triggeredImmunity: false, newSealCount: 0 };
   }
 
+  // 聖域模式（0.8x）：不觸發任何延期封緘警告
+  if (state.difficultyMode === 'sanctuary') {
+    return { state, triggeredImmunity: false, newSealCount: target.sealCount };
+  }
+
   // DC02-009 斯提克斯·數據靜默領域：免疫延期扣分（不增加封緘，直接安全移往後排）
   const env = getEnvCardById(state.daily_draw.environment_card_id);
   if (env.noDelayPenalty) {
@@ -1492,7 +1520,7 @@ export function sealDelayQuest(
       state: {
         ...state,
         quests: state.quests.map((q) =>
-          q.id === questId ? { ...q, slotRow: 'back' as const } : q
+          q.id === questId ? { ...q, slotRow: 'q3' as const } : q
         ),
       },
       triggeredImmunity: false,
@@ -1518,6 +1546,47 @@ export function sealDelayQuest(
     ),
   };
   return { state: next, triggeredImmunity: false, newSealCount: nextCount };
+}
+
+/** 推進漫畫式新手 Onboarding 進度（1..6，逐步開放平台功能並發放開局獎勵） */
+export function advanceOnboardingStage(
+  state: RpgAppState,
+  targetStage: number
+): { state: RpgAppState; newlyAdvanced: boolean; completedAll: boolean } {
+  const clamped = Math.max(1, Math.min(6, Math.floor(targetStage)));
+  const cur = Math.max(1, Math.min(6, state.onboardingStage ?? 1));
+  const newlyAdvanced = clamped > cur || (clamped === 6 && !state.onboardingCompleted);
+  const completedAll = clamped >= 6;
+  if (!newlyAdvanced) {
+    return { state, newlyAdvanced: false, completedAll: state.onboardingCompleted };
+  }
+  const elemGain = completedAll && !state.onboardingCompleted ? 50 : 10;
+  const starGain = completedAll && !state.onboardingCompleted ? 15 : 3;
+  const crystalGain = completedAll && !state.onboardingCompleted ? 20 : 5;
+  return {
+    state: {
+      ...state,
+      onboardingStage: Math.max(cur, clamped),
+      onboardingCompleted: state.onboardingCompleted || completedAll,
+      omniElementShards: state.omniElementShards + elemGain,
+      starChartShards: state.starChartShards + starGain,
+      elementalCrystals: Math.min(CRYSTAL_MAX_CAP, state.elementalCrystals + crystalGain),
+    },
+    newlyAdvanced: true,
+    completedAll,
+  };
+}
+
+/** 一鍵解鎖全部新手階段（適合老玩家或想立即體驗完整功能） */
+export function completeAllOnboarding(state: RpgAppState): RpgAppState {
+  if (state.onboardingCompleted && state.onboardingStage >= 6) return state;
+  return {
+    ...state,
+    onboardingStage: 6,
+    onboardingCompleted: true,
+    omniElementShards: state.omniElementShards + 35,
+    starChartShards: state.starChartShards + 10,
+  };
 }
 
 export function canUseSilverCane(state: RpgAppState, todayStr = getTodayKey()): boolean {

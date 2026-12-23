@@ -15,6 +15,7 @@ import {
   getEncounterProgress,
   getFrontlineCap,
   MANA_MAX_CAP,
+  normalizeQuestQuadrant,
   normalizeQuestRow,
   computeDomainSync,
   computeMaatBalance,
@@ -165,12 +166,42 @@ export function buildEncounterTacticalAdvice(state: RpgAppState): string | null 
   return `🛡️ 目前雙能量偏低，可先切回主堡收割神域／完成 1 次番茄鐘補充法力與水晶，或觸發防死鎖簽收。`;
 }
 
+/** 萬能精靈（GENIE-00）晨間四象限校準引導語 */
+export function buildMorningQuadrantGuidance(state: RpgAppState): string {
+  const active = state.quests.filter((q) => q.status === 'active');
+  const q1 = active.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q1');
+  const q2 = active.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q2');
+  const q3 = active.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q3');
+  const q4 = active.filter((q) => normalizeQuestQuadrant(q.slotRow) === 'q4');
+  const isHard = state.difficultyMode === 'expedition' || state.difficultyMode === 'genesis';
+
+  if (isHard && q3.length >= 2) {
+    return `⚠️ GENIE-00 警戒：Q3（後排委派）已累積 ${q3.length} 件，高難度下遭遇戰將提高【訊號干擾雜訊】機率！建議先用 1 💧 策略牌快清 Q3，或把瑣事移入 Q4 斷捨離領 +10 ❖！`;
+  }
+  if (q1.length > 0 && q2.length > 0) {
+    return `✨ GENIE-00 晨間校準：今天先把 Q1 最關鍵的「${q1[0]!.title.slice(0, 16)}」送出（1.2× XP＋✪星盤），還是先為 Q2「${q2[0]!.title.slice(0, 16)}」安排一段 25 分鐘零度潛行（+15 ❖）？`;
+  }
+  if (q1.length > 0) {
+    return `🔥 GENIE-00 建議：優先迎戰 Q1「${q1[0]!.title.slice(0, 18)}」，遇阻力可直接打【協議覆寫】降維或【劍氣拔刀】2 分鐘啟動！`;
+  }
+  if (q2.length > 0) {
+    return `✦ GENIE-00 建議：Q1 淨空！把握心流為 Q2 藍圖「${q2[0]!.title.slice(0, 18)}」開啟 25 分鐘零度潛行，完成享額外 +15 ❖ 元素碎片！`;
+  }
+  if (q4.length > 0) {
+    return `🍃 GENIE-00 斷捨離提示：Q4 有 ${q4.length} 件雜念瑣事，一鍵歸檔刪除即可直接領取 +${q4.length * 10} ❖ 元素碎片！`;
+  }
+  return `✨ GENIE-00 晨間校準：今天先把 Q1 最關鍵的那封信送出，還是先為 Q2 安排一段 25 分鐘的零度潛行？點任意象限空格立即部署！`;
+}
+
 /** 360° 全盤掃描並產出最佳策略與下一步清單 */
 export function computeOmniSpriteDiagnosis(state: RpgAppState): OmniSpriteDiagnosis {
   const today = getTodayKey();
   const checkedInToday = state.lastCheckinDate === today;
   const activeQuests = state.quests.filter((q) => q.status === 'active');
-  const frontQuests = activeQuests.filter((q) => normalizeQuestRow(q.slotRow) === 'front');
+  const frontQuests = activeQuests.filter((q) => {
+    const qd = normalizeQuestQuadrant(q.slotRow);
+    return qd === 'q1' || qd === 'q2';
+  });
   const env = getEnvCardById(state.daily_draw.environment_card_id);
   const bonuses = computeActiveStarChartBonuses(state);
   const diffMode = getDifficultyModeDef(state.difficultyMode);

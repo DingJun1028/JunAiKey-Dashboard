@@ -14,6 +14,7 @@ import {
   addOath,
   addQuest,
   addTagToOmniNote,
+  advanceOnboardingStage,
   alchemizeSparkToCard,
   archiveSpark,
   buildIcsFromQuests,
@@ -21,6 +22,7 @@ import {
   captureSpark,
   checkCloudConnection,
   checkinHabit,
+  completeAllOnboarding,
   completePomodoro,
   computeLevelInfo,
   computeRuneResonance,
@@ -87,6 +89,7 @@ import {
   CRYSTAL_MAX_CAP,
   drawDailyBattlefield,
   DUAL_FUSION_PRESETS,
+  eliminateQ4Quest,
   engageQuestEncounter,
   equipArtifact,
   getDualFusionPreset,
@@ -179,12 +182,16 @@ import {
   subscribeAuthState,
   subscribeOmniCloudRealtime,
 } from './supabasePlatform';
+import { useSwipeNav } from './useSwipeNav';
 
 const PatronStarChartModal = lazy(() =>
   import('./citadel/PatronStarChartModal').then((m) => ({ default: m.PatronStarChartModal }))
 );
 const SupabaseCloudModal = lazy(() =>
   import('./citadel/SupabaseCloudModal').then((m) => ({ default: m.SupabaseCloudModal }))
+);
+const OnboardingComicModal = lazy(() =>
+  import('./citadel/OnboardingComicModal').then((m) => ({ default: m.OnboardingComicModal }))
 );
 
 let kernelModulePromise: Promise<typeof import('./omniCoreKernel')> | null = null;
@@ -221,6 +228,29 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [starChartOpen, setStarChartOpen] = useState(false);
   const [toolbarMoreOpen, setToolbarMoreOpen] = useState(false);
   const [cloudHubOpen, setCloudHubOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingTargetStage, setOnboardingTargetStage] = useState<number | undefined>(undefined);
+
+  const tabOrder: readonly CitadelTab[] = ['hub', 'quests', 'oaths', 'chronicle', 'seals'];
+  const citadelSwipeHandlers = useSwipeNav({
+    disabled: Boolean(
+      cmdOpen || iconGuideOpen || battleCardOpen || starChartOpen || cloudHubOpen || onboardingOpen || state.active_encounter
+    ),
+    onSwipeLeft: () => {
+      const idx = tabOrder.indexOf(tab);
+      if (idx >= 0 && idx < tabOrder.length - 1) {
+        setTab(tabOrder[idx + 1]!);
+        playHarmonicChime(587, 0.08);
+      }
+    },
+    onSwipeRight: () => {
+      const idx = tabOrder.indexOf(tab);
+      if (idx > 0) {
+        setTab(tabOrder[idx - 1]!);
+        playHarmonicChime(523, 0.08);
+      }
+    },
+  });
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [onlineDevices, setOnlineDevices] = useState<number>(1);
   const [deviceNames, setDeviceNames] = useState<string[]>([]);
@@ -1503,6 +1533,40 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast(`✦ 遭遇戰簽收勝利！+${res.xpGain} XP${extras.length ? ' · ' + extras.join(' · ') : ''}`);
   };
 
+  const handleEliminateQ4Quest = (questId: string) => {
+    const res = eliminateQ4Quest(state, questId);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    setState(res.state);
+    playHarmonicChime(659, 0.2);
+    triggerBurst(`🍃 斷捨離 +${res.elementShardsGain} ❖`);
+    showToast(`🍃 已自 Q4 斷捨離歸檔【${res.questTitle}】，獎勵 +${res.elementShardsGain} ❖ 元素碎片！`);
+  };
+
+  const handleAdvanceOnboardingStage = (nextStage: number) => {
+    const res = advanceOnboardingStage(state, nextStage);
+    setState(res.state);
+    if (res.newlyAdvanced) {
+      playHarmonicChime(784, 0.24);
+      if (res.completedAll) {
+        triggerBurst('👑 新手啟程全解鎖 +50❖ +15✪');
+        showToast('👑 恭喜完成 6 幕新藝術漫畫啟程！已解鎖全系統並領取終章大禮包！');
+      } else {
+        triggerBurst(`📖 解鎖第 ${nextStage} 幕 +10❖`);
+        showToast(`📖 已推進至新手漫畫第 ${nextStage}/6 幕，逐步解鎖新功能並領取碎片獎勵！`);
+      }
+    }
+  };
+
+  const handleCompleteAllOnboarding = () => {
+    const next = completeAllOnboarding(state);
+    setState(next);
+    playHarmonicChime(880, 0.22);
+    showToast('✦ 已一鍵解鎖全 6 幕新手導覽功能（隨時可由主堡重溫漫畫劇院）！');
+  };
+
   const handleShiftQuestSlot = (questId: string, targetRow: QuestSlotRow) => {
     const res = shiftQuestSlot(state, questId, targetRow);
     if (res.error) {
@@ -2158,26 +2222,74 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               </div>
             </header>
 
-            <main className="citadel-scroll">
+            <main className="citadel-scroll" {...citadelSwipeHandlers}>
               {/* 1. 主堡中樞 (Hub — 緊湊新藝術首屏資訊架構) */}
               {tab === 'hub' && (
                 <div className="citadel-fade space-y-2.5">
-                  {/* 新藝術英雄銘牌（頭像形態 + 等級進度 + 五大 RPG 素質 STR/VIT/INT/WIS/LUK + 每日校準） */}
+                  {/* 新藝術漫畫新手逐步解鎖橫幅（未完成顯著引導；完成後縮為精巧漫畫劇院入口） */}
+                  {!state.onboardingCompleted ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOnboardingTargetStage(state.onboardingStage ?? 1);
+                        setOnboardingOpen(true);
+                      }}
+                      className="w-full rounded-xl border-2 border-[#c9a14a] bg-gradient-to-r from-[#fffdf7] via-[#f7f0dc] to-[#efe3c6] px-2.5 py-2 flex items-center justify-between gap-2 text-left shadow-sm cursor-pointer hover:brightness-95"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <img
+                          src="art/genie-00.webp"
+                          alt="GENIE-00"
+                          className="w-9 h-9 rounded-full object-cover border-2 border-[#c9a14a] bg-[#f7f0dc] shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[11.5px] font-bold text-[#8f6b28] truncate">
+                            📖 新藝術漫畫新手啟程（第 {state.onboardingStage ?? 1}/6 幕・逐步解鎖）
+                          </div>
+                          <div className="text-[10px] citadel-sans text-[#5e4d33] truncate">
+                            點此展開漫畫分鏡，認識 2×2 四象限與五大英雄並領碎片禮包！
+                          </div>
+                        </div>
+                      </div>
+                      <span className="px-2 py-1 rounded-lg bg-[#c9a14a] text-white text-[10px] citadel-sans font-bold shrink-0">
+                        開演 ›
+                      </span>
+                    </button>
+                  ) : null}
+
+                  {/* 新藝術英雄銘牌（官方荷米斯漫畫頭像 + 等級進度 + 五大 RPG 素質 STR/VIT/INT/WIS/LUK + 每日校準） */}
                   <div className="citadel-hero-plaque space-y-2">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
                         onClick={cycleForm}
-                        className="citadel-avatar-ring !w-[68px] !h-[68px] shrink-0"
+                        className="citadel-avatar-ring !w-[68px] !h-[68px] shrink-0 overflow-hidden !p-0.5 relative"
                         title={locale === 'en' ? 'Cycle Sprite Form (Alt+F)' : '點擊切換四重形態 (Alt+F)'}
                       >
-                        <span className="text-[28px] text-[var(--gold-dark)]">{currentForm.glyph}</span>
+                        <img
+                          src="art/hero-01-hermes.webp"
+                          alt="HERO-01 荷米斯・萬能代理"
+                          className="w-full h-full rounded-full object-cover object-top"
+                        />
                       </button>
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex items-center justify-between gap-1.5">
                           <div className="min-w-0">
-                            <div className="text-[14px] font-bold tracking-wide text-[var(--ink)] truncate">
-                              {wv.companionName}
+                            <div className="text-[14px] font-bold tracking-wide text-[var(--ink)] truncate flex items-center gap-1.5">
+                              <span>{wv.companionName}</span>
+                              {state.onboardingCompleted && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOnboardingTargetStage(1);
+                                    setOnboardingOpen(true);
+                                  }}
+                                  className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded-full border border-[#c9a14a] bg-[#fffdf7] text-[#8f6b28] cursor-pointer"
+                                  title="重溫 6 幕新藝術漫畫劇院"
+                                >
+                                  📖 漫畫
+                                </button>
+                              )}
                             </div>
                             <div className="text-[10px] citadel-sans text-[var(--accent-dark)] truncate">
                               【{state.equippedTitle}】· {spriteEvo.stageGlyph} Lv.{spriteEvo.level}
@@ -2293,7 +2405,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => setTab('quests')}
                         className="text-[10.5px] citadel-sans font-bold text-[var(--accent-dark)] cursor-pointer hover:underline"
                       >
-                        前往 3×5 迎戰 ›
+                        前往 2×2 四象限 ›
                       </button>
                     </div>
                     <div className="text-[10.5px] citadel-sans text-[var(--ink)] bg-[rgba(0,168,198,0.07)] rounded-lg px-2 py-1.5 leading-snug">
@@ -2651,6 +2763,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     onDeliverQuest={handleDeliverQuest}
                     onEngageQuest={handleEngageQuest}
                     onShiftQuestSlot={handleShiftQuestSlot}
+                    onEliminateQ4Quest={handleEliminateQ4Quest}
                     onRollbackQuest={handleRollbackQuest}
                     onSealDelayQuest={handleSealDelayQuest}
                     onUseSilverCane={handleUseSilverCane}
@@ -2926,6 +3039,21 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               if (sendPulseRef.current) await sendPulseRef.current(msg);
             }}
             onToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {/* 新藝術漫畫 6 幕逐步解鎖新手導覽劇院 */}
+      {onboardingOpen && (
+        <Suspense fallback={null}>
+          <OnboardingComicModal
+            open={onboardingOpen}
+            state={state}
+            initialStage={onboardingTargetStage}
+            onAdvanceStage={handleAdvanceOnboardingStage}
+            onCompleteAll={handleCompleteAllOnboarding}
+            onJumpTab={(target) => setTab(target)}
+            onClose={() => setOnboardingOpen(false)}
           />
         </Suspense>
       )}

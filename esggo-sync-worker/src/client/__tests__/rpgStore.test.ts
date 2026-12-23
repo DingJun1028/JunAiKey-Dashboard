@@ -1060,6 +1060,80 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     expect(inv.state.chronicles.length).toBe(prevChronicles + 1);
     expect(inv.state.heroStats.luk).toBe(prevLuk + 1);
   });
+
+  it('enforces 2x2 Eisenhower Quadrant rules (Q1 1.2x XP + star shards, Q2 +15 elem shards, Q3 1-mana fast compress & hard noise pressure, Q4 declutter +10 elem, Sanctuary no delay)', async () => {
+    const {
+      EISENHOWER_QUADRANTS,
+      eliminateQ4Quest,
+      engageQuestEncounter,
+      getQuadrantSuggestedCap,
+      playStrategyCardInEncounter,
+    } = await import('../tcgRealityEngine');
+    const { deliverQuest, sealDelayQuest } = await import('../rpgStore');
+
+    expect(EISENHOWER_QUADRANTS).toHaveLength(4);
+
+    const state = createInitialRpgState();
+    const q1 = addQuest(state, { title: '緊急提案', xp: 50, slotRow: 'q1' });
+    const prevXp1 = q1.state.xp;
+    const prevStar1 = q1.state.starChartShards;
+    const d1 = deliverQuest(q1.state, q1.quest.id, '2026-12-23');
+    expect(d1.state.xp - prevXp1).toBeGreaterThanOrEqual(60);
+    expect(d1.state.starChartShards - prevStar1).toBeGreaterThanOrEqual(3);
+
+    const q2 = addQuest(d1.state, { title: '深度架構學習', xp: 50, slotRow: 'q2' });
+    const prevElem2 = q2.state.omniElementShards;
+    const d2 = deliverQuest(q2.state, q2.quest.id, '2026-12-23');
+    expect(d2.state.omniElementShards - prevElem2).toBeGreaterThanOrEqual(15);
+
+    const st3: typeof state = { ...d2.state, difficultyMode: 'expedition', spriteMana: 20, elementalCrystals: 30 };
+    const q3a = addQuest(st3, { title: '突發雜事 A', xp: 25, slotRow: 'q3' });
+    const q3b = addQuest(q3a.state, { title: '突發雜事 B', xp: 25, slotRow: 'q3' });
+    const enc3 = engageQuestEncounter(q3b.state, q3b.quest.id, 'q3_0');
+    expect(enc3.encounter?.quadrant).toBe('q3');
+    expect(enc3.encounter?.q3_noise_pressure).toBe(true);
+    expect(enc3.encounter?.enemy_obstacle_card.id).toBe('obs-noise');
+    const handId = enc3.state.daily_draw.hand_card_ids[0]!;
+    const play3 = playStrategyCardInEncounter(enc3.state, handId);
+    expect(play3.crystalCost).toBe(0);
+    expect(play3.manaCost).toBe(1);
+    expect(play3.state.spriteMana).toBe(19);
+
+    const q4 = addQuest(play3.state, { title: '無意義瑣事', xp: 25, slotRow: 'q4' });
+    const prevElem4 = q4.state.omniElementShards;
+    const elim = eliminateQ4Quest(q4.state, q4.quest.id);
+    expect(elim.elementShardsGain).toBe(10);
+    expect(elim.state.omniElementShards).toBe(prevElem4 + 10);
+    expect(elim.state.quests.some((q) => q.id === q4.quest.id)).toBe(false);
+
+    const sanc: typeof state = { ...elim.state, difficultyMode: 'sanctuary' };
+    expect(getQuadrantSuggestedCap(sanc, 'q1')).toBe(1);
+    expect(getQuadrantSuggestedCap(sanc, 'q2')).toBe(1);
+    const qs = addQuest(sanc, { title: '聖域核心', xp: 50, slotRow: 'q1' });
+    const sealed = sealDelayQuest(qs.state, qs.quest.id);
+    expect(sealed.newSealCount).toBe(0);
+  });
+
+  it('progressively unlocks 6 comic onboarding stages and grants completion rewards', async () => {
+    const { advanceOnboardingStage, completeAllOnboarding } = await import('../rpgStore');
+    const state = createInitialRpgState();
+    expect(state.onboardingStage).toBe(1);
+    expect(state.onboardingCompleted).toBe(false);
+
+    const step2 = advanceOnboardingStage(state, 2);
+    expect(step2.newlyAdvanced).toBe(true);
+    expect(step2.state.onboardingStage).toBe(2);
+    expect(step2.state.omniElementShards).toBe(state.omniElementShards + 10);
+
+    const done = advanceOnboardingStage(step2.state, 6);
+    expect(done.completedAll).toBe(true);
+    expect(done.state.onboardingCompleted).toBe(true);
+    expect(done.state.omniElementShards).toBe(step2.state.omniElementShards + 50);
+
+    const skipped = completeAllOnboarding(createInitialRpgState());
+    expect(skipped.onboardingStage).toBe(6);
+    expect(skipped.onboardingCompleted).toBe(true);
+  });
 });
 
 
