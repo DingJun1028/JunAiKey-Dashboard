@@ -253,4 +253,52 @@ describe('POST /api/search/semantic (Workers AI + pgvector)', () => {
     expect(put).toHaveBeenCalledTimes(1);
     expect(put.mock.calls[0]?.[1]).toEqual(fakeVec);
   });
+
+  it('POST /api/search/backfill returns 503 when AI binding is unavailable', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    const updateEmbedding = vi.fn().mockResolvedValue(ok(undefined));
+    const listByType = vi.fn().mockResolvedValue(ok([]));
+    const app = createWorkerApp(() => ({ updateEmbedding, listByType } as never));
+
+    const res = await app.request(
+      '/api/search/backfill',
+      { method: 'POST', headers: { Authorization: 'Bearer valid-jwt' } },
+      { ...env, AI: undefined }
+    );
+
+    expect(res.status).toBe(503);
+    expect(listByType).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/search/backfill scans second_brain entities and updates 768-dim embeddings', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    const fakeVec = Array.from({ length: 768 }, (_, idx) => (idx === 0 ? 0.55 : 0.02));
+    aiRunMock.mockResolvedValueOnce({ data: [fakeVec] });
+
+    const listByType = vi.fn().mockResolvedValue(
+      ok([
+        {
+          id: 'sb-backfill-1',
+          entityType: 'second_brain',
+          origin: { region: 'client', nodeId: 'web' },
+          timestamp: 1735000000000,
+          meta: { kind: 'semantic', content: '待補齊向量的舊筆記', tags: ['#第二大腦'], importance: 0.9 },
+        },
+      ])
+    );
+    const updateEmbedding = vi.fn().mockResolvedValue(ok(undefined));
+
+    const app = createWorkerApp(() => ({ listByType, updateEmbedding } as never));
+    const res = await app.request(
+      '/api/search/backfill',
+      { method: 'POST', headers: { Authorization: 'Bearer valid-jwt' } },
+      env
+    );
+
+    expect(res.status).toBe(200);
+    expect(listByType).toHaveBeenCalledWith('second_brain', { limit: 20 });
+    expect(updateEmbedding).toHaveBeenCalledWith('sb-backfill-1', fakeVec);
+    const body = await res.json<{ ok: boolean; processed: number; updated: number }>();
+    expect(body).toMatchObject({ ok: true, processed: 1, updated: 1 });
+  });
 });

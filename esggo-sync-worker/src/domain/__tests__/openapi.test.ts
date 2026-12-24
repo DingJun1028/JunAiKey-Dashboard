@@ -40,5 +40,7 @@ describe('openapi contract', () => {
     expect(spec).toContain('operationId: textSemanticSearch');
     expect(spec).toContain('SemanticSearchRequest:');
     expect(spec).toContain('SemanticSearchResponse:');
+    expect(spec).toContain('/api/search/backfill:');
+    expect(spec).toContain('operationId: backfillSecondBrainEmbeddings');
   });
 });
