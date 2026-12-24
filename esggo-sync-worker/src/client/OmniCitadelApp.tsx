@@ -229,6 +229,9 @@ const ChronicleTab = lazy(() =>
 const VaultTab = lazy(() =>
   import('./citadel/VaultTab').then((m) => ({ default: m.VaultTab }))
 );
+const OmniGennieChatroom = lazy(() =>
+  import('./citadel/OmniGennieChatroom').then((m) => ({ default: m.OmniGennieChatroom }))
+);
 const CommandPalette = lazy(() =>
   import('./citadel/CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
@@ -380,6 +383,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [chronicleSubTab, setChronicleSubTab] = useState<ChronicleSubTab>('daily');
   const [oathsSection, setOathsSection] = useState<OathsHubSection>('habits');
   const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
+  const [gennieView, setGennieView] = useState<'chat' | 'deck'>('chat');
   const [mobileDeckOpen, setMobileDeckOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [saasModalOpen, setSaasModalOpen] = useState(false);
@@ -4263,23 +4267,69 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </div>
               )}
 
-              {/* 5. 中央核心：萬能精靈 OmniGennie 指揮儀（固定第 5 格正中） */}
+              {/* 5. 中央核心：萬能精靈 OmniGennie AI 聊天室 & 三透鏡指揮儀（固定第 5 格正中） */}
               {tab === 'gennie' && (
                 <div className="citadel-fade space-y-2.5">
-                  <div className="citadel-panel flex items-center justify-between gap-2 bg-gradient-to-r from-[#e6f7fa] to-[#fffdf7] border-[var(--accent)]">
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[var(--accent-dark)] truncate">
-                        ✦ {tc('commandDeckTitle', locale)} · Cloudflare Workers AI
-                      </div>
-                      <div className="text-[10px] citadel-sans text-[var(--ink-muted)] truncate">
-                        {tc('commandDeckKicker', locale)}
-                      </div>
-                    </div>
-                    <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[var(--accent)] text-white shrink-0">
-                      Lv.{spriteEvo.level}
-                    </span>
+                  <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="OmniGennie View Mode">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={gennieView === 'chat'}
+                      onClick={() => setGennieView('chat')}
+                      className={`citadel-tab-btn !py-1.5 !text-[11px] ${gennieView === 'chat' ? 'active' : ''}`}
+                    >
+                      💬 {locale === 'en' ? 'AI Chatroom' : '萬能精靈 AI 聊天室'}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={gennieView === 'deck'}
+                      onClick={() => setGennieView('deck')}
+                      className={`citadel-tab-btn !py-1.5 !text-[11px] ${gennieView === 'deck' ? 'active' : ''}`}
+                    >
+                      🎛 {locale === 'en' ? 'Command Deck (3 Lenses)' : '三透鏡指揮儀表板'}
+                    </button>
                   </div>
-                  <CompanionPanel {...sharedCompanionProps} />
+
+                  {gennieView === 'chat' ? (
+                    <Suspense fallback={tabLoadingFallback}>
+                      <OmniGennieChatroom
+                        state={state}
+                        locale={locale}
+                        onSpriteAsked={handleSpriteAsked}
+                        onCreateQuestFromReply={(title, description) =>
+                          handleCreateQuest({
+                            title,
+                            description,
+                            xp: 40,
+                            steps: [],
+                            reminder: false,
+                            calendar: false,
+                            deliverNow: false,
+                          })
+                        }
+                        onSaveReplyToNote={(title, content) =>
+                          handleSaveOmniNote({
+                            title,
+                            summary: content.slice(0, 140),
+                            snippets: content
+                              .split('\n')
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                              .slice(0, 4),
+                            rawText: content,
+                            tags: ['#萬能精靈', '#AI對話'],
+                            elementId: 'omni_memory',
+                          })
+                        }
+                        onRecordRealization={handleRecordRealization}
+                        onShowToast={showToast}
+                        onOpenCommandDeck={() => setGennieView('deck')}
+                      />
+                    </Suspense>
+                  ) : (
+                    <CompanionPanel {...sharedCompanionProps} />
+                  )}
                 </div>
               )}
 
