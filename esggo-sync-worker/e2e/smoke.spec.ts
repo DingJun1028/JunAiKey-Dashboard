@@ -158,16 +158,20 @@ for (const vp of [
       // Verify OmniGennie AI Chatroom opens in the main frame
       await expect(page.getByText('萬能精靈 AI 聊天室').first()).toBeVisible({ timeout: 8000 });
 
+      // Click /junaikey chip and verify JunAikey 12-module awakening response
+      await page.getByRole('button', { name: /\/junaikey/ }).first().click();
+      const chatLog = page.getByRole('log', { name: 'OmniGennie Chat Messages' });
+      await expect(chatLog.getByText(/JunAikey 萬能元鑰/)).toBeVisible({ timeout: 8000 });
+
       // Click quick-prompt chip and verify reply + 4 action buttons render
       await page.getByRole('button', { name: /最佳策略/ }).first().click();
-      const chatLog = page.getByRole('log', { name: 'OmniGennie Chat Messages' });
-      await expect(chatLog.getByText('複製')).toBeVisible({ timeout: 8000 });
-      await expect(chatLog.getByText('轉任務')).toBeVisible();
-      await expect(chatLog.getByText('存智庫')).toBeVisible();
-      await expect(chatLog.getByText('銘刻')).toBeVisible();
+      await expect(chatLog.getByText('複製').last()).toBeVisible({ timeout: 8000 });
+      await expect(chatLog.getByText('轉任務').last()).toBeVisible();
+      await expect(chatLog.getByText('存智庫').last()).toBeVisible();
+      await expect(chatLog.getByText('銘刻').last()).toBeVisible();
 
       // Exercise action button (轉任務) and verify no runtime errors
-      await chatLog.getByRole('button', { name: /轉任務/ }).first().click();
+      await chatLog.getByRole('button', { name: /轉任務/ }).last().click();
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflow).toBe(false);

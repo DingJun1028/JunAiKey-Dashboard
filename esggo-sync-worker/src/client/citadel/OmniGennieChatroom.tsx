@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CitadelLocale } from '../citadelI18n';
 import { computeOmniSpriteDiagnosis } from '../omniSpriteBrain';
 import { markPerfEnd, markPerfStart } from '../perfTelemetry';
+import { runJunAiKeySlashCommand } from './junaikeySlashClient';
 import {
   API_BASE,
   askSpriteCloudOrLocal,
@@ -209,6 +210,24 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
 
       markPerfStart('gennie_think');
       try {
+        if (/^\/junaikey\b/i.test(trimmed)) {
+          const jk = await runJunAiKeySlashCommand(trimmed, state);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    text: jk.summaryText,
+                    source: jk.mode === 'cloud-worker' ? 'workers-ai' : 'local-sprite',
+                    streaming: false,
+                    timestamp: formatTimeHHMM(),
+                  }
+                : m
+            )
+          );
+          onSpriteAsked();
+          return;
+        }
         const res = await askSpriteCloudOrLocal(finalPrompt, state, (partial) => {
           setMessages((prev) =>
             prev.map((m) =>
@@ -292,6 +311,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
 
   const quickPrompts = useMemo(
     () => [
+      { label: '🔑 /junaikey', query: '/junaikey' },
       { label: locale === 'en' ? '🎯 Best Strategy' : '🎯 最佳策略', query: '最佳策略' },
       { label: locale === 'en' ? '🧭 Next Step' : '🧭 提示下一步', query: '提示下一步' },
       { label: locale === 'en' ? '📊 Battle Report' : '📊 戰況結算', query: '戰況結算' },

@@ -173,6 +173,7 @@ import { CompanionPanel, type DeckLens } from './citadel/CompanionPanel';
 import { CollapsibleDeckCard } from './citadel/CollapsibleDeckCard';
 import { useCardCollectionControls } from './citadel/useCardCollectionControls';
 import { useCitadelHotkeys } from './citadel/useCitadelHotkeys';
+import { runJunAiKeySlashCommand } from './citadel/junaikeySlashClient';
 import { indexedDbAdapter } from './indexedDbAdapter';
 import { markPerfEnd, markPerfStart } from './perfTelemetry';
 import { IdleDomainsCard } from './citadel/IdleDomainsCard';
@@ -2892,6 +2893,19 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         run: handleAutoOrganize,
       },
       {
+        id: 'run-junaikey-slash',
+        glyph: '🔑',
+        label: locale === 'en' ? 'Run /junaikey System Awakening' : '執行 /junaikey：萬能元鑰全系統喚醒診斷',
+        hint: 'JunAikey',
+        keywords: 'junaikey awaken doctor modules 萬能元鑰 喚醒 診斷',
+        run: () => {
+          void runJunAiKeySlashCommand('/junaikey', state).then((res) => {
+            showToast(res.mode === 'cloud-worker' ? '🔑 JunAikey 雲端核心已喚醒' : '🔑 JunAikey 本地核心已喚醒');
+            trySwitchTab('settings');
+          });
+        },
+      },
+      {
         id: 'toggle-currency-bar',
         glyph: '🪙',
         label: locale === 'en' ? 'Toggle 8-Currency Status Bar' : '收合 / 展開：8 大貨幣狀態列',
@@ -4685,6 +4699,51 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       >
                         📤 匯入還原
                       </button>
+                    </div>
+                  </CollapsibleDeckCard>
+
+                  <CollapsibleDeckCard
+                    id="settings_junaikey"
+                    glyph="🔑"
+                    title="JunAikey 萬能元鑰核心"
+                    badge="12 模組"
+                    collapsedSummary="5T 協定 · 成長閉環"
+                    collapsed={Boolean(collapsedCards['settings_junaikey'])}
+                    onToggle={toggleCardCollapse}
+                    headerAction={
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void runJunAiKeySlashCommand('/junaikey doctor', state).then((res) => {
+                            showToast(res.mode === 'cloud-worker' ? '🔑 /junaikey 雲端健康正常' : '🔑 /junaikey 本地核心就緒');
+                          });
+                        }}
+                        className="citadel-btn-accent !py-1 !px-2.5 !text-[11px]"
+                      >
+                        /junaikey 診斷
+                      </button>
+                    }
+                  >
+                    <div className="space-y-2 text-[11px] citadel-sans text-[var(--ink-muted)]">
+                      <p>
+                        統一整合 12 大核心模組、5T 可信賴閘門與萬能精靈 `/junaikey` 指令介面（支援 `/junaikey`、`/junaikey doctor`、`/junaikey modules`）。
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => trySwitchTab('gennie')}
+                          className="citadel-btn-ghost !py-1 !px-2 !text-[10.5px]"
+                        >
+                          ✦ 前往聊天室執行 /junaikey
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCloudHubOpen(true)}
+                          className="citadel-btn-ghost !py-1 !px-2 !text-[10.5px]"
+                        >
+                          ☁ 檢查雲端同步
+                        </button>
+                      </div>
                     </div>
                   </CollapsibleDeckCard>
                 </div>
