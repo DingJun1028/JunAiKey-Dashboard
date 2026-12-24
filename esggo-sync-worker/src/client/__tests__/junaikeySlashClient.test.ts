@@ -26,5 +26,15 @@ describe('junaikeySlashClient', () => {
 
     const help = await runJunAiKeySlashCommand('/junaikey help', state);
     expect(help.summaryText).toContain('/junaikey flow <目標>');
+    expect(help.summaryText).toContain('/junaikey locks');
+    expect(help.summaryText).toContain('/junaikey audit');
+
+    const locks = await runJunAiKeySlashCommand('/junaikey locks', state);
+    expect(locks.ok).toBe(true);
+    expect(locks.summaryText).toContain('七道鎖即時巡檢');
+
+    const audit = await runJunAiKeySlashCommand('/junaikey audit', state);
+    expect(audit.ok).toBe(true);
+    expect(audit.summaryText).toContain('5T 稽核快篩');
   });
 });

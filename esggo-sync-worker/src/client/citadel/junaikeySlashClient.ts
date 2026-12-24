@@ -57,6 +57,8 @@ export async function runJunAiKeySlashCommand(
         '• `/junaikey modules` — 列出全部 12 大模組健康狀態',
         '• `/junaikey cost` — 查看 Workers AI 與 Supabase 免費層配額護欄',
         '• `/junaikey flow <目標>` — 啟動 7 階段 Superpowers 任務流編排',
+        '• `/junaikey locks` — 旋開七道鎖並輸出本地狀態即時健檢',
+        '• `/junaikey audit` — 執行 5T 稽核快篩（Merkle 真相鎖 / 任務 / 智庫）',
       ].join('\n'),
     };
   }
@@ -133,6 +135,49 @@ export async function runJunAiKeySlashCommand(
         `• 狀態：${flowNote}`,
         '• 7 階段路徑：',
         ...SUPERPOWERS_7_STAGES.map((s, idx) => `  ${idx + 1}. ${s}`),
+      ].join('\n'),
+    };
+  }
+
+  if (sub === 'locks') {
+    const levelInfo = computeLevelInfo(state.xp, resolveWorldview(state));
+    const activeQuests = state.quests.filter((q) => q.status === 'active').length;
+    const doneQuests = state.quests.filter((q) => q.status === 'done').length;
+    const cardsOwned = Object.keys(state.collection ?? {}).length;
+    const notesCount = (state.omniNotes ?? []).length;
+    const domainsLv = Object.values(state.buildings ?? {}).reduce((a, b) => a + b, 0);
+    const latestTruthHash = state.truthLocks[0]?.hash;
+    return {
+      ok: true,
+      mode: 'local-kernel',
+      summaryText: [
+        '🔑 JunAikey 七道鎖即時巡檢 (/junaikey locks)',
+        `1. 知識庫：Lv.${levelInfo.level} · 124 正典圖鑑已收集 ${cardsOwned} 張`,
+        `2. 最佳實踐：任務進行中 ${activeQuests} / 已完封 ${doneQuests}`,
+        `3. 記憶庫：時空筆記 ${notesCount} 則 · 歷史日誌 ${state.chronicles.length} 筆`,
+        `4. 金鑰庫：${token ? '已載入雲端 Bearer JWT（僅檢存在性）' : '純本地安全模式（無明文金鑰曝露）'}`,
+        `5. 成長：總 XP ${state.xp} · 連續天數 ${state.streak} 日`,
+        `6. 總司令台：四大神域總等級 ${domainsLv} · 12 模組就緒`,
+        `7. 萬能筆記：Merkle 錨點 ${latestTruthHash ? latestTruthHash.slice(0, 12) + '…' : '待封印'}`,
+      ].join('\n'),
+    };
+  }
+
+  if (sub === 'audit') {
+    const latestTruthHash = state.truthLocks[0]?.hash;
+    const hasMerkle = Boolean(latestTruthHash);
+    const activeOaths = state.oaths.filter((o) => o.status === 'active').length;
+    const activeQuests = state.quests.filter((q) => q.status === 'active').length;
+    return {
+      ok: true,
+      mode: 'local-kernel',
+      summaryText: [
+        '🔑 JunAikey 5T 稽核快篩 (/junaikey audit)',
+        `• 真 (Truth / 可溯源)：${state.chronicles.length} 筆戰報可溯源`,
+        `• 善 (Goodness / 可透明)：${activeOaths} 項進行中奉獻契約`,
+        `• 美 (Beauty / 可感知)：活躍任務佇列 ${activeQuests} 項`,
+        `• 信 (Trust / 不可篡改)：${hasMerkle ? `已封印 SHA-256 (${latestTruthHash?.slice(0, 12)}…)` : '尚未執行 Merkle 真相鎖封印'}`,
+        `• 通 (Transferful / 可追蹤)：${token ? '雲端雙向同步啟用' : '離線優先模式（IndexedDB Outbox 待命）'}`,
       ].join('\n'),
     };
   }

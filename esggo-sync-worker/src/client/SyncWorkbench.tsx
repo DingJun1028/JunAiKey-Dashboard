@@ -386,8 +386,16 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   }, [tasks.items, taskFilter, valence, searchQuery]);
 
   const recommendedCards = useMemo(() => {
-    const matched = cards.items.filter((c) => c.meta.tier === energyMode.tier);
-    const rest = cards.items.filter((c) => c.meta.tier !== energyMode.tier);
+    const peakRarities = new Set(['SSR', 'UR', 'SEC']);
+    const coreRarities = new Set(['SR', 'R']);
+    const isMatch = (rarity: string) =>
+      energyMode.tier === 'PEAK'
+        ? peakRarities.has(rarity)
+        : energyMode.tier === 'CORE'
+          ? coreRarities.has(rarity)
+          : rarity === 'C';
+    const matched = cards.items.filter((c) => isMatch(c.meta.rarity));
+    const rest = cards.items.filter((c) => !isMatch(c.meta.rarity));
     return [...matched, ...rest];
   }, [cards.items, energyMode.tier]);
 
@@ -415,9 +423,9 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     }
     for (const c of cards.items) {
       pool.push({
-        source: locale === 'en' ? `${c.meta.tier} Card` : `${c.meta.tier} 原則卡`,
+        source: locale === 'en' ? `${c.meta.rarity} Card` : `${c.meta.rarity} 原則卡`,
         text: String(c.meta.cardName),
-        tag: c.meta.tier,
+        tag: c.meta.rarity,
       });
     }
     if (pool.length === 0) {
@@ -456,15 +464,18 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       showToast(locale === 'en' ? `Task created: ${clean}` : `✅ 已建立工作任務：${clean}`);
     } else if (captureMode === 'card') {
       await cards.upsert(`card-${Date.now()}`, {
+        cardCode: `WB-${String(cards.items.length + 1).padStart(3, '0')}`,
         cardName: clean,
-        tier: energyMode.tier,
-        elementIndex: cards.items.length % 12,
-        cost: energyMode.tier === 'PEAK' ? 3 : energyMode.tier === 'CORE' ? 2 : 1,
+        expansion: 'WB',
+        rarity: energyMode.tier === 'PEAK' ? 'SSR' : energyMode.tier === 'CORE' ? 'SR' : 'C',
+        faction: '光輝陣營',
+        manaCost: energyMode.tier === 'PEAK' ? 3 : energyMode.tier === 'CORE' ? 2 : 1,
+        summonSource: 'alchemy',
       });
       showToast(locale === 'en' ? `Card forged: ${clean}` : `🃏 已鍛造 ${energyMode.tier} 知識卡：${clean}`);
     } else {
       await comms.upsert(`comm-${Date.now()}`, {
-        operation: 'outbound',
+        channel: 'outbound',
         content: clean,
         language: locale,
         status: 'draft',
@@ -553,10 +564,13 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const handlePromoteToCard = async (mem: (typeof inboxItems)[number]) => {
     const title = String(mem.meta.content ?? '').slice(0, 24);
     await cards.upsert(`card-${Date.now()}`, {
+      cardCode: `WB-${String(cards.items.length + 1).padStart(3, '0')}`,
       cardName: title,
-      tier: energyMode.tier,
-      elementIndex: cards.items.length % 12,
-      cost: energyMode.tier === 'PEAK' ? 3 : energyMode.tier === 'CORE' ? 2 : 1,
+      expansion: 'WB',
+      rarity: energyMode.tier === 'PEAK' ? 'SSR' : energyMode.tier === 'CORE' ? 'SR' : 'C',
+      faction: '光輝陣營',
+      manaCost: energyMode.tier === 'PEAK' ? 3 : energyMode.tier === 'CORE' ? 2 : 1,
+      summonSource: 'alchemy',
     });
     await auditLogs.upsert(`audit-${Date.now()}`, {
       action: 'CREATE',
@@ -716,7 +730,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
         ...tasks.items.map((x) => `- [${x.meta.status === 'done' ? 'x' : ' '}] ${x.meta.title}`),
         '',
         '## 知識與技能卡牌',
-        ...cards.items.map((c) => `- **[${c.meta.tier}]** ${c.meta.cardName} (Cost ${c.meta.cost})`),
+        ...cards.items.map((c) => `- **[${c.meta.rarity}]** ${c.meta.cardName} (Cost ${c.meta.manaCost})`),
       ];
       content = lines.join('\n');
     } else {
@@ -724,7 +738,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       const rows = [
         ['entityType', 'id', 'titleOrContent', 'statusOrTier', 'timestamp'],
         ...tasks.items.map((x) => ['task', x.id, x.meta.title, x.meta.status, String(x.timestamp)]),
-        ...cards.items.map((c) => ['tcg_card', c.id, c.meta.cardName, c.meta.tier, String(c.timestamp)]),
+        ...cards.items.map((c) => ['tcg_card', c.id, c.meta.cardName, c.meta.rarity, String(c.timestamp)]),
         ...memories.items.map((m) => ['omni_memory', m.id, String(m.meta.content ?? ''), m.meta.kind, String(m.timestamp)]),
       ];
       content = rows
@@ -1007,16 +1021,17 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                     void evolutions.upsert(`evo-rpg-${Date.now()}`, {
                       period: rpgBridge.weeklyEvolution.periodLabel || 'weekly',
                       metrics: {
-                        tasksCompleted: rpgBridge.weeklyEvolution.questsCompleted,
-                        deepWorkHours: Number((rpgBridge.weeklyEvolution.pomodorosCompleted * 0.42).toFixed(1)),
-                        knowledgeOutput: rpgBridge.chroniclesCount,
-                        apiCost: 0,
+                        questsCompleted: rpgBridge.weeklyEvolution.questsCompleted,
+                        starlightSummons: cards.items.length,
+                        alchemyShards: rpgBridge.weeklyEvolution.pomodorosCompleted * 10,
+                        raidBossDamage: 0,
+                        gennieXpGain: rpgBridge.weeklyEvolution.totalXp,
                       },
                       improvements: [
                         `RPG 7日共鳴 +${rpgBridge.weeklyEvolution.totalXp} XP`,
                         `精靈階段：${rpgBridge.spriteStage}`,
                       ],
-                      technicalDebt: 0,
+                      entropyScore: 0,
                       delta: Number((rpgBridge.weeklyEvolution.totalXp / 500).toFixed(2)),
                     });
                     showToast('📈 已將 RPG 7 日進化戰果寫入 omni_evolution！');
@@ -1361,7 +1376,12 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                     ) : (
                       <ul className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
                         {recommendedCards.map((c) => {
-                          const isMatched = c.meta.tier === energyMode.tier;
+                          const isMatched =
+                            energyMode.tier === 'PEAK'
+                              ? c.meta.rarity === 'SSR' || c.meta.rarity === 'UR' || c.meta.rarity === 'SEC'
+                              : energyMode.tier === 'CORE'
+                                ? c.meta.rarity === 'SR' || c.meta.rarity === 'R'
+                                : c.meta.rarity === 'C';
                           return (
                             <li
                               key={c.id}
@@ -1372,11 +1392,11 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                               }`}
                             >
                               <span className="truncate">
-                                <span className="text-[#ebd49a] font-bold mr-1">[{c.meta.tier}]</span>
+                                <span className="text-[#ebd49a] font-bold mr-1">[{c.meta.rarity}]</span>
                                 {c.meta.cardName}
                               </span>
                               <span className="text-[10px] shrink-0 px-2 py-0.5 rounded-full bg-black/30 text-slate-300">
-                                {isMatched ? '★ 推薦' : `費 ${c.meta.cost}`}
+                                {isMatched ? '★ 推薦' : `費 ${c.meta.manaCost}`}
                               </span>
                             </li>
                           );
@@ -1430,13 +1450,14 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                         void evolutions.upsert(`evo-${Date.now()}`, {
                           period: `W-${new Date().toISOString().slice(0, 10)}`,
                           metrics: {
-                            tasksCompleted: completedTasksCount,
-                            deepWorkHours: Number((completedTasksCount * 0.75).toFixed(1)),
-                            knowledgeOutput: cards.items.length,
-                            apiCost: 0,
+                            questsCompleted: completedTasksCount,
+                            starlightSummons: cards.items.length,
+                            alchemyShards: completedTasksCount * 15,
+                            raidBossDamage: 0,
+                            gennieXpGain: completedTasksCount * 25,
                           },
                           improvements: ['依據當前工作台實況自動結算進化指標'],
-                          technicalDebt: 0,
+                          entropyScore: 0,
                           delta: Number(((completedTasksCount + cards.items.length) * 0.05).toFixed(2)),
                         });
                         showToast('🚀 已依當前實況結算並寫入一筆進化週報！');
@@ -1451,8 +1472,8 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                       <li key={e.id} className="p-2.5 rounded-xl bg-black/25 border border-white/10 flex justify-between gap-2">
                         <span>
                           <span className="text-orange-300 font-bold">[{e.meta.period}]</span>{' '}
-                          任務 {e.meta.metrics?.tasksCompleted} · 深度工作 {e.meta.metrics?.deepWorkHours}h · 知識產出{' '}
-                          {e.meta.metrics?.knowledgeOutput}
+                          任務 {e.meta.metrics?.questsCompleted ?? 0} · 星輝召喚 {e.meta.metrics?.starlightSummons ?? 0} · 精靈 XP{' '}
+                          {e.meta.metrics?.gennieXpGain ?? 0}
                         </span>
                         <span className="text-emerald-300 font-mono shrink-0">Δ +{e.meta.delta}</span>
                       </li>
@@ -1644,16 +1665,16 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                             type="button"
                             disabled={isLocked}
                             onClick={() => {
-                              const nextSt = c.meta.status === 'sent' ? 'draft' : 'sent';
+                              const nextSt = c.meta.status === 'synced' ? 'draft' : 'synced';
                               void comms.upsert(c.id, { ...c.meta, status: nextSt });
                             }}
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 cursor-pointer ${
-                              c.meta.status === 'sent'
+                              c.meta.status === 'synced'
                                 ? 'bg-emerald-500/20 text-emerald-300'
                                 : 'bg-rose-500/20 text-rose-200'
                             }`}
                           >
-                            {c.meta.status === 'sent' ? '已發送' : '草稿（點此標記已送）'}
+                            {c.meta.status === 'synced' ? '已發送' : '草稿（點此標記已送）'}
                           </button>
                         </li>
                       ))}
