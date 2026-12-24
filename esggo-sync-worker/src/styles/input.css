@@ -93,7 +93,8 @@
 .citadel-frame-outer {
   width: 100%;
   min-width: 0;
-  max-width: 620px;
+  max-width: 720px;
+  margin: 0 auto;
   background: var(--parchment);
   background-image:
     radial-gradient(circle at 20% 8%, rgba(255, 255, 255, 0.78), transparent 55%),
@@ -115,7 +116,7 @@
   transition: max-width 0.25s ease;
 }
 .citadel-shell[data-playmat="true"] .citadel-frame-outer {
-  max-width: 840px;
+  max-width: 960px;
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -500,13 +501,14 @@
 }
 
 .citadel-toolbar-icon {
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 38px;
+  min-width: 38px;
   padding: 0 7px;
-  border-radius: 11px;
-  border: 1px solid rgba(201, 161, 74, 0.38);
-  background: rgba(255, 255, 255, 0.09);
-  color: #f6f0e2;
+  border-radius: 10px;
+  border: 1.5px solid rgba(235, 212, 154, 0.72);
+  background: rgba(36, 30, 22, 0.94);
+  color: #fef3c7;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -518,8 +520,17 @@
   transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
 }
 .citadel-toolbar-icon:hover {
-  background: rgba(201, 161, 74, 0.24);
-  border-color: rgba(235, 212, 154, 0.72);
+  background: rgba(201, 161, 74, 0.34);
+  border-color: #ebd49a;
+  color: #ffffff;
+}
+@media (max-width: 639px) {
+  .citadel-toolbar-icon {
+    min-height: 34px;
+    min-width: 34px;
+    padding: 0 5px;
+    border-radius: 9px;
+  }
 }
 .citadel-toolbar-icon:active {
   transform: scale(0.94);

@@ -44,7 +44,7 @@ export function buildBattleReportCardSvg(state: RpgAppState, todayStr = getToday
 
   const domainNodes = domainSync.items
     .map((d, idx) => {
-      const cx = 68 + idx * 74;
+      const cx = 69 + idx * 74;
       const fill = d.lit ? accent : '#dfd3b7';
       const stroke = d.lit ? '#8f6b28' : '#b5a27d';
       const textFill = d.lit ? '#ffffff' : '#6e604b';
@@ -70,7 +70,7 @@ export function buildBattleReportCardSvg(state: RpgAppState, todayStr = getToday
   );
   const hashWatermark = computeChronicle5THash(`${todayStr}|${state.xp}|${delivered}|${state.streak}`);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 504" width="360" height="504">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 504" width="360" height="504" style="width:100%;height:auto;display:block;">
   <defs>
     <linearGradient id="bgParchment" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#fbf7ec"/>
@@ -217,14 +217,14 @@ export function BattleReportCardModal({
 
   return (
     <div
-      className="fixed inset-0 z-[138] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 citadel-fade"
+      className="fixed inset-0 z-[138] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={locale === 'en' ? 'Art Nouveau Battle Report Card' : '新藝術每週成就戰報卡'}
     >
       <div
-        className="w-full max-w-[420px] max-h-[92dvh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3"
+        className="w-full max-w-[420px] max-h-[92dvh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3 citadel-fade"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-line)] pb-2">
@@ -243,7 +243,7 @@ export function BattleReportCardModal({
 
         <div
           ref={containerRef}
-          className="mx-auto w-full max-w-[300px] rounded-[20px] shadow-xl overflow-hidden tcg-foil-card"
+          className="mx-auto w-full max-w-[320px] rounded-[20px] shadow-xl overflow-hidden tcg-foil-card [&>svg]:w-full [&>svg]:h-auto [&>svg]:block"
           dangerouslySetInnerHTML={{ __html: svgMarkup }}
         />
 

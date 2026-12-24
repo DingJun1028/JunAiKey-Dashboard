@@ -328,38 +328,38 @@ const ONBOARDING_COACH_META: Readonly<
   >
 > = {
   1: {
-    title: '第 1 話實操：完成每日燈塔校準',
-    hint: '點上方「☀ 每日燈塔校準」抽今日戰場，即可領取首張策略卡＋解鎖四象限！',
+    title: '第 1 話：每日燈塔校準',
+    hint: '點「☀ 每日燈塔校準」抽今日戰場並領首張策略卡',
     targetTab: 'hub',
     targetAction: 'checkin',
   },
   2: {
-    title: '第 2 話實操：部署第 1 件 2×2 四象限任務',
-    hint: '前往底欄第 2 格「四象限」，點左上「＋ 部署至 Q1」建立今日特急件！',
+    title: '第 2 話：部署 Q1 特急件',
+    hint: '點「特急」分頁，建立第 1 件任務',
     targetTab: 'quests',
     targetAction: 'quests',
   },
   3: {
-    title: '第 3 話實操：發起遭遇戰破局簽收',
-    hint: '在任務卡點「⚔️ 迎戰」打出 1 張手牌並簽收（或直接簽收），領取雙神器！',
+    title: '第 3 話：遭遇戰破局簽收',
+    hint: '在任務點「⚔️ 迎戰」出牌並簽收',
     targetTab: 'quests',
     targetAction: 'encounter',
   },
   4: {
-    title: '第 4 話實操：開啟英雄星盤供養／點亮節點',
-    hint: '點頂部「🌌 英雄星盤」供養主神、締結盟軍血誓或點亮 1 個星盤節點！',
+    title: '第 4 話：英雄星盤供養',
+    hint: '開啟「星盤」供養主神或點亮節點',
     targetTab: 'hub',
     targetAction: 'starchart',
   },
   5: {
-    title: '第 5 話實操：收割神域／寫下每日或萬能筆記',
-    hint: '在主堡收割神域收益，或前往底欄第 4 格寫下每日筆記／萬能筆記！',
+    title: '第 5 話：神域或智庫筆記',
+    hint: '收割「神域」收益或寫下筆記',
     targetTab: 'chronicle',
     targetAction: 'domains_or_note',
   },
   6: {
-    title: '第 6 話最終實操：插入異界符文／連結雲端',
-    hint: '前往底欄第 5 格插入 1 枚異界符文（或點頂部雲端中樞），領取終章全套起手牌！',
+    title: '第 6 話：異界符文與雲端',
+    hint: '前往「寶庫」插入 1 枚符文或連結雲端',
     targetTab: 'seals',
     targetAction: 'cloud_or_runes',
   },
@@ -384,7 +384,6 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [oathsSection, setOathsSection] = useState<OathsHubSection>('habits');
   const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
   const [gennieView, setGennieView] = useState<'chat' | 'deck'>('chat');
-  const [mobileDeckOpen, setMobileDeckOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [saasModalOpen, setSaasModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -2968,8 +2967,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       data-playmat={playmatView ? 'true' : 'false'}
       data-weather={valenceWeather.mode}
     >
-      {/* 頂部全域單排極簡快捷列（嚴格單排 flex-nowrap，次要設定收納於 ⋯ 彈層，確保桌機與手機皆永不換行） */}
-      <div className="citadel-stage mx-auto mb-1.5 flex items-center justify-between gap-2 px-0.5 flex-nowrap relative z-30">
+      {/* 頂部全域單排極簡快捷列（高對比膠囊底＋不溢出橫向捲動，確保桌機與手機皆清晰可見） */}
+      <div className="citadel-stage mx-auto mb-1.5 flex items-center justify-between gap-2 px-2 py-1 rounded-xl border border-[#c9a14a]/45 bg-[#1a1610]/85 backdrop-blur-md flex-nowrap relative z-30">
         <div className="flex items-center gap-1.5 min-w-0 shrink">
           <span className="text-xs sm:text-sm font-bold tracking-wider text-[#ebd49a] truncate">
             ⚿ {locale === 'en' ? tc('appBadge', locale) : `《${wv.name.split('：')[0]}》`}
@@ -2988,7 +2987,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         </div>
 
         <div
-          className="flex items-center flex-nowrap gap-1.5 citadel-sans shrink-0"
+          className="flex items-center flex-nowrap gap-1 sm:gap-1.5 citadel-sans min-w-0 max-w-full overflow-x-auto no-scrollbar shrink"
           role="toolbar"
           aria-label={tc('appBadge', locale)}
         >
@@ -3436,10 +3435,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         />
                         <div className="min-w-0">
                           <div className="text-[11.5px] font-bold text-[#8f6b28] truncate">
-                            📖 實操漫畫教學（第 {hubStage}/6 話・逐步解鎖不迷路）
+                            📖 實操教學（第 {hubStage}/6 話）
                           </div>
                           <div className="text-[10px] citadel-sans text-[#5e4d33] truncate">
-                            每話學會 1 個核心功能＋領固定起手卡！點此展開漫畫分鏡
+                            逐步解鎖功能與固定起手卡
                           </div>
                         </div>
                       </div>
@@ -3593,14 +3592,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   <div className="citadel-panel space-y-2 border-[var(--accent)]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--gold-dark)]">
-                        🃏 今日策略手牌（{state.daily_draw.hand_card_ids.filter((id) => !state.daily_draw.used_cards.includes(id)).length}/{state.daily_draw.hand_card_ids.length}）· 長按放大🔍
+                        🃏 今日手牌（{state.daily_draw.hand_card_ids.filter((id) => !state.daily_draw.used_cards.includes(id)).length}/{state.daily_draw.hand_card_ids.length}）
                       </span>
                       <button
                         type="button"
                         onClick={() => trySwitchTab('quests')}
                         className="text-[10.5px] citadel-sans font-bold text-[var(--accent-dark)] cursor-pointer hover:underline"
                       >
-                        前往 2×2 四象限 ›
+                        四象限 ›
                       </button>
                     </div>
                     <LongPressZoomCard
@@ -3684,7 +3683,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   <div className="citadel-panel space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--gold-dark)]">
-                        ⚔️ 神器武裝＆系統神具插槽（插拔即改寫功能）
+                        ⚔️ 神器＆神具插槽
                       </span>
                       <button
                         type="button"
@@ -3864,7 +3863,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       }}
                       className="w-full py-1.5 px-2.5 rounded-xl border border-[#c9a14a] bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#0f2454] text-[#fef3c7] text-[11px] citadel-sans font-bold flex items-center justify-between gap-2 cursor-pointer hover:brightness-110"
                     >
-                      <span className="truncate">🏮 雅典娜・秩序蕃茄燈（番茄鐘 × 正計時 × 白噪音）</span>
+                      <span className="truncate">🏮 雅典娜・秩序蕃茄燈</span>
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/30 text-[#ebd49a] shrink-0">
                         {isSystemModuleActive(state, 'order_pomodoro_lamp') ? '點燈 ›' : '🔒 未裝'}
                       </span>
@@ -4093,10 +4092,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </span>
                       <div className="min-w-0">
                         <div className="text-[12.5px] font-bold text-[var(--ink)] truncate">
-                          📅 每日筆記・互動月曆・萬能智庫大畫布
+                          📅 每日筆記・月曆・萬能智庫
                         </div>
                         <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)] truncate">
-                          每日筆記 {Object.keys(state.dailyNotes ?? {}).length} 天 · 提醒 {pendingRemindersCount} · 萬能筆記 {state.omniNotes.length} 篇
+                          筆記 {Object.keys(state.dailyNotes ?? {}).length} 天 · 提醒 {pendingRemindersCount} · 智庫 {state.omniNotes.length} 篇
                         </div>
                       </div>
                     </div>
@@ -4674,68 +4673,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             </nav>
           </div>
         </div>
-
-        {/* 右欄（桌機顯示）：萬能精靈即時三透鏡指揮儀表板 */}
-        <aside className="hidden lg:flex citadel-side-outer" aria-label={tc('commandDeckTitle', locale)}>
-          <div className="citadel-side-inner">
-            <svg className="citadel-corner citadel-corner-tl" viewBox="0 0 40 40" aria-hidden="true">
-              <path d="M2,38 Q6,6 38,2 M2,26 Q14,14 26,2" fill="none" stroke="var(--gold-dark)" strokeWidth="1.5" />
-              <circle cx="12" cy="12" r="2.5" fill="var(--accent)" />
-            </svg>
-            <svg className="citadel-corner citadel-corner-tr" viewBox="0 0 40 40" aria-hidden="true">
-              <path d="M2,38 Q6,6 38,2 M2,26 Q14,14 26,2" fill="none" stroke="var(--gold-dark)" strokeWidth="1.5" />
-              <circle cx="12" cy="12" r="2.5" fill="var(--accent)" />
-            </svg>
-
-            <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-line)] shrink-0">
-              <span className="text-xs font-bold tracking-wider text-[var(--ink)]">
-                ✦ {tc('commandDeckTitle', locale)}
-              </span>
-              <span className="citadel-kicker !tracking-wider">{tc('commandDeckKicker', locale)}</span>
-            </div>
-
-            <CompanionPanel {...sharedCompanionProps} />
-          </div>
-        </aside>
       </div>
-
-      {/* 手機 / 平板版 (<1024px) 全域萬能精靈指揮儀滑出面板（任意分頁皆可一鍵喚起） */}
-      {mobileDeckOpen && (
-        <div
-          className="fixed inset-0 z-40 lg:hidden flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-2 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={tc('commandDeckTitle', locale)}
-          onClick={() => setMobileDeckOpen(false)}
-        >
-          <div
-            className="citadel-side-outer !max-h-[86dvh] !h-auto w-full max-w-[560px]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="citadel-side-inner max-h-[84dvh]">
-              <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-line)] shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-xs font-bold tracking-wider text-[var(--ink)] truncate">
-                    ✦ {tc('commandDeckTitle', locale)}
-                  </span>
-                  <span className="citadel-kicker !tracking-wider hidden sm:inline">
-                    {tc('commandDeckKicker', locale)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileDeckOpen(false)}
-                  className="citadel-btn-ghost !py-0.5 !px-2 !text-xs shrink-0"
-                  aria-label="關閉指揮儀"
-                >
-                  ✕
-                </button>
-              </div>
-              <CompanionPanel {...sharedCompanionProps} />
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* v8.3 雙能量遭遇戰 Modal（出牌/召喚扣水晶・雙星盤主動技扣法力） */}
       {state.active_encounter && (

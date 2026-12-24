@@ -141,8 +141,9 @@ for (const vp of [
         await closeOnboardingBtn.click();
       }
 
-      // Verify 9 bottom-nav buttons exist
+      // Verify 9 bottom-nav buttons exist and strictly one page per tab (no duplicate side panel)
       await expect(page.locator('.citadel-bottom-nav button')).toHaveCount(9);
+      await expect(page.locator('.citadel-side-outer')).toHaveCount(0);
 
       // Click centered 5th OmniGennie button
       const gennieBtn = page.locator('.citadel-bottom-nav button[aria-label="萬能精靈"]');

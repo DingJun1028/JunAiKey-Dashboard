@@ -373,8 +373,8 @@ export const CompanionPanel = memo(function CompanionPanel({
                 onKeyDown={(e) => e.key === 'Enter' && void handleAsk()}
                 placeholder={
                   locale === 'en'
-                    ? 'Ask OmniGennie: strategy, next step, or "analyze Athena"...'
-                    : '問萬能精靈：最佳策略／結算／輸入「解析 雅典娜」或卡號…'
+                    ? 'Ask OmniGennie: strategy, next step, or card...'
+                    : '問萬能精靈：策略／結算／卡號…'
                 }
                 className="citadel-input !py-1.5 !text-xs"
               />
@@ -496,7 +496,7 @@ export const CompanionPanel = memo(function CompanionPanel({
                   value={state.focusVow}
                   onChange={(e) => onChangeFocusVow?.(e.target.value)}
                   aria-label="居合反擊防打斷宣言"
-                  placeholder="⚔️ 覆蓋居合反擊宣言（例：雜事先丟收件匣）"
+                  placeholder="⚔️ 防打斷宣言…"
                   className="citadel-input !py-1 !px-2 !text-[10.5px]"
                 />
               </div>
@@ -538,8 +538,8 @@ export const CompanionPanel = memo(function CompanionPanel({
             {socketedRunes.length === 0 ? (
               <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)]">
                 {locale === 'en'
-                  ? 'Socket a Rune (e.g. Gmail Rune) to unlock Full App Integration.'
-                  : '尚未插入符文（如 Gmail 符文），插入即開啟完全集成效果'}
+                  ? 'Socket a Rune to unlock App Integration.'
+                  : '尚未插入符文，插入即啟用集成'}
               </div>
             ) : (
               <div className="flex flex-wrap gap-1.5">

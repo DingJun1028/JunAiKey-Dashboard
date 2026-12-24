@@ -33,10 +33,10 @@ export function IdleDomainsCard({
       <div className="flex items-center justify-between gap-2">
         <div>
           <div className="text-[9.5px] tracking-[2px] citadel-sans font-bold text-[var(--accent-dark)]">
-            IDLE DOMAINS · v9.0 神域建設與被動放置
+            IDLE DOMAINS · 被動放置
           </div>
           <h3 className="text-sm font-bold text-[#2a241c]">
-            🏛️ 四大神域建築（離線自動產出資源・主角 XP 靠真實功能成長）
+            🏛️ 四大神域建築
           </h3>
         </div>
         <span className="px-2 py-0.5 rounded-full border border-amber-500 bg-amber-50 text-amber-900 text-[10.5px] citadel-sans font-bold tabular-nums shrink-0">
@@ -59,12 +59,12 @@ export function IdleDomainsCard({
       {/* 深黑金框：被動巡航即時速率＋一鍵領取暫存 */}
       <div className="rounded-xl border border-[var(--gold)] bg-gradient-to-br from-[#27222f] to-[#1a1621] text-[#f6f0e2] px-3 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-xs font-bold">⏱️ 被動巡航產出中（離線最長結算 8 小時）</div>
+          <div className="text-xs font-bold">⏱️ 被動巡航（離線上限 8h）</div>
           <div className="text-[10.5px] citadel-sans text-[#ebd49a] tabular-nums mt-0.5">
-            +{rates.elementShardRate.toFixed(2)} ✨元素碎片/秒 · +{rates.energyRate.toFixed(1)} ⚡產能/秒
+            +{rates.elementShardRate.toFixed(2)} ✨/s · +{rates.energyRate.toFixed(1)} ⚡/s
           </div>
           <div className="text-[10px] citadel-sans text-slate-300 tabular-nums mt-0.5">
-            待領暫存：{pendingElem} ✨元素碎片 · {pendingEnergy} ⚡產能（主角 XP 需靠使用程式獨有功能提升）
+            待領：{pendingElem} ✨ · {pendingEnergy} ⚡
           </div>
         </div>
         <button
@@ -147,13 +147,13 @@ export function IdleDomainsCard({
 
       {/* 底部快速工具列：模擬離線 10 分鐘測試 */}
       <div className="flex items-center justify-between gap-2 pt-1 text-[10px] citadel-sans text-[var(--ink-muted)]">
-        <span>💡 完成現實特急件 (+40⚡)、番茄鐘 (+25⚡) 可直接升級神域！</span>
+        <span>💡 特急件 +40⚡ · 番茄鐘 +25⚡</span>
         <button
           type="button"
           onClick={onSimulateOffline}
           className="citadel-btn-ghost !py-1 !px-2 !text-[10px] shrink-0"
         >
-          ⚡ 模擬離線 10 分鐘
+          ⚡ 模擬離線 10m
         </button>
       </div>
     </section>

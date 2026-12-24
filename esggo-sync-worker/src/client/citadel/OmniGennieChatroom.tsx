@@ -281,7 +281,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
                 </span>
               </div>
               <div className="text-[10px] citadel-sans text-[var(--ink-muted)] truncate">
-                {wv.companionName} · 全盤了解度 {diag.awarenessPct}% · {briefing.modeLabel}
+                {wv.companionName} · 了解度 {diag.awarenessPct}% · {briefing.modeLabel}
               </div>
             </div>
           </div>
@@ -359,8 +359,8 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
             </div>
             <div className="text-center text-[10.5px] citadel-sans text-[var(--ink-muted)]">
               {locale === 'en'
-                ? 'Tap a tactical chip above or ask anything below to start chatting.'
-                : '點擊上方戰術膠囊，或在下方輸入任何任務、卡號（如「解析 雅典娜」）或規劃問題開始對話。'}
+                ? 'Tap a chip above or type below to chat.'
+                : '點擊上方膠囊或於下方輸入開始對話。'}
             </div>
           </div>
         ) : (
@@ -462,8 +462,8 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
             }}
             placeholder={
               locale === 'en'
-                ? 'Message OmniGennie... (Enter to send, Shift+Enter for newline)'
-                : '與萬能精靈對話…（Enter 送出，Shift+Enter 換行）'
+                ? 'Message OmniGennie... (Enter to send)'
+                : '輸入訊息…（Enter 送出）'
             }
             className="citadel-textarea !py-1.5 !px-2.5 !text-xs resize-none flex-1"
           />
