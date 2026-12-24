@@ -53,8 +53,9 @@ export function createGennieRouter<E extends GennieRouteEnv>() {
 
     const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 480 });
     if (!result.text || result.text.startsWith('[AI error]') || result.text.startsWith('[AI unavailable]')) {
+      console.error(JSON.stringify({ level: 'error', event: 'gennie_think_failed', detail: result.text }));
       return c.json(
-        { ok: false, error: { code: 'AI_UNAVAILABLE', message: result.text || 'Empty Workers AI response' } },
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: 'Workers AI inference failed' } },
         503
       );
     }
@@ -98,8 +99,9 @@ export function createGennieRouter<E extends GennieRouteEnv>() {
 
     const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 480 });
     if (!result.text || result.text.startsWith('[AI error]') || result.text.startsWith('[AI unavailable]')) {
+      console.error(JSON.stringify({ level: 'error', event: 'gennie_think_failed', detail: result.text }));
       return c.json(
-        { ok: false, error: { code: 'AI_UNAVAILABLE', message: result.text || 'Empty Workers AI response' } },
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: 'Workers AI inference failed' } },
         503
       );
     }
@@ -119,13 +121,10 @@ export function createGennieRouter<E extends GennieRouteEnv>() {
       },
     });
 
-    return new Response(stream, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-      },
+    return c.newResponse(stream, 200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
     });
   };
 

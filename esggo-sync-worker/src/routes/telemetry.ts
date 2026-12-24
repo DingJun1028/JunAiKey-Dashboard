@@ -16,7 +16,7 @@ export function createTelemetryRouter<E extends AuthEnv>() {
         400
       );
     }
-    const logId = `errlog-${Date.now()}`;
+    const logId = `errlog-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     const userId = c.get('userId');
     console.error(
       JSON.stringify({

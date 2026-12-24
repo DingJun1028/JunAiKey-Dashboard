@@ -27,7 +27,7 @@ export function IdleDomainsCard({
 
   return (
     <section
-      className="citadel-card space-y-2.5"
+      className="citadel-deck-card space-y-2.5"
       aria-label="四大神域建設與被動放置引擎"
     >
       <div className="flex items-center justify-between gap-2">

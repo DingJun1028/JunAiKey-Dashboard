@@ -68,11 +68,16 @@ test('rpg character endpoint requires auth', async ({ request }) => {
   expect(res.status()).toBe(401);
 });
 
-test('sprite think endpoint requires auth', async ({ request }) => {
-  const res = await request.post('/api/sprite/think', {
+test('sprite and gennie think endpoints require auth', async ({ request }) => {
+  const spriteRes = await request.post('/api/sprite/think', {
     data: { prompt: 'ping', valence: 0 },
   });
-  expect(res.status()).toBe(401);
+  expect(spriteRes.status()).toBe(401);
+
+  const gennieRes = await request.post('/api/gennie/think', {
+    data: { prompt: 'ping', valence: 0 },
+  });
+  expect(gennieRes.status()).toBe(401);
 });
 
 test('saas endpoints respond cleanly', async ({ request }) => {
@@ -161,6 +166,9 @@ for (const vp of [
       await expect(chatLog.getByText('存智庫')).toBeVisible();
       await expect(chatLog.getByText('銘刻')).toBeVisible();
 
+      // Exercise action button (轉任務) and verify no runtime errors
+      await chatLog.getByRole('button', { name: /轉任務/ }).first().click();
+
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflow).toBe(false);
       expect(pageErrors).toEqual([]);
@@ -207,22 +215,29 @@ test('collapsible currency bar, card collection toggle, and Command Palette pers
     await page.getByRole('button', { name: '展開 8 大貨幣' }).click();
     await expect(page.getByRole('button', { name: '收合 8 大貨幣' })).toBeVisible();
 
-    // 2. Collapse all feature cards & expand all feature cards
+    // 2. Collapse all feature cards, verify reload persistence, then expand all
     const collapseAllBtn = page.getByRole('button', { name: '全部收合' });
     await expect(collapseAllBtn).toBeVisible();
     await collapseAllBtn.click();
     await expect(page.locator('.citadel-deck-card button[aria-expanded="false"]').first()).toBeVisible();
 
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.citadel-shell')).toBeVisible({ timeout: 15000 });
+    await dismissOnboarding();
+    await expect(page.locator('.citadel-deck-card button[aria-expanded="false"]').first()).toBeVisible({ timeout: 10000 });
+
     await page.getByRole('button', { name: '全部展開' }).click();
     await expect(page.locator('.citadel-deck-card button[aria-expanded="true"]').first()).toBeVisible();
 
-    // 3. Open Command Palette with Ctrl+K and filter currency command
+    // 3. Open Command Palette with Ctrl+K, filter currency command, and execute via Enter
     await page.keyboard.press('Control+k');
     const cmdDialog = page.getByRole('dialog');
     await expect(cmdDialog).toBeVisible({ timeout: 5000 });
     await cmdDialog.locator('input').fill('貨幣');
     await expect(cmdDialog.getByText('收合 / 展開：8 大貨幣狀態列')).toBeVisible();
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: '展開 8 大貨幣' })).toBeVisible({ timeout: 5000 });
+    await page.getByRole('button', { name: '展開 8 大貨幣' }).click();
 
     // 4. Verify unlocked tabs (Star Chart, Settings) render cleanly with zero page errors
     const pageErrors: string[] = [];
@@ -245,3 +260,58 @@ test('collapsible currency bar, card collection toggle, and Command Palette pers
     expect(pageErrors).toEqual([]);
   });
 });
+
+for (const vp of [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+]) {
+  test(`BattleReportCard modal opens centered and exposes export actions on ${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await withFrontendServer(async (baseUrl) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.citadel-shell')).toBeVisible({ timeout: 15000 });
+
+      const onboardingDialog = page.getByRole('dialog', { name: '萬能元鑰・新藝術漫畫新手啟程導覽' });
+      if (await onboardingDialog.waitFor({ state: 'visible', timeout: 2000 }).then(() => true).catch(() => false)) {
+        await page.keyboard.press('Escape');
+        await expect(onboardingDialog).toBeHidden({ timeout: 5000 });
+      }
+
+      // Open via Command Palette (Ctrl+K -> 戰報卡 -> Enter)
+      await page.keyboard.press('Control+k');
+      const cmdDialog = page.getByRole('dialog');
+      await expect(cmdDialog).toBeVisible({ timeout: 5000 });
+      await cmdDialog.locator('input').fill('戰報卡');
+      await expect(cmdDialog.getByText(/新藝術本週成就戰報卡/)).toBeVisible();
+      await page.keyboard.press('Enter');
+
+      const reportDialog = page.getByRole('dialog', { name: '新藝術每週成就戰報卡' });
+      await expect(reportDialog).toBeVisible({ timeout: 8000 });
+
+      const cardSvg = reportDialog.locator('.tcg-foil-card svg');
+      await expect(cardSvg).toBeVisible();
+      const cardBox = await cardSvg.boundingBox();
+      expect(cardBox).not.toBeNull();
+      const cardCenterX = (cardBox?.x ?? 0) + (cardBox?.width ?? 0) / 2;
+      expect(Math.abs(cardCenterX - vp.width / 2)).toBeLessThanOrEqual(12);
+
+      const modalCard = reportDialog.locator('> div').first();
+      const modalBox = await modalCard.boundingBox();
+      expect(modalBox).not.toBeNull();
+      const modalCenterY = (modalBox?.y ?? 0) + (modalBox?.height ?? 0) / 2;
+      expect(Math.abs(modalCenterY - vp.height / 2)).toBeLessThanOrEqual(20);
+
+      await expect(reportDialog.getByRole('button', { name: /匯出高解析 PNG/ })).toBeVisible();
+      await expect(reportDialog.getByRole('button', { name: /下載向量 SVG/ })).toBeVisible();
+
+      await page.keyboard.press('Escape');
+      await expect(reportDialog).toBeHidden({ timeout: 5000 });
+      expect(pageErrors).toEqual([]);
+    });
+  });
+}

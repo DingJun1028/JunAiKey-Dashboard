@@ -8,9 +8,9 @@
 
 | 層級 | 核心技術 | 職責與邊界 |
 | :--- | :--- | :--- |
-| **前端 PWA (Web App)** | React 18 + TypeScript + Tailwind CSS v3 + Vite 5 + Service Worker (`sw.js`) | 離線優先雙模式工作台（OmniCitadel RPG / SyncWorkbench）、`BroadcastChannel` 跨分頁同步、`omnicitadel-hlc-sync` 背景佇列 |
-| **Edge API 閘道** | Cloudflare Workers + Hono + Durable Objects (`RateLimiterDO`) + Workers AI + Queues + Cron | JWT 驗票 (`supabaseAuthMiddleware`)、滑動視窗限流、128KB Payload 防護、全域安全標頭、SSE 串流推理 |
-| **領域契約層** | `@sinclair/typebox` (AOT 編譯) + `neverthrow` (`Result<T, E>`) + Web Crypto `SHA-256` Merkle + `msgpackr` | 單一真理來源（8 大實體）、寫入前 `Object.freeze()`、HLC 邏輯時鐘與防竄改 Merkle Root |
+| **前端 PWA (Web App)** | React 18 + TypeScript + Tailwind CSS v3 + Vite 5 + Service Worker (`sw.js`) | 離線優先工作台（9 分頁對稱導覽 + `CollapsibleDeckCard` 折疊卡片 + 8 大貨幣列）、`BroadcastChannel` 跨分頁同步、`omnicitadel-hlc-sync` 背景佇列 |
+| **Edge API 閘道** | Cloudflare Workers + Hono (`src/routes/*`) + Durable Objects (`RateLimiterDO`) + Workers AI + Queues + Cron | 模組化路由（`gennie` / `junaikey` / `rpgAlchemy` / `saas` / `telemetry`）、JWT 驗票 (`supabaseAuthMiddleware`)、滑動視窗限流、128KB Payload 防護、SSE 串流推理 |
+| **領域與共享契約層** | `@sinclair/typebox` (`src/shared/contracts/apiContracts.ts` + `src/domain/registry.ts`) + `neverthrow` + Web Crypto `SHA-256` Merkle + `msgpackr` | 前後端共享 TypeBox API 契約與 8 大實體單一真理來源、寫入前 `Object.freeze()`、HLC 邏輯時鐘與防竄改 Merkle Root |
 | **資料與認證層** | Supabase (Postgres `omniesggo_master` + RLS + Realtime + pgvector + Storage + Edge Functions) | 單表多實體持久化、跨裝置 Realtime 訂閱、私密檔案桶與語意向量檢索 |
 
 ---
@@ -49,13 +49,19 @@
 - **異界符文 (`OtherworldRunesTab.tsx`)**：6 格外部 APP 插槽（Gmail、Google Calendar `.ics` 匯出、Notion、GitHub、Google Drive、Cloudflare Edge + 自訂鑄造）與四階共鳴加成（最高 +20% XP / 12 元素全充能）。
 - **10 大獨創機制 (`omniInnovations.ts` / `InnovationsPanel.tsx`)**：熵減煉金爐、效價天氣、跨分頁/跨裝置接力、語音轉 TCG 卡牌、業力時間軸、非同步協力週 Boss、AI 代理分派、生理節律難度調諧器、實體聖物深層連結 (`?relic=`)、SVG 五維戰報卡 (`5T-XXXXXXXX` 浮水印)。
 
+### 4. 九欄對稱導覽、萬能精靈聊天室與 `CollapsibleDeckCard` 介面系統
+- **九欄對稱導覽 (`OmniCitadelApp.tsx`)**：將原本側欄＋5 分頁重構為「4 頁 + 中央『萬能精靈』主鍵 + 4 頁」的單頁聚焦導覽（`Alt+1`–`Alt+9`），移除重複側邊欄 (`.citadel-side-outer`)。
+- **萬能精靈 AI 聊天室 (`gennie`, `Alt+5`)**：整合全盤戰術雷達 4 顆快捷晶片、Workers AI SSE 串流回覆，每則回覆附帶「複製 / 轉任務 / 存智庫 / 銘刻」4 鍵操作。
+- **摺疊卡片集合 UI (`citadel/CollapsibleDeckCard.tsx`)**：所有工作區卡片支援單卡收合/展開與頂部「全部收合 / 全部展開」，搭配「8 大貨幣狀態列」收合持久化與 `Ctrl+K` 指令面板整合。
+
 ---
 
 ## 四、已落實的工程最佳實踐
 
-1. **強型別單一真理來源**：TypeBox Schema 同時驅動前端驗證、Worker API 校驗與 JSON Schema 相容性閘門。
-2. **7 道自動化品質閘門 (`verify-all.mjs`)**：每次建置必檢 TypeScript 嚴格型別、Vitest 單元與邊界測試、Tailwind CSS、Vite React、Schema 基線/現況/相容性。
-3. **E2E 與行動端 RWD 防線 (`playwright.config.ts`)**：自動驗證 API 401 守衛與 `390x844` 手機版無水平溢出及底部導覽安全距離 (`100dvh`)。
-4. **邊緣安全防禦**：CORS 白名單、JWT 驗票、Durable Objects 限流、128KB Payload 限制、全域安全 HTTP 標頭與生產依賴 (`--omit=dev`) 零漏洞。
-5. **PWA 離線優先與跨平台 CI/CD**：`sw.js` Network-first 程式碼更新與 Background Sync，搭配 GitHub Actions 自動建置部署至 GitHub Pages 與 Cloudflare Workers。
-6. **完整文件化**：[README.md](../README.md)、[冒險者手冊](./ADVENTURER_MANUAL.md) 與 [124 張萬能卡牌彙整表](./OMNICARD_TCG_COMPENDIUM.md) 三位一體。
+1. **強型別單一真理來源與共享契約**：`src/shared/contracts/apiContracts.ts` 與 `src/domain/registry.ts` 同時驅動前後端 TypeBox 驗證與 JSON Schema 相容性閘門。
+2. **模組化 Edge 路由 (`src/routes/*`)**：將原本單體 `worker.ts` 拆分為 `gennie.ts`、`junaikey.ts`、`rpgAlchemy.ts`、`saas.ts` 與 `telemetry.ts` 五個高內聚 Hono 子路由。
+3. **7 道自動化品質閘門 (`verify-all.mjs`)**：每次建置必檢 TypeScript 嚴格型別、Vitest 單元與邊界測試、Tailwind CSS、Vite React、Schema 基線/現況/相容性。
+4. **14 項 Playwright E2E 與 RWD 防線 (`e2e/smoke.spec.ts`)**：涵蓋 API 401/SaaS 守衛、`os.html` 與 `index.html` 在 `mobile (390x844)` / `tablet (768x1024)` / `desktop (1280x800)` 的零水平溢出檢查、9 分頁中央 OmniGennie AI 聊天室互動流程，以及貨幣列/`CollapsibleDeckCard` 收合持久化與指令面板測試。
+5. **邊緣安全防禦**：CORS 白名單、JWT 驗票、Durable Objects 限流、128KB Payload 限制、全域安全 HTTP 標頭與生產依賴 (`--omit=dev`) 零漏洞。
+6. **PWA 離線優先與跨平台 CI/CD**：`sw.js` Network-first 程式碼更新與 Background Sync，搭配 GitHub Actions 自動建置部署至 GitHub Pages 與 Cloudflare Workers。
+7. **完整文件化**：[README.md](../README.md)、[冒險者手冊](./ADVENTURER_MANUAL.md)、[API 文件](./API.md) 與 [開發者指南](./DEVELOPER_GUIDE.md) 同步對齊現行程式碼庫。

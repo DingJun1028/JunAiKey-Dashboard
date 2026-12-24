@@ -3142,6 +3142,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               type="button"
               onClick={() => setToolbarMoreOpen((v) => !v)}
               aria-expanded={toolbarMoreOpen}
+              aria-haspopup="menu"
               aria-label={locale === 'en' ? 'More Tools' : '更多系統工具'}
               title={locale === 'en' ? 'Sound · Language · Modules · Backup' : '音效・語系・神具模組・歸零重學'}
               className={`citadel-toolbar-icon ${toolbarMoreOpen ? 'citadel-toolbar-icon-active' : ''}`}
@@ -3246,6 +3247,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             ref={fileInputRef}
             type="file"
             accept="application/json"
+            aria-label={locale === 'en' ? 'Import JSON Backup' : '匯入 JSON 備份檔案'}
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];

@@ -35,7 +35,8 @@ export function idempotencyMiddleware(): MiddlewareHandler {
     }
 
     const now = Date.now();
-    const cacheKey = `${method}:${c.req.path}:${key}`;
+    const userId = (c.get('userId' as never) as string | undefined) ?? 'anon';
+    const cacheKey = `${userId}:${method}:${c.req.path}:${key}`;
     const hit = responseCache.get(cacheKey);
     if (hit && hit.expiresAt > now) {
       c.header('X-Idempotent-Replay', 'true');

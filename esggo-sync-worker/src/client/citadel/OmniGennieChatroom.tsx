@@ -140,8 +140,8 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
     try {
       const res = await fetch(`${API_BASE}/api/gennie/health`, { method: 'GET' });
       if (res.ok) {
-        const json = (await res.json()) as { ok?: boolean; aiBound?: boolean };
-        if (json.ok && json.aiBound !== false) {
+        const json = (await res.json()) as { ok?: boolean; aiAvailable?: boolean; aiBound?: boolean };
+        if (json.ok && (json.aiAvailable ?? json.aiBound) === true) {
           setAiStatus('online');
           return;
         }

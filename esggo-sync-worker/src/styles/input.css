@@ -53,7 +53,9 @@
 }
 
 .citadel-shell p,
-.citadel-panel li {
+.citadel-panel li,
+.citadel-deck-card li,
+.citadel-deck-card p {
   text-wrap: pretty;
 }
 
@@ -992,7 +994,8 @@ html[data-reduced-motion="true"] *::after {
   transition-duration: 0.001ms !important;
 }
 
-html[data-compact="true"] .citadel-panel {
+html[data-compact="true"] .citadel-panel,
+html[data-compact="true"] .citadel-deck-card {
   padding: 8px 10px !important;
 }
 

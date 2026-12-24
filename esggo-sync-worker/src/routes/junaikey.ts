@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { Type } from '@sinclair/typebox';
 import { TypeCompiler } from '@sinclair/typebox/compiler';
 import { AiService } from '../aiService';
 import { JunAiKeyService } from '../junaikeyService';
@@ -11,6 +12,12 @@ export interface JunAiKeyRouteEnv extends AuthEnv {
 }
 
 const moduleIdChecker = TypeCompiler.Compile(ModuleIdSchema);
+const TaskFlowRequestSchema = Type.Object({
+  input: Type.String({ minLength: 1, maxLength: 4000 }),
+  modules: Type.Array(ModuleIdSchema, { minItems: 1, maxItems: 12 }),
+  requestId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+});
+const taskFlowChecker = TypeCompiler.Compile(TaskFlowRequestSchema);
 
 export function createJunAiKeyRouter<E extends JunAiKeyRouteEnv>() {
   const router = new Hono<{ Bindings: E; Variables: AuthVariables }>();
@@ -57,9 +64,9 @@ export function createJunAiKeyRouter<E extends JunAiKeyRouteEnv>() {
       );
     }
     const body = await c.req.json().catch(() => null);
-    if (!body || typeof body !== 'object') {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return c.json(
-        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing request body' } },
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing or invalid request body' } },
         400
       );
     }
@@ -73,17 +80,19 @@ export function createJunAiKeyRouter<E extends JunAiKeyRouteEnv>() {
 
   router.post('/junaikey/flow', async (c) => {
     const body = await c.req.json().catch(() => null);
-    if (!body || !body.input || !Array.isArray(body.modules)) {
+    if (!taskFlowChecker.Check(body) || !body.input.trim()) {
       return c.json(
-        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing input or modules array' } },
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid task flow payload' } },
         400
       );
     }
+    const userId = c.get('userId');
+    const requestId = body.requestId?.trim() || `req-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     const service = createJKService(c);
     const flow = await service.executeTaskFlow(
-      body.requestId ?? `req-${Date.now()}`,
-      body.userId ?? 'anonymous',
-      body.input,
+      requestId,
+      userId,
+      body.input.trim(),
       body.modules
     );
     return c.json({ ok: true, flow }, 200);
@@ -91,9 +100,13 @@ export function createJunAiKeyRouter<E extends JunAiKeyRouteEnv>() {
 
   router.get('/junaikey/flow/:requestId', async (c) => {
     const requestId = c.req.param('requestId');
+    if (!requestId || requestId.length > 128) {
+      return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid requestId' } }, 400);
+    }
+    const userId = c.get('userId');
     const service = createJKService(c);
     const flow = await service.getTaskFlowAsync(requestId);
-    if (!flow) {
+    if (!flow || flow.userId !== userId) {
       return c.json({ ok: false, error: { code: 'NOT_FOUND', message: 'Task flow not found' } }, 404);
     }
     return c.json({ ok: true, flow }, 200);

@@ -48,6 +48,10 @@ export function createSaasRouter<E extends SaasRouteEnv>() {
 
   router.get('/saas/account', (c) => {
     const userId = c.get('userId');
+    if (!userId) {
+      return c.json({ ok: false, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } }, 401);
+    }
+    c.header('Cache-Control', 'private, no-store');
     const ai = new AiService({ ai: c.env.AI });
     return c.json(
       Object.freeze({

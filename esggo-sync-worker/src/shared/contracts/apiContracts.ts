@@ -14,14 +14,26 @@ export const ErrorLogReportSchema = Type.Object({
   message: Type.String({ minLength: 1, maxLength: 500 }),
   stack: Type.Optional(Type.String({ maxLength: 1200 })),
   url: Type.Optional(Type.String({ maxLength: 300 })),
-  timestamp: Type.Optional(Type.Number()),
+  timestamp: Type.Optional(Type.Number({ minimum: 0 })),
 });
 export type ErrorLogReport = Static<typeof ErrorLogReportSchema>;
 
+export const EntropyAlchemyRequestSchema = Type.Object({
+  staleCount: Type.Optional(Type.Integer({ minimum: 0, maximum: 1000 })),
+  action: Type.Optional(Type.Union([Type.Literal('transmute_dust'), Type.Literal('split_micro')])),
+});
+export type EntropyAlchemyRequest = Static<typeof EntropyAlchemyRequestSchema>;
+
+export const AgentDispatchRequestSchema = Type.Object({
+  missionTitle: Type.String({ minLength: 1, maxLength: 200 }),
+  targetAgent: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
+});
+export type AgentDispatchRequest = Static<typeof AgentDispatchRequestSchema>;
+
 export const GennieHealthResponseSchema = Type.Object({
   ok: Type.Boolean(),
-  aiBound: Type.Boolean(),
+  aiAvailable: Type.Boolean(),
   model: Type.String(),
-  region: Type.Optional(Type.String()),
+  timestamp: Type.Optional(Type.Number()),
 });
 export type GennieHealthResponse = Static<typeof GennieHealthResponseSchema>;

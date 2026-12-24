@@ -18,21 +18,24 @@
 
 ## OmniCitadel Live App 實機內容總覽
 
-Live App 採用 **新藝術主堡雙欄介面（Art Nouveau Citadel）＋ 行動版 100dvh 底部 5 分頁導覽**，所有模組皆可在離線狀態下透過 `localStorage` + `IndexedDB` + Service Worker (`omnicitadel-v21`) 即時運作，登入後自動與 Cloudflare Workers AI (`env.AI`) 及 Supabase 同步：
+Live App 採用 **新藝術主堡單頁聚焦介面（Art Nouveau Citadel）＋ 底部 9 分頁對稱導覽（4 頁 + 中央「萬能精靈」+ 4 頁，支援行動版 `100dvh` 單手操作與零重複側欄）**，搭配 **8 大貨幣可收合狀態列** 與 **`CollapsibleDeckCard` 折疊卡片系統**。所有模組皆可在離線狀態下透過 `localStorage` + `IndexedDB` + Service Worker (`omnicitadel-v21`) 即時運作，登入後自動與 Cloudflare Workers AI (`env.AI`) 及 Supabase 同步：
 
-### 1. 五大主導覽分頁（快捷鍵 `Alt+1` ~ `Alt+5`）
+### 1. 九大對稱主導覽分頁（快捷鍵 `Alt+1` ~ `Alt+9`）
 | 分頁 | 快捷鍵 | Live App 實際包含功能 |
 | :--- | :--- | :--- |
-| **主堡中樞 (`hub`)** | `Alt+1` | 每日燈塔校準、連續天數倍率、英雄等級與五維 (`STR/INT/VIT/CHA/WIS`)、四大神域被動建築（奧林匹斯燈塔、瓦爾哈拉反應爐、星辰古國方尖碑、高天原千本鳥居）與 8 小時離線巡航收割、英雄星盤殿堂入口（HERO-01 荷米斯本命 60 技能 + 雅典娜/機甲索爾/量子拉/天照大御神血誓雙星盤） |
-| **特急件 (`quests`)** | `Alt+2` | 2×2 艾森豪四象限任務調度 (`Q1`–`Q4`)、任務星盤印記自動偵測 (`STR/VIT/INT/WIS/LUK`)、每日習慣連鎖打卡、OmniCard_TCG 出牌遭遇戰對決 (`TcgEncounterModal`，消耗元素水晶出牌＋法力施放星盤主動技) |
+| **主堡中樞 (`hub`)** | `Alt+1` | 每日燈塔校準、連續天數倍率、英雄等級與五維 (`STR/INT/VIT/CHA/WIS`)、今日聚焦與神域總覽 |
+| **特急件 (`quests`)** | `Alt+2` | 2×2 艾森豪四象限任務調度 (`Q1`–`Q4`)、任務星盤印記自動偵測 (`STR/VIT/INT/WIS/LUK`)、每日習慣連鎖打卡、OmniCard_TCG 出牌遭遇戰對決 (`TcgEncounterModal`) |
 | **奉獻契約 (`oaths`)** | `Alt+3` | 承諾立約與兌現、冥河破緘儀式、公開見證分享與 5T 雜湊戰報卡 (`BattleReportCardModal`) |
-| **萬能智庫 (`chronicle`)** | `Alt+4` | **OmniNote 萬能筆記編撰器**（Cloudflare Workers AI 摘要潤飾 + `#OmniTag` 自動分類）、**第二大腦知識分身 RAG 問答**、每日筆記 × 互動月曆 × 智慧提醒、主堡歷史日誌 |
-| **聖典寶庫 (`seals`)** | `Alt+5` | 內含 5 大子分頁：`runes`（6 格異界符文 APP 串接插槽）、`codex`（**星輝召喚門** 1 星輝單抽 / 3 星輝 SR+ 保底三連儀式 / 60 碎片鍊成 + **OmniCard_TCG 124 張正典收藏冊**與雙擊放大燈箱）、`seals`（48 印記與無字天書 12 卷）、`archive`（知識卡與時空迴聲）、`citadel`（五大貨幣曲線與 10 大獨創機制調諧） |
+| **神域建設 (`domains`)** | `Alt+4` | 四大神域被動建築（奧林匹斯燈塔、瓦爾哈拉反應爐、星辰古國方尖碑、高天原千本鳥居）擴建與 8 小時離線巡航收割 |
+| **萬能精靈 (`gennie`, 中央主鍵)** | `Alt+5` | **萬能精靈 AI 聊天室**：全盤戰術雷達 4 顆快捷晶片（最佳策略 / 下一步 / 戰況結算 / 卡牌解析）、Cloudflare Workers AI SSE 串流對話、每則回覆附帶「複製 / 轉任務 / 存智庫 / 銘刻」4 鍵行動列、進化階段進度 |
+| **萬能智庫 (`chronicle`)** | `Alt+6` | **OmniNote 萬能筆記編撰器**（Workers AI 摘要潤飾 + `#OmniTag` 自動分類）、**第二大腦知識分身 RAG 問答**、每日筆記 × 互動月曆 × 智慧提醒、主堡歷史日誌 |
+| **英雄星盤 (`starchart`)** | `Alt+7` | HERO-01 荷米斯本命 60 技能三系星盤，以及雅典娜 / 機甲索爾 / 量子拉 / 天照大御神血誓雙星盤 |
+| **聖典寶庫 (`seals`)** | `Alt+8` | 內含 5 大子分頁：`runes`（6 格異界符文 APP 串接插槽）、`codex`（**星輝召喚門** + **OmniCard_TCG 124 張正典收藏冊**與雙擊放大燈箱）、`seals`（48 印記與無字天書 12 卷）、`archive`（知識卡與時空迴聲）、`citadel`（貨幣曲線與 10 大獨創機制調諧） |
+| **系統中心 (`settings`)** | `Alt+9` | 內核熵減煉金與 Merkle Root (`SHA-256`) 驗證、世界觀鍛造切換、雙語 (`繁中 / EN`) 與四重形態切換 (`Alt+F`)、全站 SVG 圖示說明中心 (`IconGuideModal`) 與雲端同步設定 |
 
-### 2. 右側 / 行動抽屜「OmniGennie 萬能精靈指揮儀」（三透鏡切換）
-- **精靈・專注 (`gennie`)**：`OmniGennie` 進化階段進度、全盤戰術雷達 4 顆 AI 鍵（最佳策略 / 下一步 / 戰況結算 / 卡牌解析，皆連線 Cloudflare Workers AI SSE 串流）、自由提問對話框、番茄遠征計時器、精力效價滑桿 (`valence`)。
-- **內核・煉金 (`kernel`)**：一鍵熵減煉金、無中生有內核 Merkle Root (`SHA-256`) 驗證與 MsgPack 投影狀態、無字天書 12 卷共鳴。
-- **進化・維度 (`evolve`)**：世界觀鍛造與切換、萬能精靈體悟記錄（同步 `/api/rpg/gennie/realize`）、雙語 (`繁中 / EN`) 與四重形態切換 (`Alt+F`)、全站 50 枚 SVG 圖示說明中心 (`IconGuideModal`，長按任一 SVG 圖示 0.5 秒直達)。
+### 2. 可收合卡片與 8 大貨幣狀態列（`CollapsibleDeckCard`）
+- **摺疊卡片集合介面 (`CollapsibleDeckCard.tsx`)**：各分頁區塊皆以可獨立展開/收合的 `CollapsibleDeckCard` 呈現，支援頂部一鍵「**全部收合 / 全部展開**」，並於收合時顯示精簡摘要與徽章。
+- **8 大貨幣狀態列**：支援一鍵「**收合 8 大貨幣 / 展開 8 大貨幣**」且狀態持久化保存於本地，亦可在指令面板 (`⌘K` / `Ctrl+K`) 直接搜尋切換。
 
 ### 3. 全域快捷指令與 PWA 深層連結
 - **指令面板 (`⌘K` / `Ctrl+K`)**：快速跳轉分頁、切換形態、觸發每日校準或打開圖示指南。
@@ -78,7 +81,7 @@ Live App 採用 **新藝術主堡雙欄介面（Art Nouveau Citadel）＋ 行動
 
 ### 4. 邊緣防線與強契約資料流
 - **單表多實體 (`omniesggo_master`)**：以 8 個高內聚 `entityType` 承載 12 個 Omni 模組，擴充實體免 DB Migration。
-- **TypeBox AOT + `neverthrow`**：前後端共用 `@sinclair/typebox` 編譯驗證器與顯式 `Result<T, E>` 錯誤處理，寫入前執行 `Object.freeze()` 與 `SHA-256` Merkle Root 校驗。
+- **TypeBox AOT + `neverthrow`**：前後端共用 `@sinclair/typebox` 編譯驗證器與共享契約（`src/shared/contracts/apiContracts.ts` + `src/domain/registry.ts`），搭配顯式 `Result<T, E>` 錯誤處理，寫入前執行 `Object.freeze()` 與 `SHA-256` Merkle Root 校驗。
 - **雙層防護**：Hono CORS 白名單 + `supabaseAuthMiddleware` JWT 驗票 + `RateLimiterDO` (Durable Objects SQLite 滑動視窗限流) + 128KB Payload 硬上限 + Supabase RLS。
 
 ---
@@ -144,31 +147,34 @@ JunAiKey-Dashboard/
 │   └── pages.yml                      # GitHub Pages 自動建置與發布
 └── esggo-sync-worker/                 # Cloudflare Worker + React 前端核心專案
     ├── wrangler.toml                  # Worker 設定 (AI, Queues, RateLimiterDO, Cron 0 16 * * *)
-    ├── playwright.config.ts           # Playwright E2E 設定 (含行動版 390x844 測試)
-    ├── e2e/smoke.spec.ts              # E2E 煙霧與 RWD 視窗測試
+    ├── playwright.config.ts           # Playwright E2E 設定 (含 mobile/tablet/desktop 多視窗)
+    ├── e2e/smoke.spec.ts              # 14 項 E2E 測試 (API 守衛、RWD、9 分頁 AI 聊天室、折疊狀態持久化)
     ├── scripts/
     │   ├── verify-all.mjs             # 7 道品質閘門整合驗證腳本
     │   └── smoke-test.mjs             # Node.js 跨平台端點冒煙測試
     └── src/
         ├── index.ts                   # Worker 進入點 (fetch / queue / scheduled Cron / RateLimiterDO)
-        ├── worker.ts                  # Hono 路由主程式
+        ├── worker.ts                  # Hono 路由主程式（掛載 src/routes/* 模組化路由）
         ├── authMiddleware.ts          # Supabase Auth JWT 驗證中介層
         ├── rateLimitMiddleware.ts     # 基於 Durable Objects 的限流中介層
         ├── rateLimiterDO.ts           # SQLite 永續限流 Durable Object
+        ├── routes/                    # 模組化 Hono 路由 (gennie, junaikey, rpgAlchemy, saas, telemetry)
+        ├── middleware/                # 請求日誌與冪等性中介層 (syncLogger, idempotency)
+        ├── shared/contracts/          # 前後端共享 TypeBox API 契約 (apiContracts.ts)
         ├── domain/                    # TypeBox Schema (registry.ts)、HLC、Merkle SHA-256 與單元測試
         └── client/                    # React 18 前端原始碼
             ├── main.tsx               # React 掛載與 Service Worker 註冊
-            ├── OmniCitadelApp.tsx     # OmniCitadel 主應用與 share_target / relic 深層連結處理
+            ├── OmniCitadelApp.tsx     # OmniCitadel 主應用 (9 分頁導覽、8 大貨幣列、share_target / relic)
             ├── rpgStore.ts            # RPG 狀態管理、階梯 XP 曲線、SSE 串流與離線同步
             ├── omniInnovations.ts     # 10 大獨創機制核心邏輯
-            └── citadel/               # UI 元件 (InnovationsPanel, BattleReportCardModal 等)
+            └── citadel/               # UI 元件 (CollapsibleDeckCard, InnovationsPanel, BattleReportCardModal 等)
 ```
 
 ---
 
 ## API 系統總覽
 
-Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts`)，完整規格見 `esggo-sync-worker/openapi.yaml`。除 `/health` 外，所有 `/api/*` 端點皆需帶入 `Authorization: Bearer <SUPABASE_JWT>`，並受 **CORS 白名單**、**128KB Payload 上限** 與 **`RateLimiterDO` Durable Objects 限流**（`/api/sync*` 每分鐘 60 次、`/api/gennie*` 每分鐘 10 次）保護。
+Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts` 掛載 `src/routes/*`)，前後端共享 TypeBox 契約定義於 `esggo-sync-worker/src/shared/contracts/apiContracts.ts`，完整 API 規格見 `esggo-sync-worker/openapi.yaml` 與 `docs/API.md`。除 `/health` 與公開的 `/api/saas/plans` 外，所有 `/api/*` 端點皆需帶入 `Authorization: Bearer <SUPABASE_JWT>`，並受 **CORS 白名單**、**128KB Payload 上限** 與 **`RateLimiterDO` Durable Objects 限流**（`/api/sync*` 每分鐘 60 次、`/api/gennie*` 每分鐘 10 次）保護。
 
 ### 1. 健康檢查與單表同步 / 檢索 (`/health`, `/api/sync*`, `/api/search`)
 | Method | 端點 | 說明 |
@@ -179,11 +185,12 @@ Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts`)，完�
 | `GET` | `/api/sync/export` | 匯出完整同步資料快照 |
 | `POST` | `/api/search` | 語意與結構化檢索 |
 
-### 2. 萬能精靈 Workers AI 推理 (`/api/gennie/*`)
+### 2. 萬能精靈 Workers AI 推理 (`routes/gennie.ts`)
 | Method | 端點 | 說明 |
 | :--- | :--- | :--- |
-| `POST` | `/api/gennie/think` | Cloudflare Workers AI 個人化推理對話（含精力效價與收件匣狀態） |
-| `POST` | `/api/gennie/think/stream` | Server-Sent Events (SSE) 即時串流推理端點 |
+| `GET` | `/api/gennie/health` | 檢查 `env.AI` 綁定狀態與推論模型資訊 |
+| `POST` | `/api/gennie/think` | Cloudflare Workers AI 個人化推理對話（相容 `/api/sprite/think`） |
+| `POST` | `/api/gennie/think/stream` | Server-Sent Events (SSE) 即時串流推理（相容 `/api/sprite/think/stream`） |
 
 ### 3. OmniCitadel RPG 系統 API (`/api/rpg/*`)
 | 分類 | Method | 端點 | 說明 |
@@ -195,13 +202,14 @@ Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts`)，完�
 | 社群與世界觀 | `GET` / `POST` | `/api/rpg/community`、`/api/rpg/community/share`、`/api/rpg/worldviews` | 社群戰報分享與世界觀目錄 |
 | 萬能精靈與創新機制 | `GET` / `POST` | `/api/rpg/gennie/insights`、`/api/rpg/gennie/realize`、`/api/rpg/entropy-alchemy`、`/api/rpg/agent-dispatch` | 萬能精靈洞察具現化、熵減煉金結算與 AI 代理背景分派 |
 
-### 4. JunAiKey 成長層與流程編排 (`/api/junaikey/*`)
+### 4. JunAiKey、SaaS 與錯誤遙測 (`routes/junaikey.ts`, `routes/saas.ts`, `routes/telemetry.ts`)
 | Method | 端點 | 說明 |
 | :--- | :--- | :--- |
-| `GET` | `/api/junaikey/health` | JunAiKey 核心服務健康狀態 |
-| `GET` | `/api/junaikey/cost` | AI 與邊緣運算成本統計 |
+| `GET` | `/api/junaikey/health`、`/api/junaikey/cost` | JunAiKey 核心服務健康狀態與 AI 邊緣成本統計 |
 | `GET` / `POST` | `/api/junaikey/modules`、`/api/junaikey/modules/:moduleId` | 模組狀態查詢與觸發 |
 | `POST` / `GET` | `/api/junaikey/flow`、`/api/junaikey/flow/:requestId` | 啟動與追蹤跨模組編排流程 |
+| `GET` | `/api/saas/plans`、`/api/saas/account` | 公開 SaaS 方案列表與帳號配額查詢（`/account` 需 JWT） |
+| `POST` | `/api/logs/error` | 前端結構化錯誤／警告遙測上報（受 `ErrorLogReportSchema` 契約驗證） |
 
 ---
 
@@ -236,7 +244,7 @@ npm run build
 # 4. 執行 7 道完整品質閘門 (TypeScript, Vitest, Tailwind CSS, Vite React, Schema 基線/現況/相容性)
 npm run verify:all
 
-# 5. 執行 Playwright E2E 測試 (含 390x844 手機版視窗排版驗證)
+# 5. 執行 14 項 Playwright E2E 測試 (API 守衛、3 視窗 RWD、9 分頁 AI 聊天室與折疊持久化)
 npm run test:e2e
 
 # 6. 執行線上環境冒煙測試 (/health, /api/sync, /api/rpg/character, /api/gennie/think)
@@ -256,13 +264,11 @@ npm run junaikey:doctor
 
 ---
 
-## 工作台快捷鍵 (`FloatingCoreDeck`)
+## 全域快捷鍵與導覽控制
 
-- `Alt + 1`：聚焦極速捕捉收件匣 (`omni_memory`)
-- `Alt + 2`：聚焦今日聚焦三件事 (`task`)
-- `Alt + 3`：聚焦知識與技能卡牌 (`tcg_card`)
-- `Alt + M`：執行全表 Merkle Root (`SHA-256`) 完整性校驗
-- `Alt + L`：切換版面防誤觸鎖定 (`locked`)
+- `Alt + 1` ~ `Alt + 9`：依序切換 9 大對稱主分頁（`Alt+5` 直達中央 **萬能精靈 AI 聊天室**）
+- `⌘K` / `Ctrl + K`：開啟指令面板（快速跳轉分頁、收合/展開 8 大貨幣狀態列、觸發檢視）
+- `Alt + R` / `Alt + C` / `Alt + F` / `Alt + I`：快速觸發常用視圖與四重形態切換
 
 ---
 
