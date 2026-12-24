@@ -3262,6 +3262,20 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setMobileDeckOpen((v) => !v)}
+                    className={`lg:hidden px-1.5 py-0.5 rounded-full border font-bold cursor-pointer hover:brightness-95 ${
+                      mobileDeckOpen
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                        : 'border-[var(--gold-dark)] bg-[#fffdf7] text-[var(--gold-dark)]'
+                    }`}
+                    title={tc('commandDeckTitle', locale)}
+                    aria-label={tc('commandDeckTitle', locale)}
+                    aria-expanded={mobileDeckOpen}
+                  >
+                    ✨{locale === 'en' ? 'Deck' : '指揮儀'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setSaasModalOpen(true)}
                     className="px-1.5 py-0.5 rounded-full border border-[var(--accent)] bg-[rgba(0,168,198,0.1)] text-[var(--accent-dark)] font-bold cursor-pointer hover:brightness-95"
                     title={locale === 'en' ? 'SaaS Account, Plan & Compliance' : 'SaaS 租戶帳號、方案與合規'}
@@ -4076,27 +4090,6 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   />
                   </>
                   )}
-
-                  {/* 手機版可收合精靈指揮儀抽屜（保持小螢幕空間整潔） */}
-                  <div className="lg:hidden pt-1 space-y-2">
-                    <button
-                      type="button"
-                      aria-expanded={mobileDeckOpen}
-                      onClick={() => setMobileDeckOpen((v) => !v)}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--gold-dark)] bg-gradient-to-r from-[#fffdf7] to-[#efe3c6] flex items-center justify-between gap-2 text-xs font-bold citadel-sans text-[var(--ink)] cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <OmniSvgIcon name="icon-deck-toggle" size={20} filled={mobileDeckOpen} />
-                        <span>
-                          {mobileDeckOpen
-                            ? tc('mobileDeckCollapse', locale)
-                            : tc('mobileDeckExpand', locale)}
-                        </span>
-                      </span>
-                      <span>{mobileDeckOpen ? '▴' : '▾'}</span>
-                    </button>
-                    {mobileDeckOpen && <CompanionPanel {...sharedCompanionProps} />}
-                  </div>
                 </div>
                 );
               })()}
@@ -4397,6 +4390,44 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           </div>
         </aside>
       </div>
+
+      {/* 手機 / 平板版 (<1024px) 全域萬能精靈指揮儀滑出面板（任意分頁皆可一鍵喚起） */}
+      {mobileDeckOpen && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-2 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={tc('commandDeckTitle', locale)}
+          onClick={() => setMobileDeckOpen(false)}
+        >
+          <div
+            className="citadel-side-outer !max-h-[86dvh] !h-auto w-full max-w-[560px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="citadel-side-inner max-h-[84dvh]">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-line)] shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs font-bold tracking-wider text-[var(--ink)] truncate">
+                    ✦ {tc('commandDeckTitle', locale)}
+                  </span>
+                  <span className="citadel-kicker !tracking-wider hidden sm:inline">
+                    {tc('commandDeckKicker', locale)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileDeckOpen(false)}
+                  className="citadel-btn-ghost !py-0.5 !px-2 !text-xs shrink-0"
+                  aria-label="關閉指揮儀"
+                >
+                  ✕
+                </button>
+              </div>
+              <CompanionPanel {...sharedCompanionProps} />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* v8.3 雙能量遭遇戰 Modal（出牌/召喚扣水晶・雙星盤主動技扣法力） */}
       {state.active_encounter && (

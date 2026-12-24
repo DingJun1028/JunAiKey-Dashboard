@@ -92,6 +92,7 @@
 
 .citadel-frame-outer {
   width: 100%;
+  min-width: 0;
   max-width: 620px;
   background: var(--parchment);
   background-image:
@@ -166,6 +167,7 @@
 /* 側邊精靈指揮面板（桌機版，最大化閱讀寬度與高度） */
 .citadel-side-outer {
   width: 100%;
+  min-width: 0;
   max-width: 530px;
   background: var(--parchment);
   background-image:
