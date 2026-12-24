@@ -27,7 +27,7 @@ export function SyncDemoPanel() {
     e.preventDefault();
     const title = draft.trim();
     if (!title) return;
-    upsert(crypto.randomUUID(), 'task', { title, status: 'todo' } as any);
+    upsert(crypto.randomUUID(), 'quest_dispatch', { title, status: 'todo' } as any);
     setDraft('');
   };
 

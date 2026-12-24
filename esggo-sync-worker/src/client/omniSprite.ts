@@ -3,7 +3,7 @@ import type { Immutable, EntityEnvelopeMap } from '../domain/registry';
 export interface SpriteBriefing {
   readonly greeting: string;
   readonly focusTip: string;
-  readonly staleInboxItems: readonly Immutable<EntityEnvelopeMap['omni_memory']>[];
+  readonly staleInboxItems: readonly Immutable<EntityEnvelopeMap['second_brain']>[];
   readonly suggestedAction: 'sprint' | 'recover' | 'alchemy' | 'steady';
 }
 
@@ -11,8 +11,8 @@ export interface SpriteBriefing {
  * 萬能精靈核心大腦：分析當下收件匣、任務與精力狀態，給出行動建議
  */
 export function evaluateOmniSprite(
-  memories: readonly Immutable<EntityEnvelopeMap['omni_memory']>[],
-  tasks: readonly Immutable<EntityEnvelopeMap['task']>[],
+  memories: readonly Immutable<EntityEnvelopeMap['second_brain']>[],
+  tasks: readonly Immutable<EntityEnvelopeMap['quest_dispatch']>[],
   valence: number,
   now = Date.now()
 ): SpriteBriefing {

@@ -9,19 +9,21 @@ import type { EntityEnvelopeMap, Immutable } from '../registry';
 const makeCard = (
   id: string,
   cost: number
-): Immutable<EntityEnvelopeMap['tcg_card']> =>
+): Immutable<EntityEnvelopeMap['omnicard_tcg']> =>
   Object.freeze({
     id,
-    entityType: 'tcg_card',
+    entityType: 'omnicard_tcg',
     origin: Object.freeze({ region: 'ap-east-1', nodeId: 'node-01' }),
     timestamp: 1734849360000,
     meta: Object.freeze({
+      cardCode: 'OM01-001',
       cardName: '萬能元鑰',
-      tier: 'CORE',
-      elementIndex: 3,
-      cost,
+      expansion: 'OM01',
+      rarity: 'UR',
+      faction: '萬能核心',
+      manaCost: cost,
     }),
-  }) as Immutable<EntityEnvelopeMap['tcg_card']>;
+  }) as Immutable<EntityEnvelopeMap['omnicard_tcg']>;
 
 describe('merkle.ts (Web Crypto Checksum)', () => {
   it('canonicalStringify 應對不同 key 順序產出完全相同字串', () => {

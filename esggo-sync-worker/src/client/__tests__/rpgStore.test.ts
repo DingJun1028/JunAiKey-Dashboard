@@ -399,11 +399,11 @@ describe('OmniNote AI Compiler, OmniTag, Knowledge Clone & Ex Nihilo 12 Wu-Zi Ke
     const projected = projectStateToCoreEnvelopes(state);
     expect(projected.rejectedCount).toBe(0);
     expect(projected.validatedCount).toBeGreaterThanOrEqual(8);
-    expect(projected.countsByType.task).toBeGreaterThanOrEqual(1);
-    expect(projected.countsByType.omni_memory).toBeGreaterThanOrEqual(2);
-    expect(projected.countsByType.omni_comm).toBeGreaterThanOrEqual(1);
-    expect(projected.countsByType.tcg_card).toBeGreaterThanOrEqual(1);
-    expect(projected.countsByType.omni_evolution).toBe(1);
+    expect(projected.countsByType.quest_dispatch).toBeGreaterThanOrEqual(1);
+    expect(projected.countsByType.second_brain).toBeGreaterThanOrEqual(2);
+    expect(projected.countsByType.rune_sprite_signal).toBeGreaterThanOrEqual(1);
+    expect(projected.countsByType.omnicard_tcg).toBeGreaterThanOrEqual(1);
+    expect(projected.countsByType.entropy_evolution).toBe(1);
 
     const report1 = await runExNihiloKernelAudit(state, { persistToIndexedDb: false });
     expect(report1.snapshot.rootHash).toMatch(/^[0-9a-f]{64}$/);

@@ -10,9 +10,9 @@ export interface PersonalMetricsSummary {
 }
 
 export function computePersonalMetrics(
-  memories: readonly Immutable<EntityEnvelopeMap['omni_memory']>[],
-  tasks: readonly Immutable<EntityEnvelopeMap['task']>[],
-  auditLogs: readonly Immutable<EntityEnvelopeMap['esg_audit_log']>[]
+  memories: readonly Immutable<EntityEnvelopeMap['second_brain']>[],
+  tasks: readonly Immutable<EntityEnvelopeMap['quest_dispatch']>[],
+  auditLogs: readonly Immutable<EntityEnvelopeMap['karma_truth_log']>[]
 ): PersonalMetricsSummary {
   const sevenDaysAgo = Date.now() - 7 * 86_400_000;
 
@@ -55,9 +55,9 @@ export function computePersonalMetrics(
 }
 
 export function usePersonalMetrics(
-  memories: readonly Immutable<EntityEnvelopeMap['omni_memory']>[],
-  tasks: readonly Immutable<EntityEnvelopeMap['task']>[],
-  auditLogs: readonly Immutable<EntityEnvelopeMap['esg_audit_log']>[]
+  memories: readonly Immutable<EntityEnvelopeMap['second_brain']>[],
+  tasks: readonly Immutable<EntityEnvelopeMap['quest_dispatch']>[],
+  auditLogs: readonly Immutable<EntityEnvelopeMap['karma_truth_log']>[]
 ): PersonalMetricsSummary {
   return useMemo(() => computePersonalMetrics(memories, tasks, auditLogs), [memories, tasks, auditLogs]);
 }

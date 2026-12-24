@@ -161,7 +161,7 @@ export class LocalSyncClient {
 
     const types: EntityType[] = entityType
       ? [entityType]
-      : ['task', 'esg_metric', 'space_template', 'tcg_card'];
+      : ['quest_dispatch', 'economy_pulse', 'citadel_layout', 'omnicard_tcg'];
 
     let total = 0;
     for (const et of types) {

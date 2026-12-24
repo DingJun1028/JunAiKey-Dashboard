@@ -62,14 +62,14 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   );
 
   // 八大統一實體同步 Hooks（共享 BroadcastChannel 與 IndexedDB 離線回退）
-  const tasks = useSyncByType(client, 'task');
-  const metrics = useSyncByType(client, 'esg_metric');
-  const templates = useSyncByType(client, 'space_template');
-  const cards = useSyncByType(client, 'tcg_card');
-  const auditLogs = useSyncByType(client, 'esg_audit_log');
-  const memories = useSyncByType(client, 'omni_memory');
-  const comms = useSyncByType(client, 'omni_comm');
-  const evolutions = useSyncByType(client, 'omni_evolution');
+  const tasks = useSyncByType(client, 'quest_dispatch');
+  const metrics = useSyncByType(client, 'economy_pulse');
+  const templates = useSyncByType(client, 'citadel_layout');
+  const cards = useSyncByType(client, 'omnicard_tcg');
+  const auditLogs = useSyncByType(client, 'karma_truth_log');
+  const memories = useSyncByType(client, 'second_brain');
+  const comms = useSyncByType(client, 'rune_sprite_signal');
+  const evolutions = useSyncByType(client, 'entropy_evolution');
 
   const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -194,14 +194,14 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   ]);
 
   // Supabase Realtime 跨裝置即時同步
-  useSupabaseRealtime('task', () => void tasks.refresh());
-  useSupabaseRealtime('esg_metric', () => void metrics.refresh());
-  useSupabaseRealtime('space_template', () => void templates.refresh());
-  useSupabaseRealtime('tcg_card', () => void cards.refresh());
-  useSupabaseRealtime('esg_audit_log', () => void auditLogs.refresh());
-  useSupabaseRealtime('omni_memory', () => void memories.refresh());
-  useSupabaseRealtime('omni_comm', () => void comms.refresh());
-  useSupabaseRealtime('omni_evolution', () => void evolutions.refresh());
+  useSupabaseRealtime('quest_dispatch', () => void tasks.refresh());
+  useSupabaseRealtime('economy_pulse', () => void metrics.refresh());
+  useSupabaseRealtime('citadel_layout', () => void templates.refresh());
+  useSupabaseRealtime('omnicard_tcg', () => void cards.refresh());
+  useSupabaseRealtime('karma_truth_log', () => void auditLogs.refresh());
+  useSupabaseRealtime('second_brain', () => void memories.refresh());
+  useSupabaseRealtime('rune_sprite_signal', () => void comms.refresh());
+  useSupabaseRealtime('entropy_evolution', () => void evolutions.refresh());
 
   // 清理 BroadcastChannel
   useEffect(() => () => client.dispose(), [client]);

@@ -7,7 +7,7 @@ const COUNT = 10_000;
 
 const sampleBatch = Array.from({ length: COUNT }, (_, i) => ({
   uuid: `550e8400-e29b-41d4-a716-${String(i).padStart(12, '0')}`,
-  entityType: 'task',
+  entityType: 'quest_dispatch',
   fields: {
     title: `ESG 碳盤查指標 #${i}`,
     sourceOrigin: 'bench-cli',

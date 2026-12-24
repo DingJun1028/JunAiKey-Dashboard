@@ -63,52 +63,58 @@ export function projectStateToCoreEnvelopes(
 
   const candidates: unknown[] = [];
 
-  // 1. task ← 加密特急件
+  // 1. quest_dispatch ← 加密特急件（含四象限、屬性與動態獎賞）
   for (const q of state.quests) {
     candidates.push({
-      id: `rpg-task-${q.id}`,
-      entityType: 'task',
+      id: `rpg-quest-${q.id}`,
+      entityType: 'quest_dispatch',
       origin: ORIGIN,
       timestamp: now,
       meta: {
         title: q.title,
         status: q.status === 'done' ? 'done' : q.steps.some((s) => s.done) ? 'in_progress' : 'todo',
+        ...(q.slotRow ? { quadrant: q.slotRow } : {}),
+        ...(q.questAttr ? { questAttr: q.questAttr } : {}),
+        xpReward: q.xp,
+        shardReward: q.shards,
       },
     });
   }
 
-  // 2. esg_metric ← 個人成長與共鳴量化指標（強溯源）
+  // 2. economy_pulse ← 五大貨幣曲線與個人成長量化指標
   candidates.push({
-    id: 'rpg-metric-xp',
-    entityType: 'esg_metric',
+    id: 'rpg-economy-xp',
+    entityType: 'economy_pulse',
     origin: ORIGIN,
     timestamp: now,
     meta: {
       metricCode: 'OMNI-XP-RESONANCE',
-      value: state.xp,
-      unit: wv.vocab.xp,
+      currencyType: 'shards',
+      value: state.shards,
+      unit: wv.vocab.shards,
       reportingPeriod: weekly.periodLabel || 'current',
       sourceOrigin: 'omnikey-citadel-kernel',
     },
   });
   candidates.push({
-    id: 'rpg-metric-sprite',
-    entityType: 'esg_metric',
+    id: 'rpg-economy-starlight',
+    entityType: 'economy_pulse',
     origin: ORIGIN,
     timestamp: now,
     meta: {
-      metricCode: 'OMNI-SPRITE-EVOLUTION',
-      value: state.spriteXp,
-      unit: '共鳴',
+      metricCode: 'OMNI-STARLIGHT-GATE',
+      currencyType: 'starlight',
+      value: state.starlight,
+      unit: '星輝',
       reportingPeriod: weekly.periodLabel || 'current',
       sourceOrigin: 'omnikey-citadel-kernel',
     },
   });
 
-  // 3. space_template ← 主堡空間與 6 座異界符文插槽
+  // 3. citadel_layout ← 主堡空間與 6 座異界符文插槽
   candidates.push({
-    id: 'rpg-space-citadel',
-    entityType: 'space_template',
+    id: 'rpg-layout-citadel',
+    entityType: 'citadel_layout',
     origin: ORIGIN,
     timestamp: now,
     meta: {
@@ -119,7 +125,7 @@ export function projectStateToCoreEnvelopes(
     },
   });
 
-  // 4. tcg_card ← 知識靈感卡（ROOT / CORE / PEAK × 12 色元素索引 0..11）
+  // 4. omnicard_tcg ← 知識靈感卡 & OmniCard_TCG 收藏冊
   for (const c of state.knowledgeCards) {
     const elIdx = Math.max(
       0,
@@ -127,40 +133,45 @@ export function projectStateToCoreEnvelopes(
     );
     candidates.push({
       id: `rpg-card-${c.id}`,
-      entityType: 'tcg_card',
+      entityType: 'omnicard_tcg',
       origin: ORIGIN,
       timestamp: now,
       meta: {
+        cardCode: c.id,
         cardName: c.title,
-        tier: c.tier,
-        elementIndex: elIdx,
-        cost: c.tier === 'PEAK' ? 3 : c.tier === 'CORE' ? 2 : 1,
+        expansion: 'OM01',
+        rarity: c.tier === 'PEAK' ? 'UR' : c.tier === 'CORE' ? 'SSR' : 'SR',
+        faction: OMNI_12_ELEMENTS[elIdx]?.name ?? '萬能核心',
+        manaCost: c.tier === 'PEAK' ? 3 : c.tier === 'CORE' ? 2 : 1,
+        summonSource: 'alchemy',
+        ownedCount: 1,
       },
     });
   }
 
-  // 5. esg_audit_log ← 真相鎖與稽核軌跡
+  // 5. karma_truth_log ← 5T 真相鎖與業力稽核軌跡
   for (const lock of state.truthLocks.slice(0, 6)) {
     candidates.push({
-      id: `rpg-audit-${lock.id}`,
-      entityType: 'esg_audit_log',
+      id: `rpg-karma-${lock.id}`,
+      entityType: 'karma_truth_log',
       origin: ORIGIN,
       timestamp: now,
       meta: {
-        action: 'VERIFY',
+        action: 'TRUTH_LOCK',
         targetEntityId: `merkle:${lock.hash.slice(0, 12)}`,
         actorId: 'omni-sprite',
+        hashFingerprint: `5T-${lock.hash.slice(0, 8).toUpperCase()}`,
         sourceOrigin: `hlc:${hlc}`,
         summary: lock.summary,
       },
     });
   }
 
-  // 6. omni_memory ← 萬能筆記 OmniNote (semantic) + 主堡日誌 (episodic) + 精力快照 (emotion)
+  // 6. second_brain ← 萬能筆記 OmniNote (semantic) + 主堡日誌 (chronicle) + 精力快照 (emotion)
   for (const note of state.omniNotes) {
     candidates.push({
       id: `rpg-omninote-${note.id}`,
-      entityType: 'omni_memory',
+      entityType: 'second_brain',
       origin: ORIGIN,
       timestamp: now,
       meta: {
@@ -176,11 +187,11 @@ export function projectStateToCoreEnvelopes(
     if (content) {
       candidates.push({
         id: `rpg-chronicle-${ch.id}`,
-        entityType: 'omni_memory',
+        entityType: 'second_brain',
         origin: ORIGIN,
         timestamp: now,
         meta: {
-          kind: 'episodic',
+          kind: 'chronicle',
           content,
           tags: [ch.env, ch.sealName],
           importance: 0.8,
@@ -190,7 +201,7 @@ export function projectStateToCoreEnvelopes(
   }
   candidates.push({
     id: 'rpg-emotion-valence',
-    entityType: 'omni_memory',
+    entityType: 'second_brain',
     origin: ORIGIN,
     timestamp: now,
     meta: {
@@ -202,59 +213,64 @@ export function projectStateToCoreEnvelopes(
     },
   });
 
-  // 7. omni_comm ← 已插入的異界符文集成通道 & 維度見證
+  // 7. rune_sprite_signal ← 已插入的異界符文集成通道 & 聖靈訊號
+  const socketedCount = state.runeSlots.filter(Boolean).length;
   for (const runeId of state.runeSlots) {
     if (!runeId) continue;
     const rune = allRunes.find((r) => r.id === runeId);
     if (!rune) continue;
     candidates.push({
       id: `rpg-rune-${rune.id}`,
-      entityType: 'omni_comm',
+      entityType: 'rune_sprite_signal',
       origin: ORIGIN,
       timestamp: now,
       meta: {
-        operation: 'outbound',
+        channel: 'otherworld_rune',
+        runeId: rune.id,
         content: `[異界符文完全集成] ${rune.runeName} → ${rune.appName} (${rune.integrationEffect})`,
+        resonanceTier: socketedCount,
         language: 'zh-TW',
-        style: rune.category,
-        status: 'sent',
+        status: 'active',
       },
     });
   }
 
-  // 8. omni_evolution ← 每週自我進化週報
+  // 8. entropy_evolution ← 每週熵減煉金、協力週 Boss 與星盤演化
   candidates.push({
     id: 'rpg-evolution-weekly',
-    entityType: 'omni_evolution',
+    entityType: 'entropy_evolution',
     origin: ORIGIN,
     timestamp: now,
     meta: {
       period: weekly.periodLabel || 'current-week',
       metrics: {
-        tasksCompleted: weekly.questsCompleted,
-        deepWorkHours: Number((weekly.pomodorosCompleted * 0.42).toFixed(1)),
-        knowledgeOutput: state.omniNotes.length + state.knowledgeCards.length,
-        apiCost: 0,
+        questsCompleted: weekly.questsCompleted,
+        starlightSummons: Object.keys(state.collection).length,
+        alchemyShards: state.shards,
+        raidBossDamage: state.weeklyRaidBoss
+          ? Math.max(0, state.weeklyRaidBoss.maxHp - state.weeklyRaidBoss.currentHp)
+          : 0,
+        spriteXpGain: state.spriteXp,
       },
       improvements: [
         weekly.topInsight,
-        `已插入 ${state.runeSlots.filter(Boolean).length}/${RUNE_SLOT_COUNT} 枚異界符文`,
+        `已插入 ${socketedCount}/${RUNE_SLOT_COUNT} 枚異界符文`,
       ],
-      technicalDebt: 0,
+      entropyScore: 0,
       delta: Number((weekly.growthDeltaPct / 100).toFixed(2)),
     },
   });
 
   const envelopes: Immutable<AnyEntityEnvelope>[] = [];
   const countsByType: Record<EntityType, number> = {
-    task: 0,
-    esg_metric: 0,
-    space_template: 0,
-    tcg_card: 0,
-    esg_audit_log: 0,
-    omni_memory: 0,
-    omni_comm: 0,
-    omni_evolution: 0,
+    quest_dispatch: 0,
+    economy_pulse: 0,
+    citadel_layout: 0,
+    omnicard_tcg: 0,
+    karma_truth_log: 0,
+    second_brain: 0,
+    rune_sprite_signal: 0,
+    entropy_evolution: 0,
   };
   let rejectedCount = 0;
 

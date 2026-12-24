@@ -16,35 +16,35 @@
     "entityType": {
       "anyOf": [
         {
-          "const": "task",
+          "const": "quest_dispatch",
           "type": "string"
         },
         {
-          "const": "esg_metric",
+          "const": "economy_pulse",
           "type": "string"
         },
         {
-          "const": "space_template",
+          "const": "citadel_layout",
           "type": "string"
         },
         {
-          "const": "tcg_card",
+          "const": "omnicard_tcg",
           "type": "string"
         },
         {
-          "const": "esg_audit_log",
+          "const": "karma_truth_log",
           "type": "string"
         },
         {
-          "const": "omni_memory",
+          "const": "second_brain",
           "type": "string"
         },
         {
-          "const": "omni_comm",
+          "const": "rune_sprite_signal",
           "type": "string"
         },
         {
-          "const": "omni_evolution",
+          "const": "entropy_evolution",
           "type": "string"
         }
       ]

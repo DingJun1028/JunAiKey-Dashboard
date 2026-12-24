@@ -10,7 +10,7 @@ interface SpaceTemplateMeta {
 }
 
 export function SpaceTemplateSyncPanel() {
-  const { items, pendingCount, softDelete, flushNow } = useSyncByType('space_template');
+  const { items, pendingCount, softDelete, flushNow } = useSyncByType('citadel_layout');
   const [title, setTitle] = useState('');
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('bento');
   const [slotCount, setSlotCount] = useState(12);
@@ -22,13 +22,12 @@ export function SpaceTemplateSyncPanel() {
 
     await syncClient.upsertLocal(
       crypto.randomUUID(),
-      'space_template',
+      'citadel_layout',
       {
         name: trimmed,
         mode: layoutMode,
         slotCount: Math.min(64, Math.max(1, Number(slotCount) || 12)),
         locked: false,
-        sourceOrigin: 'space-template-panel',
       } as any
     );
 

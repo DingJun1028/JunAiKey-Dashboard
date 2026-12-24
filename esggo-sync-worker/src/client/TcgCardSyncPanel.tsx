@@ -22,7 +22,7 @@ const TIER_LABEL: Record<CardTier, string> = {
 };
 
 export function TcgCardSyncPanel() {
-  const { items, pendingCount, softDelete, flushNow } = useSyncByType('tcg_card');
+  const { items, pendingCount, softDelete, flushNow } = useSyncByType('omnicard_tcg');
   const [title, setTitle] = useState('');
   const [tier, setTier] = useState<CardTier>('ROOT');
   const [elementIndex, setElementIndex] = useState(1);
@@ -38,13 +38,16 @@ export function TcgCardSyncPanel() {
 
     await syncClient.upsertLocal(
       crypto.randomUUID(),
-      'tcg_card',
+      'omnicard_tcg',
       {
+        cardCode: `CUSTOM-${Date.now()}`,
         cardName: trimmed,
-        tier,
-        elementIndex: clampedElement,
-        cost: clampedCost,
-        sourceOrigin: 'tcg-card-panel',
+        expansion: 'OM01',
+        rarity: tier === 'PEAK' ? 'UR' : tier === 'CORE' ? 'SSR' : 'SR',
+        faction: `元素-${clampedElement}`,
+        manaCost: clampedCost,
+        summonSource: 'codex',
+        ownedCount: 1,
       } as any
     );
 

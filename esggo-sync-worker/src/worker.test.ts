@@ -50,20 +50,23 @@ describe('Hono Worker API (/api/sync)', () => {
     });
   });
 
-  it('POST /api/sync 寫入合法 tcg_card 應回傳 202，GET 應可依類型查詢', async () => {
+  it('POST /api/sync 寫入合法 omnicard_tcg 應回傳 202，GET 應可依類型查詢', async () => {
     const storage = createInMemoryStorage();
     const app = createWorkerApp(() => storage);
 
     const cardEnvelope = {
       id: 'card-peak-01',
-      entityType: 'tcg_card',
+      entityType: 'omnicard_tcg',
       origin: { region: 'ap-east-1', nodeId: 'client-01' },
       timestamp: Date.now(),
       meta: {
+        cardCode: 'OM01-001',
         cardName: '萬能元鑰·巔峰',
-        tier: 'PEAK',
-        elementIndex: 7,
-        cost: 3,
+        expansion: 'OM01',
+        rarity: 'UR',
+        faction: '萬能核心',
+        manaCost: 3,
+        summonSource: 'starlight_gate',
       },
     };
 
@@ -80,9 +83,9 @@ describe('Hono Worker API (/api/sync)', () => {
     expect(postRes.status).toBe(202);
     const postBody = (await postRes.json()) as { ok: boolean; id: string; entityType: string };
     expect(postBody.ok).toBe(true);
-    expect(postBody.entityType).toBe('tcg_card');
+    expect(postBody.entityType).toBe('omnicard_tcg');
 
-    const getRes = await app.request('/api/sync/tcg_card', { method: 'GET', headers: authHeaders }, env);
+    const getRes = await app.request('/api/sync/omnicard_tcg', { method: 'GET', headers: authHeaders }, env);
     expect(getRes.status).toBe(200);
     const getBody = (await getRes.json()) as { ok: boolean; count: number };
     expect(getBody.ok).toBe(true);
@@ -136,7 +139,7 @@ describe('Hono Worker API (/api/sync/export)', () => {
     expect(res.headers.get('content-type')).toContain('application/json');
     const body = (await res.json()) as { ok: boolean; data: Record<string, unknown> };
     expect(body.ok).toBe(true);
-    expect(body.data).toHaveProperty('task');
+    expect(body.data).toHaveProperty('quest_dispatch');
   });
 
   it('format=md 回傳 markdown', async () => {

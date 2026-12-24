@@ -9,6 +9,8 @@
 - **Web App (GitHub Pages)**: https://dingjun1028.github.io/JunAiKey-Dashboard/
 - **Edge API (Cloudflare Workers)**: https://omniesggo-sync-worker.dingjunhong1028.workers.dev
 - **冒險者手冊**: `docs/ADVENTURER_MANUAL.md`
+- **萬能卡牌彙整表**: `docs/OMNICARD_TCG_COMPENDIUM.md`
+- **程式功能總整理**: `docs/ARCHITECTURE_FEATURE_INVENTORY.md`
 - **健康檢查**: `GET https://omniesggo-sync-worker.dingjunhong1028.workers.dev/health`
 
 ---
@@ -78,18 +80,18 @@
 
 ---
 
-## 8 個 `entityType` × 12 個 Omni 模組映射
+## 8 個 `entityType` (v2) × 12 個 Omni 模組映射
 
-| `entityType` | 承載模組 | 核心用途 |
+| `entityType` | 承載模組 | 核心用途與現況欄位 |
 | :--- | :--- | :--- |
-| `task` | OmniAction, OmniCoord | 任務執行、今日聚焦三件事、狀態流轉 (`todo` / `in_progress` / `done`) |
-| `esg_metric` | OmniPerception, OmniGovern | 碳排與 ESG 指標、個人量化 KPI（強制 `sourceOrigin` 溯源） |
-| `space_template` | OmniAdapt, OmniCreate | Bento / Canvas 工作台配置與 `locked` 版面防誤觸鎖定 |
-| `tcg_card` | OmniCreate, OmniLearning | 知識與技能卡牌化（`ROOT` / `CORE` / `PEAK` 三階、12 色元素索引） |
-| `esg_audit_log` | OmniGovern, OmniMemory | 不可竄改的操作、煉金歸檔與真相鎖查驗軌跡 |
-| `omni_memory` | OmniMemory, OmniCognition, OmniEmotion | 第二大腦筆記、隨手記、精力效價快照，支援 `pgvector` 語意檢索 |
-| `omni_comm` | OmniComm, OmniPerception | 多輪對話、翻譯結果與對外溝通草稿 |
-| `omni_evolution` | OmniEvolve, OmniLearning | 每週回顧、技術債與熵減迭代紀錄 |
+| `quest_dispatch` | OmniAction, OmniCoord | 特急件任務調度、狀態 (`todo` / `in_progress` / `done` / `alchemized`)、四象限 (`quadrant`)、RPG 屬性與 XP/碎片獎勵 |
+| `economy_pulse` | OmniPerception, OmniGovern | 五大貨幣曲線 (`shards` / `starlight` / `soulEnergy` / `omniElementShards` / `starChartShards`) 與 ESG 指標（強制 `sourceOrigin`） |
+| `citadel_layout` | OmniAdapt, OmniCreate | 主堡空間佈局 (`bento` / `canvas` / `pwa_mobile`)、效價氣象 (`weatherTheme`)、聖物連結 (`relicShortcut`) 與 `locked` 防誤觸 |
+| `omnicard_tcg` | OmniCreate, OmniLearning | OmniCard_TCG 萬能卡牌（`cardCode`、`expansion`、`C`–`SEC` 稀有度、`summonSource` 星輝召喚來源、`ownedCount`） |
+| `karma_truth_log` | OmniGovern, OmniMemory | 5T 真相鎖與業力稽核軌跡（`TRUTH_LOCK` / `ALCHEMY` / `SUMMON` 與 `5T-XXXXXXXX` 雜湊指紋） |
+| `second_brain` | OmniMemory, OmniCognition, OmniEmotion | 第二大腦筆記 (`semantic`)、隨手記 (`episodic`)、主堡日誌 (`chronicle`)、精力效價快照 (`emotion`) |
+| `rune_sprite_signal` | OmniComm, OmniPerception | 異界符文串接通道 (`otherworld_rune`)、聖靈 SSE 串流 (`sprite_sse`) 與跨分頁接力 (`broadcast_relay`) |
+| `entropy_evolution` | OmniEvolve, OmniLearning | 每週熵減煉金、星輝召喚數、協力週 Boss 傷害與星盤演化指標 (`entropyScore`) |
 
 ---
 

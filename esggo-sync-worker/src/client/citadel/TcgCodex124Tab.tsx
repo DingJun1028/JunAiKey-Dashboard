@@ -13,6 +13,7 @@ import { StarlightSummonGate } from './StarlightSummonGate';
 
 const EXPANSIONS = ['ALL', 'DC01', 'DC02', 'DC03', 'DC04', 'DC05', 'NS01', 'EG01', 'TK01', 'OM01'] as const;
 const RARITIES = ['ALL', 'SEC', 'UR', 'SSR', 'SR', 'R', 'C'] as const;
+const RARITY_RANK: Readonly<Record<string, number>> = { SEC: 6, UR: 5, SSR: 4, SR: 3, R: 2, C: 1 };
 
 interface TcgCodex124TabProps {
   readonly state: RpgAppState;
@@ -33,10 +34,27 @@ export function TcgCodex124Tab({
 }: TcgCodex124TabProps) {
   const [expansion, setExpansion] = useState<(typeof EXPANSIONS)[number]>('ALL');
   const [rarityFilter, setRarityFilter] = useState<(typeof RARITIES)[number]>('ALL');
+  const [factionFilter, setFactionFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'id' | 'cost_asc' | 'rarity_desc'>('id');
   const [viewMode, setViewMode] = useState<'album' | 'list'>('album');
   const [ownedOnly, setOwnedOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [inspectedCard, setInspectedCard] = useState<TcgMasterCard | null>(null);
+
+  const factions = useMemo(
+    () => ['ALL', ...Array.from(new Set(TCG_MASTER_124.map((c) => c.faction)))],
+    []
+  );
+
+  const rarityStats = useMemo(
+    () =>
+      (['SEC', 'UR', 'SSR', 'SR', 'R', 'C'] as const).map((r) => {
+        const list = TCG_MASTER_124.filter((c) => c.rarity === r);
+        const owned = list.filter((c) => isCardOwnedInCollection(state.collection, c.id)).length;
+        return { rarity: r, owned, total: list.length };
+      }),
+    [state.collection]
+  );
 
   const ownedCount = useMemo(
     () => TCG_MASTER_124.filter((c) => isCardOwnedInCollection(state.collection, c.id)).length,
@@ -84,16 +102,26 @@ export function TcgCodex124Tab({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return TCG_MASTER_124.filter((c) => {
+    const list = TCG_MASTER_124.filter((c) => {
       if (expansion !== 'ALL' && c.expansion !== expansion) return false;
       if (rarityFilter !== 'ALL' && c.rarity !== rarityFilter) return false;
+      if (factionFilter !== 'ALL' && c.faction !== factionFilter) return false;
       if (ownedOnly && !isCardOwnedInCollection(state.collection, c.id)) return false;
       if (!q) return true;
       return `${c.id} ${c.name} ${c.faction} ${c.cardType} ${c.keywords.join(' ')} ${c.rulesText}`
         .toLowerCase()
         .includes(q);
     });
-  }, [expansion, rarityFilter, ownedOnly, state.collection, query]);
+    if (sortBy === 'cost_asc') {
+      return [...list].sort((a, b) => a.manaCost - b.manaCost || a.id.localeCompare(b.id));
+    }
+    if (sortBy === 'rarity_desc') {
+      return [...list].sort(
+        (a, b) => (RARITY_RANK[b.rarity] ?? 0) - (RARITY_RANK[a.rarity] ?? 0) || a.id.localeCompare(b.id)
+      );
+    }
+    return list;
+  }, [expansion, rarityFilter, factionFilter, sortBy, ownedOnly, state.collection, query]);
 
   const inspectedArtifact = useMemo(
     () => (inspectedCard ? EQUIPPABLE_ARTIFACTS.find((a) => a.id === inspectedCard.id) ?? null : null),
@@ -260,6 +288,52 @@ export function TcgCodex124Tab({
               className="h-full bg-gradient-to-r from-[var(--accent)] to-[var(--gold)] transition-all duration-300"
               style={{ width: `${Math.max(2, Math.round((ownedCount / TCG_MASTER_124.length) * 100))}%` }}
             />
+          </div>
+          {/* 6 階稀有度收集率統計列（點擊可快速篩選） */}
+          <div className="grid grid-cols-6 gap-1">
+            {rarityStats.map((st) => {
+              const active = rarityFilter === st.rarity;
+              return (
+                <button
+                  key={st.rarity}
+                  type="button"
+                  onClick={() => setRarityFilter(active ? 'ALL' : st.rarity)}
+                  className={`rounded-md py-1 px-0.5 text-center border text-[9px] citadel-sans cursor-pointer transition ${
+                    active
+                      ? 'bg-[var(--accent)] text-white border-[var(--accent-dark)]'
+                      : 'bg-white border-[var(--border-line)] text-[var(--ink)]'
+                  }`}
+                >
+                  <div className="font-extrabold">{st.rarity}</div>
+                  <div className="opacity-80 tabular-nums">{st.owned}/{st.total}</div>
+                </button>
+              );
+            })}
+          </div>
+          {/* 陣營與排序控制列 */}
+          <div className="grid grid-cols-2 gap-1.5">
+            <select
+              value={factionFilter}
+              onChange={(e) => setFactionFilter(e.target.value)}
+              aria-label="篩選卡牌陣營"
+              className="citadel-input !py-1 !text-[10.5px]"
+            >
+              {factions.map((f) => (
+                <option key={f} value={f}>
+                  {f === 'ALL' ? '全部陣營' : f}
+                </option>
+              ))}
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'id' | 'cost_asc' | 'rarity_desc')}
+              aria-label="卡牌排序方式"
+              className="citadel-input !py-1 !text-[10.5px]"
+            >
+              <option value="id">排序：卡號順序</option>
+              <option value="cost_asc">排序：費用由低至高</option>
+              <option value="rarity_desc">排序：稀有度由高至低</option>
+            </select>
           </div>
           <div className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">
             💡 提示：在縮圖上「點兩下」或長按立即放大 63×88 全息卡面；單擊開啟詳細解說與背景資料檔案。

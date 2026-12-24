@@ -5,10 +5,10 @@ import type { Immutable, EntityEnvelopeMap } from '../../domain/registry';
 describe('computePersonalMetrics', () => {
   it('應正確統計近 7 日完成任務、煉金次數與平均效價，並回傳凍結物件', () => {
     const now = Date.now();
-    const memories: Immutable<EntityEnvelopeMap['omni_memory']>[] = [
+    const memories: Immutable<EntityEnvelopeMap['second_brain']>[] = [
       {
         id: 'emo-1',
-        entityType: 'omni_memory',
+        entityType: 'second_brain',
         origin: { region: 'ap-east-1', nodeId: 'test' },
         timestamp: now - 3600_000,
         meta: {
@@ -21,7 +21,7 @@ describe('computePersonalMetrics', () => {
       },
       {
         id: 'emo-2',
-        entityType: 'omni_memory',
+        entityType: 'second_brain',
         origin: { region: 'ap-east-1', nodeId: 'test' },
         timestamp: now - 7200_000,
         meta: {
@@ -34,20 +34,20 @@ describe('computePersonalMetrics', () => {
       },
     ];
 
-    const tasks: Immutable<EntityEnvelopeMap['task']>[] = [
+    const tasks: Immutable<EntityEnvelopeMap['quest_dispatch']>[] = [
       {
         id: 't-1',
-        entityType: 'task',
+        entityType: 'quest_dispatch',
         origin: { region: 'ap-east-1', nodeId: 'test' },
         timestamp: now - 1000,
         meta: { title: '完成測試', status: 'done' },
       },
     ];
 
-    const auditLogs: Immutable<EntityEnvelopeMap['esg_audit_log']>[] = [
+    const auditLogs: Immutable<EntityEnvelopeMap['karma_truth_log']>[] = [
       {
         id: 'a-1',
-        entityType: 'esg_audit_log',
+        entityType: 'karma_truth_log',
         origin: { region: 'ap-east-1', nodeId: 'test' },
         timestamp: now - 1000,
         meta: {

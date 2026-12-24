@@ -11,7 +11,7 @@ const SCOPE_STYLE: Record<ScopeType, string> = {
 };
 
 export function EsgMetricSyncPanel() {
-  const { items, pendingCount, softDelete, flushNow } = useSyncByType('esg_metric');
+  const { items, pendingCount, softDelete, flushNow } = useSyncByType('economy_pulse');
   const [title, setTitle] = useState('');
   const [scope, setScope] = useState<ScopeType>('Scope2');
   const [co2eKg, setCo2eKg] = useState('');
@@ -35,13 +35,14 @@ export function EsgMetricSyncPanel() {
     // 透過 LocalSyncClient 寫入本地 IndexedDB 並廣播給其他分頁
     await syncClient.upsertLocal(
       id,
-      'esg_metric',
+      'economy_pulse',
       {
         metricCode: trimmed,
+        currencyType: 'esg',
         value,
         unit: 'kg CO2e',
         reportingPeriod: new Date().toISOString().slice(0, 7),
-        sourceOrigin: 'esg-metric-panel',
+        sourceOrigin: 'economy-pulse-panel',
         scope,
         co2eKg: value,
         standardRef: standardRef.trim() || undefined,

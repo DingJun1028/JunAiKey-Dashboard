@@ -689,8 +689,8 @@ export function createWorkerApp(
     const format = (c.req.query('format') ?? 'json').toLowerCase();
     const service = new SyncService(storageFactory(c.env));
     const allTypes: EntityType[] = [
-      'task', 'esg_metric', 'space_template', 'tcg_card', 'esg_audit_log',
-      'omni_memory', 'omni_comm', 'omni_evolution',
+      'quest_dispatch', 'economy_pulse', 'citadel_layout', 'omnicard_tcg',
+      'karma_truth_log', 'second_brain', 'rune_sprite_signal', 'entropy_evolution',
     ];
     const result: Record<string, unknown> = {};
     for (const type of allTypes) {
