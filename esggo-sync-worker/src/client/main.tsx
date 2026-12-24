@@ -1,7 +1,10 @@
 import { lazy, Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from './ErrorBoundary';
+import { installGlobalErrorListeners } from './errorLogger';
 import { OmniCitadelApp } from './OmniCitadelApp';
+
+installGlobalErrorListeners();
 
 // 防禦性 DOM 保護（React #11538 / iOS Safari & Edge 自動翻譯與 Suspense 切換防護）
 // 避免瀏覽器或外部擴充改動文字節點後，React 執行 removeChild / insertBefore 拋出 NotFoundError

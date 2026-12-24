@@ -24,14 +24,24 @@ export interface Env extends AuthEnv {
 const entityTypeChecker = TypeCompiler.Compile(EntityTypeSchema);
 const moduleIdChecker = TypeCompiler.Compile(ModuleIdSchema);
 
-// OmniSprite think request schema
+// OmniGennie think request schema
 const SpriteThinkRequestSchema = Type.Object({
-  prompt: Type.String({ minLength: 1, maxLength: 1000 }),
+  prompt: Type.String({ minLength: 1, maxLength: 4000 }),
   valence: Type.Number({ minimum: -1, maximum: 1 }),
   pendingTaskCount: Type.Integer({ minimum: 0 }),
   staleInboxCount: Type.Integer({ minimum: 0 }),
 });
 const validateSpriteThink = TypeCompiler.Compile(SpriteThinkRequestSchema);
+
+const ErrorLogReportSchema = Type.Object({
+  level: Type.Union([Type.Literal('error'), Type.Literal('warn')]),
+  source: Type.String({ minLength: 1, maxLength: 64 }),
+  message: Type.String({ minLength: 1, maxLength: 500 }),
+  stack: Type.Optional(Type.String({ maxLength: 1200 })),
+  url: Type.Optional(Type.String({ maxLength: 300 })),
+  timestamp: Type.Optional(Type.Number()),
+});
+const validateErrorLogReport = TypeCompiler.Compile(ErrorLogReportSchema);
 
 export function createWorkerApp(
   storageFactory: (env: Env) => SyncStorage,
@@ -104,6 +114,12 @@ export function createWorkerApp(
   app.use('/api/gennie*', supabaseAuthMiddleware);
   app.use('/api/sprite*', supabaseAuthMiddleware);
   app.use('/api/rpg*', supabaseAuthMiddleware);
+  app.use('/api/logs*', supabaseAuthMiddleware);
+  app.use('/api/logs*', createRateLimitMiddleware({
+    windowMs: 60_000,
+    maxRequests: 30,
+    bucketPrefix: 'error-logs',
+  }));
   app.use('/api/gennie*', gennieRateLimit);
   app.use('/api/sprite*', gennieRateLimit);
 
@@ -1046,6 +1062,53 @@ export function createWorkerApp(
       return c.json({ ok: false, error: { code: 'NOT_FOUND', message: 'Task flow not found' } }, 404);
     }
     return c.json({ ok: true, flow }, 200);
+  });
+
+  // ---- 前端錯誤日誌上報端點 (Cloudflare Workers Observability 結構化日誌) ----
+  app.post('/api/logs/error', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    if (!validateErrorLogReport.Check(raw)) {
+      return c.json(
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid error log payload' } },
+        400
+      );
+    }
+    const logId = `errlog-${Date.now()}`;
+    const userId = c.get('userId');
+    console.error(
+      JSON.stringify({
+        level: raw.level,
+        event: 'client_error_report',
+        logId,
+        userId,
+        source: raw.source,
+        message: raw.message,
+        url: raw.url ?? null,
+        stack: raw.stack ? raw.stack.slice(0, 600) : null,
+        clientTimestamp: raw.timestamp ?? null,
+        serverTimestamp: new Date().toISOString(),
+      })
+    );
+    return c.json(Object.freeze({ ok: true, logId, timestamp: Date.now() }), 202);
+  });
+
+  // 全域未預期例外防護（不對外洩漏堆疊，完整記錄結構化 JSON）
+  app.onError((err, c) => {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'unhandled_worker_exception',
+        method: c.req.method,
+        path: c.req.path,
+        message: err instanceof Error ? err.message : String(err),
+        stack: err instanceof Error ? err.stack?.slice(0, 800) : undefined,
+        timestamp: new Date().toISOString(),
+      })
+    );
+    return c.json(
+      { ok: false, error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } },
+      500
+    );
   });
 
   return app;

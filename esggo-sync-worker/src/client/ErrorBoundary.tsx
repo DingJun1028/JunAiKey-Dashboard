@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { exportClientErrorLogsJson, recordClientError } from './errorLogger';
 
 interface Props {
   children: ReactNode;
@@ -22,7 +23,25 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
+    recordClientError('react-boundary', error.message || 'React render error', {
+      level: 'error',
+      stack: `${error.stack ?? ''}\n${errorInfo.componentStack ?? ''}`.trim(),
+    });
   }
+
+  handleDownloadLogs = (): void => {
+    try {
+      const blob = new Blob([exportClientErrorLogsJson()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `omnicitadel-error-logs-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+  };
 
   handleReset = (): void => {
     // 清除可能的舊快取與 Service Worker，再完整重新載入
@@ -52,12 +71,20 @@ export class ErrorBoundary extends Component<Props, State> {
                 {this.state.error.stack}
               </pre>
             )}
-            <button
-              onClick={this.handleReset}
-              className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition"
-            >
-              重新載入
-            </button>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                onClick={this.handleReset}
+                className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition"
+              >
+                重新載入
+              </button>
+              <button
+                onClick={this.handleDownloadLogs}
+                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium transition"
+              >
+                下載錯誤日誌
+              </button>
+            </div>
           </div>
         </div>
       );

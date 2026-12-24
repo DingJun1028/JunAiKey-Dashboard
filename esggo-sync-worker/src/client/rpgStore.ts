@@ -20,6 +20,7 @@ import {
 import { canonicalStringify } from '../domain/merkle';
 import { getSupabaseBrowserClient } from './useSupabaseRealtime';
 import { buildCompactCloudSystemContext, generateOmniscientSpriteReply } from './omniSpriteBrain';
+import { recordClientError } from './errorLogger';
 import type { WeeklyRaidBoss } from './omniInnovations';
 import {
   createInitialLifeOsState,
@@ -3005,8 +3006,18 @@ export async function askSpriteCloudOrLocal(
         if (json.ok && json.reply && !json.reply.startsWith('[AI ')) {
           return { reply: json.reply, source: 'workers-ai' };
         }
+      } else {
+        recordClientError('cloudflare-ai', `/api/gennie/think HTTP ${res.status}`, {
+          level: 'warn',
+          relayToCloud: false,
+        });
       }
-    } catch {
+    } catch (err) {
+      recordClientError(
+        'cloudflare-ai',
+        err instanceof Error ? err.message : 'Cloudflare AI request failed',
+        { level: 'warn', relayToCloud: false }
+      );
       // fall through to local omniscient sprite engine
     }
   }

@@ -14,12 +14,13 @@ import {
   type RpgAppState,
 } from '../rpgStore';
 import { getEnvCardById } from '../tcgRealityCatalog';
+import { computeOmniSpriteDiagnosis } from '../omniSpriteBrain';
 import {
-  analyzeOmniCard,
-  buildOmniSettlementReport,
-  computeOmniSpriteDiagnosis,
-  generateOmniscientSpriteReply,
-} from '../omniSpriteBrain';
+  clearClientErrorLogs,
+  exportClientErrorLogsJson,
+  getClientErrorLogs,
+  type ClientErrorEntry,
+} from '../errorLogger';
 import { OmniIconButton } from './OmniIcons';
 
 const GrowthChartCard = lazy(() =>
@@ -120,6 +121,8 @@ export const CompanionPanel = memo(function CompanionPanel({
   const [prompt, setPrompt] = useState('');
   const [thinking, setThinking] = useState(false);
   const [reply, setReply] = useState<{ text: string; source: 'workers-ai' | 'local-sprite' } | null>(null);
+  const [showErrorLogs, setShowErrorLogs] = useState(false);
+  const [errorLogs, setErrorLogs] = useState<readonly ClientErrorEntry[]>(() => getClientErrorLogs());
   const [realizationInput, setRealizationInput] = useState('');
   const [echoCursor, setEchoCursor] = useState(0);
 
@@ -580,6 +583,98 @@ export const CompanionPanel = memo(function CompanionPanel({
               onInvokeSocketedRune={onInvokeSocketedRune}
             />
           </Suspense>
+
+          {/* 系統錯誤日誌與診斷面板 */}
+          <div className="citadel-panel space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[var(--gold-dark)]">
+                🩺 {locale === 'en' ? 'Error Logs & Diagnostics' : '系統錯誤日誌與診斷'}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                    errorLogs.length === 0
+                      ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                      : 'bg-amber-50 border-amber-400 text-amber-800'
+                  }`}
+                >
+                  {errorLogs.length === 0
+                    ? locale === 'en'
+                      ? 'Healthy (0)'
+                      : '正常 (0)'
+                    : `${errorLogs.length} 筆`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorLogs(getClientErrorLogs());
+                    setShowErrorLogs((v) => !v);
+                  }}
+                  className="citadel-btn-ghost !py-0.5 !px-2 !text-[10px]"
+                >
+                  {showErrorLogs ? (locale === 'en' ? 'Hide' : '收合') : locale === 'en' ? 'Inspect' : '檢視'}
+                </button>
+              </div>
+            </div>
+
+            {showErrorLogs && (
+              <div className="space-y-2 pt-1 border-t border-[var(--border-line)]">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([exportClientErrorLogsJson()], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `omnicitadel-error-logs-${Date.now()}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="citadel-btn-ghost !py-1 !px-2 !text-[10px]"
+                  >
+                    ⬇ {locale === 'en' ? 'Export JSON' : '匯出 JSON'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearClientErrorLogs();
+                      setErrorLogs([]);
+                      onShowToast(locale === 'en' ? 'Error logs cleared' : '✓ 已清空本地錯誤日誌');
+                    }}
+                    className="citadel-btn-ghost !py-1 !px-2 !text-[10px]"
+                  >
+                    🗑 {locale === 'en' ? 'Clear' : '清空'}
+                  </button>
+                </div>
+
+                {errorLogs.length === 0 ? (
+                  <div className="text-[11px] citadel-sans text-[var(--ink-muted)]">
+                    {locale === 'en'
+                      ? 'No runtime errors or AI fallback warnings recorded.'
+                      : '目前無任何執行期錯誤或異常紀錄。'}
+                  </div>
+                ) : (
+                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                    {errorLogs.slice(0, 12).map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="rounded-lg border border-[var(--border-line)] bg-[#fffdf7] px-2 py-1.5 text-[10.5px] citadel-sans"
+                      >
+                        <div className="flex items-center justify-between gap-1 text-[9.5px] text-[var(--ink-muted)]">
+                          <span className="font-bold text-amber-800">
+                            [{entry.level.toUpperCase()}] {entry.source}
+                          </span>
+                          <span>{entry.isoTime.slice(11, 19)}</span>
+                        </div>
+                        <div className="text-[var(--ink)] break-all mt-0.5">{entry.message}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
