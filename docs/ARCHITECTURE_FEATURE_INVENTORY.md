@@ -25,7 +25,7 @@
 4. **`omnicard_tcg`**：OmniCard_TCG 萬能卡牌（`cardCode`、`expansion`、`C`–`SEC`、`summonSource`、`ownedCount`）。
 5. **`karma_truth_log`**：5T 真相鎖與業力稽核軌跡（`TRUTH_LOCK` / `ALCHEMY` / `SUMMON` 與 `5T-XXXXXXXX` 雜湊指紋）。
 6. **`second_brain`**：第二大腦筆記 (`semantic`)、隨手記 (`episodic`)、主堡日誌 (`chronicle`) 與精力效價快照 (`emotion`)。
-7. **`rune_sprite_signal`**：異界符文串接通道 (`otherworld_rune`)、聖靈 SSE 串流 (`sprite_sse`) 與跨分頁接力 (`broadcast_relay`)。
+7. **`rune_gennie_signal`**：異界符文串接通道 (`otherworld_rune`)、OmniGennie SSE 串流 (`gennie_sse`) 與跨分頁接力 (`broadcast_relay`)。
 8. **`entropy_evolution`**：每週熵減煉金、星輝召喚數、協力週 Boss 傷害與星盤演化指標 (`entropyScore`)。
 
 ---

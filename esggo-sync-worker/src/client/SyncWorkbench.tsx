@@ -3,8 +3,8 @@ import type { User } from '@supabase/supabase-js';
 import { SyncClient } from './syncClient';
 import { useSyncByType } from './useSyncByType';
 import { usePersonalMetrics } from './usePersonalMetrics';
-import { evaluateOmniSprite } from './omniSprite';
-import { OmniSpriteOrb } from './OmniSpriteOrb';
+import { evaluateOmniGennie } from './omniSprite';
+import { OmniGennieOrb } from './OmniSpriteOrb';
 import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
 import {
@@ -68,7 +68,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const cards = useSyncByType(client, 'omnicard_tcg');
   const auditLogs = useSyncByType(client, 'karma_truth_log');
   const memories = useSyncByType(client, 'second_brain');
-  const comms = useSyncByType(client, 'rune_sprite_signal');
+  const comms = useSyncByType(client, 'rune_gennie_signal');
   const evolutions = useSyncByType(client, 'entropy_evolution');
 
   const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
@@ -200,7 +200,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   useSupabaseRealtime('omnicard_tcg', () => void cards.refresh());
   useSupabaseRealtime('karma_truth_log', () => void auditLogs.refresh());
   useSupabaseRealtime('second_brain', () => void memories.refresh());
-  useSupabaseRealtime('rune_sprite_signal', () => void comms.refresh());
+  useSupabaseRealtime('rune_gennie_signal', () => void comms.refresh());
   useSupabaseRealtime('entropy_evolution', () => void evolutions.refresh());
 
   // 清理 BroadcastChannel
@@ -208,7 +208,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
 
   const metricsSummary = usePersonalMetrics(memories.items, tasks.items, auditLogs.items);
   const spriteBriefing = useMemo(
-    () => evaluateOmniSprite(memories.items, tasks.items, valence),
+    () => evaluateOmniGennie(memories.items, tasks.items, valence),
     [memories.items, tasks.items, valence]
   );
 
@@ -269,19 +269,19 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       await auditLogs.upsert(`audit-auto-${Date.now()}-${stale.id}`, {
         action: 'DELETE',
         targetEntityId: stale.id,
-        actorId: 'omni-sprite',
-        sourceOrigin: 'omnisprite-auto-organize',
+        actorId: 'omni-gennie',
+        sourceOrigin: 'omnigennie-auto-organize',
         summary: `萬能精靈自動熵減歸檔：${preview}`,
       });
     }
 
     await handleVerifyMerkle();
 
-    await auditLogs.upsert(`audit-sprite-${Date.now()}`, {
+    await auditLogs.upsert(`audit-gennie-${Date.now()}`, {
       action: 'VERIFY',
       targetEntityId: 'personal-workbench',
-      actorId: 'omni-sprite',
-      sourceOrigin: 'omnisprite-auto-organize',
+      actorId: 'omni-gennie',
+      sourceOrigin: 'omnigennie-auto-organize',
       summary: `精靈完成巡檢（模式：${spriteBriefing.suggestedAction}，清理 ${spriteBriefing.staleInboxItems.length} 筆碎片）`,
     });
     showToast(
@@ -911,8 +911,8 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
             <button
               type="button"
               onClick={() => (onOpenRpg ? onOpenRpg() : setView('rpg'))}
-              title={locale === 'en' ? 'Return to OmniSprite RPG' : '返回萬能精靈 RPG'}
-              aria-label={locale === 'en' ? 'OmniSprite RPG' : '萬能精靈 RPG'}
+              title={locale === 'en' ? 'Return to OmniGennie RPG' : '返回萬能精靈 RPG'}
+              aria-label={locale === 'en' ? 'OmniGennie RPG' : '萬能精靈 RPG'}
               className="h-9 px-2.5 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#b58c22] hover:brightness-110 text-slate-950 text-xs font-bold transition shadow-sm flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <OmniSvgIcon name="icon-nav-hub" size={16} filled />
@@ -1697,7 +1697,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
           {/* 右側常駐智慧幕僚欄（4 cols，桌機 sticky） */}
           <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
             {/* 1. 萬能精靈 360° 智慧幕僚卡 */}
-            <OmniSpriteOrb
+            <OmniGennieOrb
               briefing={spriteBriefing}
               isLocked={isLocked}
               locale={locale}

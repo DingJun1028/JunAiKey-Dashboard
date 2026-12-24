@@ -2860,7 +2860,7 @@ export async function hydrateRpgFromCloud(localState: RpgAppState): Promise<RpgA
   const [chRes, achRes, insRes, comRes, cardsRes, bldRes] = await Promise.all([
     fetchJson('/api/rpg/character'),
     fetchJson('/api/rpg/achievements'),
-    fetchJson('/api/rpg/sprite/insights'),
+    fetchJson('/api/rpg/gennie/insights'),
     fetchJson('/api/rpg/community'),
     fetchJson('/api/rpg/cards'),
     fetchJson('/api/rpg/buildings'),
@@ -2939,7 +2939,7 @@ export async function askSpriteCloudOrLocal(
     const enrichedPrompt = `${prompt}\n\n[全盤系統即時脈絡]\n${buildCompactCloudSystemContext(state)}`;
     if (onStreamChunk) {
       try {
-        const streamRes = await fetch(`${API_BASE}/api/sprite/think/stream`, {
+        const streamRes = await fetch(`${API_BASE}/api/gennie/think/stream`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -2985,7 +2985,7 @@ export async function askSpriteCloudOrLocal(
       }
     }
     try {
-      const res = await fetch(`${API_BASE}/api/sprite/think`, {
+      const res = await fetch(`${API_BASE}/api/gennie/think`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -3581,7 +3581,7 @@ export function buildIcsFromQuests(state: RpgAppState): string {
       ].join('\r\n');
     }
   );
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JunAiKey//OmniSprite RPG//ZH', ...events, 'END:VCALENDAR'].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JunAiKey//OmniGennie RPG//ZH', ...events, 'END:VCALENDAR'].join('\r\n');
 }
 
 export function buildNotionMarkdown(state: RpgAppState): string {
@@ -3735,7 +3735,7 @@ export async function compileArticleWithAiOrLocal(
   if (!token || rawText.trim().length < 20) return localDraft;
 
   try {
-    const res = await fetch(`${API_BASE}/api/sprite/think`, {
+    const res = await fetch(`${API_BASE}/api/gennie/think`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -4004,7 +4004,7 @@ export async function askKnowledgeCloneCloudOrLocal(
     const contextLines = local.citations
       .map((c, idx) => `[${idx + 1}] ${c.title} (${c.tags.join(' ')}): ${c.excerpt}`)
       .join('\n');
-    const res = await fetch(`${API_BASE}/api/sprite/think`, {
+    const res = await fetch(`${API_BASE}/api/gennie/think`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

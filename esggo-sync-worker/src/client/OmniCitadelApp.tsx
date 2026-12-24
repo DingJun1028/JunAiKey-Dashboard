@@ -1458,7 +1458,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     setState((prev) => recordRealization(prev, text));
     playHarmonicChime(640, 0.22);
     showToast(`✧ 已銘刻萬能精靈體悟 (+20 ${wv.vocab.xp} · +30 精靈共鳴)`);
-    void pushRpgCloudEvent('/api/rpg/sprite/realize', { insight: text });
+    void pushRpgCloudEvent('/api/rpg/gennie/realize', { insight: text });
   };
 
   const handleSpriteAsked = useCallback(() => {
@@ -2748,9 +2748,9 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       {
         id: 'cycle-form',
         glyph: '✦',
-        label: locale === 'en' ? 'Cycle Sprite Form' : '切換精靈四重形態',
+        label: locale === 'en' ? 'Cycle Gennie Form' : '切換精靈四重形態',
         hint: 'Alt+F',
-        keywords: 'form sprite theme 形態',
+        keywords: 'form gennie sprite theme 形態',
         run: cycleForm,
       },
       {
@@ -3323,7 +3323,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         type="button"
                         onClick={cycleForm}
                         className="citadel-avatar-ring !w-[68px] !h-[68px] shrink-0 overflow-hidden !p-0.5 relative"
-                        title={locale === 'en' ? 'Cycle Sprite Form (Alt+F)' : '點擊切換四重形態 (Alt+F)'}
+                        title={locale === 'en' ? 'Cycle Gennie Form (Alt+F)' : '點擊切換四重形態 (Alt+F)'}
                       >
                         <img
                           src="art/hero-01-hermes.webp"

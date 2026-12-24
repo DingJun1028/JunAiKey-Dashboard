@@ -213,7 +213,7 @@ export function projectStateToCoreEnvelopes(
     },
   });
 
-  // 7. rune_sprite_signal ← 已插入的異界符文集成通道 & 聖靈訊號
+  // 7. rune_gennie_signal ← 已插入的異界符文集成通道 & OmniGennie 訊號
   const socketedCount = state.runeSlots.filter(Boolean).length;
   for (const runeId of state.runeSlots) {
     if (!runeId) continue;
@@ -221,7 +221,7 @@ export function projectStateToCoreEnvelopes(
     if (!rune) continue;
     candidates.push({
       id: `rpg-rune-${rune.id}`,
-      entityType: 'rune_sprite_signal',
+      entityType: 'rune_gennie_signal',
       origin: ORIGIN,
       timestamp: now,
       meta: {
@@ -250,7 +250,7 @@ export function projectStateToCoreEnvelopes(
         raidBossDamage: state.weeklyRaidBoss
           ? Math.max(0, state.weeklyRaidBoss.maxHp - state.weeklyRaidBoss.currentHp)
           : 0,
-        spriteXpGain: state.spriteXp,
+        gennieXpGain: state.spriteXp,
       },
       improvements: [
         weekly.topInsight,
@@ -269,7 +269,7 @@ export function projectStateToCoreEnvelopes(
     omnicard_tcg: 0,
     karma_truth_log: 0,
     second_brain: 0,
-    rune_sprite_signal: 0,
+    rune_gennie_signal: 0,
     entropy_evolution: 0,
   };
   let rejectedCount = 0;

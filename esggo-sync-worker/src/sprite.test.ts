@@ -6,7 +6,7 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { getUser: getUserMock } }),
 }));
 
-describe('POST /api/sprite/think (Cloudflare Workers AI)', () => {
+describe('POST /api/gennie/think (Cloudflare Workers AI)', () => {
   const aiRunMock = vi.fn();
   const env: Env = {
     REGION: 'ap-east-1',
@@ -24,7 +24,7 @@ describe('POST /api/sprite/think (Cloudflare Workers AI)', () => {
   it('缺少有效 JWT 時應回傳 401', async () => {
     const app = createWorkerApp(() => ({} as never));
     const res = await app.request(
-      '/api/sprite/think',
+      '/api/gennie/think',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -44,7 +44,7 @@ describe('POST /api/sprite/think (Cloudflare Workers AI)', () => {
     getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
     const app = createWorkerApp(() => ({} as never));
     const res = await app.request(
-      '/api/sprite/think',
+      '/api/gennie/think',
       {
         method: 'POST',
         headers: {
@@ -69,7 +69,7 @@ describe('POST /api/sprite/think (Cloudflare Workers AI)', () => {
 
     const app = createWorkerApp(() => ({} as never));
     const res = await app.request(
-      '/api/sprite/think',
+      '/api/gennie/think',
       {
         method: 'POST',
         headers: {

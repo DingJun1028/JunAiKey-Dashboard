@@ -15,6 +15,28 @@ CREATE TABLE IF NOT EXISTS public.omniesggo_master (
 CREATE INDEX IF NOT EXISTS idx_omniesggo_master_entity_type
   ON public.omniesggo_master (entity_type);
 
+-- 1b. v2 八大實體約束與舊資料正規化
+ALTER TABLE public.omniesggo_master
+  DROP CONSTRAINT IF EXISTS chk_omniesggo_master_entity_type_v2;
+
+ALTER TABLE public.omniesggo_master
+  ADD CONSTRAINT chk_omniesggo_master_entity_type_v2
+  CHECK (
+    entity_type IN (
+      'quest_dispatch',
+      'economy_pulse',
+      'citadel_layout',
+      'omnicard_tcg',
+      'karma_truth_log',
+      'second_brain',
+      'rune_gennie_signal',
+      'entropy_evolution'
+    )
+  );
+
+COMMENT ON TABLE public.omniesggo_master IS
+  'JunAiKey v2 單表多實體：quest_dispatch, economy_pulse, citadel_layout, omnicard_tcg, karma_truth_log, second_brain, rune_gennie_signal, entropy_evolution';
+
 -- 2. 啟用 RLS（啟用後預設拒絕所有未授權請求）
 ALTER TABLE public.omniesggo_master ENABLE ROW LEVEL SECURITY;
 

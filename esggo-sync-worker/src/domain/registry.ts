@@ -163,11 +163,11 @@ export const SecondBrainMetaSchema = Type.Object({
 
 export type SecondBrainMeta = Static<typeof SecondBrainMetaSchema>;
 
-/** 實體 7：rune_sprite_signal（異界符文串接與聖靈 SSE 訊號） */
-export const RuneSpriteSignalMetaSchema = Type.Object({
+/** 實體 7：rune_gennie_signal（異界符文串接與 OmniGennie SSE 訊號） */
+export const RuneGennieSignalMetaSchema = Type.Object({
   channel: Type.Union([
     Type.Literal('otherworld_rune'),
-    Type.Literal('sprite_sse'),
+    Type.Literal('gennie_sse'),
     Type.Literal('broadcast_relay'),
     Type.Literal('outbound'),
   ]),
@@ -185,7 +185,7 @@ export const RuneSpriteSignalMetaSchema = Type.Object({
   ),
 });
 
-export type RuneSpriteSignalMeta = Static<typeof RuneSpriteSignalMetaSchema>;
+export type RuneGennieSignalMeta = Static<typeof RuneGennieSignalMetaSchema>;
 
 /** 實體 8：entropy_evolution（熵減煉金、協力週 Boss 與星盤演化） */
 export const EntropyEvolutionMetaSchema = Type.Object({
@@ -195,7 +195,7 @@ export const EntropyEvolutionMetaSchema = Type.Object({
     starlightSummons: Type.Integer({ minimum: 0 }),
     alchemyShards: Type.Integer({ minimum: 0 }),
     raidBossDamage: Type.Integer({ minimum: 0 }),
-    spriteXpGain: Type.Integer({ minimum: 0 }),
+    gennieXpGain: Type.Integer({ minimum: 0 }),
   }),
   improvements: Type.Array(Type.String()),
   entropyScore: Type.Number({ minimum: 0, maximum: 1 }),
@@ -215,7 +215,7 @@ export const EntityTypeSchema = Type.Union([
   Type.Literal('omnicard_tcg'),
   Type.Literal('karma_truth_log'),
   Type.Literal('second_brain'),
-  Type.Literal('rune_sprite_signal'),
+  Type.Literal('rune_gennie_signal'),
   Type.Literal('entropy_evolution'),
 ]);
 
@@ -244,7 +244,7 @@ export const META_SCHEMAS = {
   omnicard_tcg: OmniCardTcgMetaSchema,
   karma_truth_log: KarmaTruthLogMetaSchema,
   second_brain: SecondBrainMetaSchema,
-  rune_sprite_signal: RuneSpriteSignalMetaSchema,
+  rune_gennie_signal: RuneGennieSignalMetaSchema,
   entropy_evolution: EntropyEvolutionMetaSchema,
 } as const;
 
@@ -255,7 +255,7 @@ export const ENVELOPE_SCHEMAS = {
   omnicard_tcg: createEnvelopeSchema('omnicard_tcg', OmniCardTcgMetaSchema),
   karma_truth_log: createEnvelopeSchema('karma_truth_log', KarmaTruthLogMetaSchema),
   second_brain: createEnvelopeSchema('second_brain', SecondBrainMetaSchema),
-  rune_sprite_signal: createEnvelopeSchema('rune_sprite_signal', RuneSpriteSignalMetaSchema),
+  rune_gennie_signal: createEnvelopeSchema('rune_gennie_signal', RuneGennieSignalMetaSchema),
   entropy_evolution: createEnvelopeSchema('entropy_evolution', EntropyEvolutionMetaSchema),
 } as const;
 
@@ -279,7 +279,7 @@ const COMPILED_VALIDATORS: {
   omnicard_tcg: TypeCompiler.Compile(ENVELOPE_SCHEMAS.omnicard_tcg),
   karma_truth_log: TypeCompiler.Compile(ENVELOPE_SCHEMAS.karma_truth_log),
   second_brain: TypeCompiler.Compile(ENVELOPE_SCHEMAS.second_brain),
-  rune_sprite_signal: TypeCompiler.Compile(ENVELOPE_SCHEMAS.rune_sprite_signal),
+  rune_gennie_signal: TypeCompiler.Compile(ENVELOPE_SCHEMAS.rune_gennie_signal),
   entropy_evolution: TypeCompiler.Compile(ENVELOPE_SCHEMAS.entropy_evolution),
 };
 
@@ -334,7 +334,7 @@ export function routeIncomingSync(raw: unknown): Result<Immutable<AnyEntityEnvel
     type === 'omnicard_tcg' ||
     type === 'karma_truth_log' ||
     type === 'second_brain' ||
-    type === 'rune_sprite_signal' ||
+    type === 'rune_gennie_signal' ||
     type === 'entropy_evolution'
   ) {
     return validateWithMeta(type, raw);
@@ -357,7 +357,7 @@ const COMPILED_META_VALIDATORS = {
   omnicard_tcg: TypeCompiler.Compile(META_SCHEMAS.omnicard_tcg),
   karma_truth_log: TypeCompiler.Compile(META_SCHEMAS.karma_truth_log),
   second_brain: TypeCompiler.Compile(META_SCHEMAS.second_brain),
-  rune_sprite_signal: TypeCompiler.Compile(META_SCHEMAS.rune_sprite_signal),
+  rune_gennie_signal: TypeCompiler.Compile(META_SCHEMAS.rune_gennie_signal),
   entropy_evolution: TypeCompiler.Compile(META_SCHEMAS.entropy_evolution),
 } as const;
 

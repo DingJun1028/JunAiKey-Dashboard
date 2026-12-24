@@ -224,7 +224,7 @@ async function tryCloudAiRewrite(instruction: string, content: string): Promise<
     if (!token) return null;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 7500);
-    const res = await fetch(`${API_BASE}/api/sprite/think`, {
+    const res = await fetch(`${API_BASE}/api/gennie/think`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -16,7 +16,7 @@ const QUICK_PROMPTS = [
   { key: 'card', glyph: '🃏', zh: '卡牌解析', en: 'Cards', query: '卡牌解析' },
 ] as const;
 
-export function OmniSpriteOrb({
+export function OmniGennieOrb({
   briefing,
   isLocked,
   locale = 'zh-TW',
@@ -63,7 +63,7 @@ export function OmniSpriteOrb({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-bold text-[#ebd49a] tracking-wide">
-                {locale === 'en' ? 'OmniSprite Strategist' : '萬能精靈 · 360° 智慧幕僚'}
+                {locale === 'en' ? 'OmniGennie Strategist' : '萬能精靈 · 360° 智慧幕僚'}
               </span>
               <span className="px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[9.5px] font-semibold text-cyan-200 uppercase">
                 {briefing.suggestedAction}
@@ -114,7 +114,7 @@ export function OmniSpriteOrb({
           onKeyDown={(e) => e.key === 'Enter' && void askQuery(prompt)}
           placeholder={
             locale === 'en'
-              ? 'Ask OmniSprite anything or "analyze Athena"...'
+              ? 'Ask OmniGennie anything or "analyze Athena"...'
               : '問精靈：策略、排程，或「解析 雅典娜」…'
           }
           className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/35 border border-white/15 text-xs text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0abab5]"
@@ -133,7 +133,7 @@ export function OmniSpriteOrb({
       {aiReply && (
         <div className="px-3 py-2.5 rounded-xl bg-black/40 border border-[#0abab5]/35 text-xs text-cyan-50 leading-relaxed space-y-1">
           <div className="flex items-center justify-between text-[10px] text-[#0abab5] font-bold">
-            <span>✦ {locale === 'en' ? 'OmniSprite Tactical Advice' : '萬能精靈全盤回覆'}</span>
+            <span>✦ {locale === 'en' ? 'OmniGennie Tactical Advice' : '萬能精靈全盤回覆'}</span>
             <button
               type="button"
               onClick={() => setAiReply(null)}
@@ -149,3 +149,6 @@ export function OmniSpriteOrb({
     </aside>
   );
 }
+
+/** @deprecated Use OmniGennieOrb */
+export const OmniSpriteOrb = OmniGennieOrb;

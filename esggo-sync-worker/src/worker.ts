@@ -96,13 +96,16 @@ export function createWorkerApp(
   app.use('/api/junaikey*', supabaseAuthMiddleware);
 
   // 3. Cloudflare Workers AI 推理：嚴格限制每分鐘最多 10 次
-  app.use('/api/sprite*', supabaseAuthMiddleware);
-  app.use('/api/rpg*', supabaseAuthMiddleware);
-  app.use('/api/sprite*', createRateLimitMiddleware({
+  const gennieRateLimit = createRateLimitMiddleware({
     windowMs: 60_000,
     maxRequests: 10,
-    bucketPrefix: 'sprite-ai',
-  }));
+    bucketPrefix: 'gennie-ai',
+  });
+  app.use('/api/gennie*', supabaseAuthMiddleware);
+  app.use('/api/sprite*', supabaseAuthMiddleware);
+  app.use('/api/rpg*', supabaseAuthMiddleware);
+  app.use('/api/gennie*', gennieRateLimit);
+  app.use('/api/sprite*', gennieRateLimit);
 
   // 單表多實體統一寫入入口
   app.post('/api/sync', async (c) => {
@@ -647,15 +650,15 @@ export function createWorkerApp(
     return c.json({ ok: true, character: data }, 200);
   });
 
-  // 萬能精靈體悟 → 世界觀演進
-  app.get('/api/rpg/sprite/insights', async (c) => {
+  // 萬能精靈 (OmniGennie) 體悟 → 世界觀演進
+  const handleGetGennieInsights = async (c: any) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
     const { data, error } = await sb.from('rpg_sprite_insights').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (error) return c.json({ ok: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, 500);
     return c.json({ ok: true, insights: data ?? [] }, 200);
-  });
-  app.post('/api/rpg/sprite/realize', async (c) => {
+  };
+  const handlePostGennieRealize = async (c: any) => {
     const userId = c.get('userId');
     const body = await c.req.json().catch(() => null);
     const insight = String(body?.insight ?? '').trim();
@@ -671,9 +674,13 @@ export function createWorkerApp(
     realizations.push(insight);
     vocab.realizations = realizations;
     await sb.from('rpg_worldviews').upsert({ user_id: userId, code, name: wv?.name ?? '萬能元鑰・始源', vocab }, { onConflict: 'user_id,code' });
-    await grantCharacterXp(sb, userId, 20, 'sprite_realization', 30);
+    await grantCharacterXp(sb, userId, 20, 'gennie_realization', 30);
     return c.json({ ok: true, insight }, 200);
-  });
+  };
+  app.get('/api/rpg/gennie/insights', handleGetGennieInsights);
+  app.post('/api/rpg/gennie/realize', handlePostGennieRealize);
+  app.get('/api/rpg/sprite/insights', handleGetGennieInsights);
+  app.post('/api/rpg/sprite/realize', handlePostGennieRealize);
 
   // 維度檔案庫目錄（collections_catalog）
   app.get('/api/rpg/catalog', async (c) => {
@@ -690,7 +697,7 @@ export function createWorkerApp(
     const service = new SyncService(storageFactory(c.env));
     const allTypes: EntityType[] = [
       'quest_dispatch', 'economy_pulse', 'citadel_layout', 'omnicard_tcg',
-      'karma_truth_log', 'second_brain', 'rune_sprite_signal', 'entropy_evolution',
+      'karma_truth_log', 'second_brain', 'rune_gennie_signal', 'entropy_evolution',
     ];
     const result: Record<string, unknown> = {};
     for (const type of allTypes) {
@@ -863,19 +870,19 @@ export function createWorkerApp(
     return c.json({ ok: true, flow }, 200);
   });
 
-  // ---- 萬能精靈 (OmniSprite) AI 推理端點 ----
-  app.post('/api/sprite/think', async (c) => {
+  // ---- 萬能精靈 (OmniGennie) AI 推理端點 ----
+  const handleGennieThink = async (c: any) => {
     const raw = await c.req.json().catch(() => null);
     if (!validateSpriteThink.Check(raw)) {
       return c.json(
-        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid sprite prompt payload' } },
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid gennie prompt payload' } },
         400
       );
     }
 
     const ai = new AiService({ ai: c.env.AI });
     const systemPrompt = [
-      '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniSprite)」。',
+      '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniGennie)」。',
       '你深度掌握系統全局：玩家固定扮演光輝陣營荷米斯（本命 60 技能星盤）＋血誓同盟化身（雅典娜/機甲索爾/量子拉/天照大御神 60 技能星盤）、3×5 戰術矩陣、💎元素水晶出牌與🔷法力施法、STR/VIT/INT/WIS/LUK 任務星盤印記、以及四大神域被動放置。',
       '請以繁體中文條理俐落地回答，優先給出：① 最佳策略、② 明確下一步、③ 必要時的戰況結算或卡牌連攜解析。',
       `使用者目前精力效價 (valence): ${raw.valence}（-1 疲憊 ~ 1 高能）`,
@@ -893,21 +900,24 @@ export function createWorkerApp(
       }),
       200
     );
-  });
+  };
 
-  // ---- 萬能精靈 (OmniSprite) SSE 串流端點 ----
-  app.post('/api/sprite/think/stream', async (c) => {
+  app.post('/api/gennie/think', handleGennieThink);
+  app.post('/api/sprite/think', handleGennieThink);
+
+  // ---- 萬能精靈 (OmniGennie) SSE 串流端點 ----
+  const handleGennieThinkStream = async (c: any) => {
     const raw = await c.req.json().catch(() => null);
     if (!validateSpriteThink.Check(raw)) {
       return c.json(
-        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid sprite prompt payload' } },
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid gennie prompt payload' } },
         400
       );
     }
 
     const ai = new AiService({ ai: c.env.AI });
     const systemPrompt = [
-      '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniSprite)」。',
+      '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniGennie)」。',
       `使用者精力效價: ${raw.valence}｜待辦: ${raw.pendingTaskCount}｜滯留: ${raw.staleInboxCount}`,
     ].join('\n');
     const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 420 });
@@ -935,7 +945,10 @@ export function createWorkerApp(
         Connection: 'keep-alive',
       },
     });
-  });
+  };
+
+  app.post('/api/gennie/think/stream', handleGennieThinkStream);
+  app.post('/api/sprite/think/stream', handleGennieThinkStream);
 
   // ---- 熵減煉金術 (Entropy Alchemy) ----
   app.post('/api/rpg/entropy-alchemy', async (c) => {

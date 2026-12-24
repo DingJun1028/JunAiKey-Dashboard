@@ -19,7 +19,7 @@
 
 ### 1. OmniCitadel RPG 養成與工作台
 - **五維屬性與動態 XP 曲線**：追蹤 `STR` / `INT` / `VIT` / `CHA` / `WIS`，結合動態階梯經驗曲線 (`xpRequiredForHeroLevel` / `xpRequiredForSpriteLevel`) 與連勝倍率 (`computeStreakXpMultiplier`)。
-- **萬能精靈 (OmniSprite) 與 SSE 串流推理**：支援 Cloudflare Workers AI (`POST /api/sprite/think` 與 `POST /api/sprite/think/stream` SSE)，並隨經驗值進化階段（`萬能微光` -> `維度使徒` -> `創世元鑰`）。
+- **萬能精靈 (OmniGennie) 與 SSE 串流推理**：支援 Cloudflare Workers AI (`POST /api/gennie/think` 與 `POST /api/gennie/think/stream` SSE，並相容 `/api/sprite/*`)，並隨經驗值進化階段（`萬能微光` -> `維度使徒` -> `創世元鑰`）。
 - **10 大獨創機制 (`omniInnovations.ts` / `InnovationsPanel.tsx`)**：
   1. **熵減煉金爐 (Entropy Alchemy)**：將擱置任務鍛造為經驗結晶 (`shards`) 並寫入後端紀錄 (`POST /api/rpg/entropy-alchemy`)。
   2. **效價天氣系統 (Valence Weather)**：依據精力效價 (`valence`) 動態切換工作台光影與氣候主題 (`data-weather`)。
@@ -64,7 +64,7 @@
    ├─ supabaseAuthMiddleware (JWT 驗證) + RateLimiterDO (Durable Objects 限流)
    ├─ POST /api/sync                  ──► TypeBox AOT 驗證 + Object.freeze() ──► Supabase omniesggo_master
    ├─ GET  /api/sync/:type            ──► 依 entityType 讀取單表集合
-   ├─ POST /api/sprite/think(/stream) ──► Cloudflare Workers AI (env.AI) 串流推理
+   ├─ POST /api/gennie/think(/stream) ──► Cloudflare Workers AI (env.AI) 串流推理
    ├─ /api/rpg/*                      ──► 角色、任務、習慣、煉金、代理分派 API
    ├─ SYNC_QUEUE (CF Queues)          ──► omniesggo-sync-events 非同步批次處理
    └─ scheduled Cron (0 16 * * *)     ──► 每日熵減排程觸發
@@ -90,7 +90,7 @@
 | `omnicard_tcg` | OmniCreate, OmniLearning | OmniCard_TCG 萬能卡牌（`cardCode`、`expansion`、`C`–`SEC` 稀有度、`summonSource` 星輝召喚來源、`ownedCount`） |
 | `karma_truth_log` | OmniGovern, OmniMemory | 5T 真相鎖與業力稽核軌跡（`TRUTH_LOCK` / `ALCHEMY` / `SUMMON` 與 `5T-XXXXXXXX` 雜湊指紋） |
 | `second_brain` | OmniMemory, OmniCognition, OmniEmotion | 第二大腦筆記 (`semantic`)、隨手記 (`episodic`)、主堡日誌 (`chronicle`)、精力效價快照 (`emotion`) |
-| `rune_sprite_signal` | OmniComm, OmniPerception | 異界符文串接通道 (`otherworld_rune`)、聖靈 SSE 串流 (`sprite_sse`) 與跨分頁接力 (`broadcast_relay`) |
+| `rune_gennie_signal` | OmniComm, OmniPerception | 異界符文串接通道 (`otherworld_rune`)、OmniGennie SSE 串流 (`gennie_sse`) 與跨分頁接力 (`broadcast_relay`) |
 | `entropy_evolution` | OmniEvolve, OmniLearning | 每週熵減煉金、星輝召喚數、協力週 Boss 傷害與星盤演化指標 (`entropyScore`) |
 
 ---
@@ -138,7 +138,7 @@ JunAiKey-Dashboard/
 
 ## API 系統總覽
 
-Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts`)，完整規格見 `esggo-sync-worker/openapi.yaml`。除 `/health` 外，所有 `/api/*` 端點皆需帶入 `Authorization: Bearer <SUPABASE_JWT>`，並受 **CORS 白名單**、**128KB Payload 上限** 與 **`RateLimiterDO` Durable Objects 限流**（`/api/sync*` 每分鐘 60 次、`/api/sprite*` 每分鐘 10 次）保護。
+Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts`)，完整規格見 `esggo-sync-worker/openapi.yaml`。除 `/health` 外，所有 `/api/*` 端點皆需帶入 `Authorization: Bearer <SUPABASE_JWT>`，並受 **CORS 白名單**、**128KB Payload 上限** 與 **`RateLimiterDO` Durable Objects 限流**（`/api/sync*` 每分鐘 60 次、`/api/gennie*` 每分鐘 10 次）保護。
 
 ### 1. 健康檢查與單表同步 / 檢索 (`/health`, `/api/sync*`, `/api/search`)
 | Method | 端點 | 說明 |
@@ -149,11 +149,11 @@ Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts`)，完�
 | `GET` | `/api/sync/export` | 匯出完整同步資料快照 |
 | `POST` | `/api/search` | 語意與結構化檢索 |
 
-### 2. 萬能精靈 Workers AI 推理 (`/api/sprite/*`)
+### 2. 萬能精靈 Workers AI 推理 (`/api/gennie/*`)
 | Method | 端點 | 說明 |
 | :--- | :--- | :--- |
-| `POST` | `/api/sprite/think` | Cloudflare Workers AI 個人化推理對話（含精力效價與收件匣狀態） |
-| `POST` | `/api/sprite/think/stream` | Server-Sent Events (SSE) 即時串流推理端點 |
+| `POST` | `/api/gennie/think` | Cloudflare Workers AI 個人化推理對話（含精力效價與收件匣狀態） |
+| `POST` | `/api/gennie/think/stream` | Server-Sent Events (SSE) 即時串流推理端點 |
 
 ### 3. OmniCitadel RPG 系統 API (`/api/rpg/*`)
 | 分類 | Method | 端點 | 說明 |
@@ -163,7 +163,7 @@ Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts`)，完�
 | 日記與記憶 | `GET` / `POST` | `/api/rpg/diary`、`/api/rpg/memories` | 主堡日誌與第二大腦記憶寫入讀取 |
 | 寶庫與圖鑑 | `GET` / `POST` | `/api/rpg/achievements`、`items`、`cards`、`fragments`、`skills`、`buildings`、`badges`、`titles`、`milestones`、`commitments`、`catalog` | 成就、道具、TCG 卡牌、碎片、技能、建築、稱號與承諾契約同步 |
 | 社群與世界觀 | `GET` / `POST` | `/api/rpg/community`、`/api/rpg/community/share`、`/api/rpg/worldviews` | 社群戰報分享與世界觀目錄 |
-| 聖靈與創新機制 | `GET` / `POST` | `/api/rpg/sprite/insights`、`/api/rpg/sprite/realize`、`/api/rpg/entropy-alchemy`、`/api/rpg/agent-dispatch` | 聖靈洞察具現化、熵減煉金結算與 AI 代理背景分派 |
+| 萬能精靈與創新機制 | `GET` / `POST` | `/api/rpg/gennie/insights`、`/api/rpg/gennie/realize`、`/api/rpg/entropy-alchemy`、`/api/rpg/agent-dispatch` | 萬能精靈洞察具現化、熵減煉金結算與 AI 代理背景分派 |
 
 ### 4. JunAiKey 成長層與流程編排 (`/api/junaikey/*`)
 | Method | 端點 | 說明 |
@@ -209,7 +209,7 @@ npm run verify:all
 # 5. 執行 Playwright E2E 測試 (含 390x844 手機版視窗排版驗證)
 npm run test:e2e
 
-# 6. 執行線上環境冒煙測試 (/health, /api/sync, /api/rpg/character, /api/sprite/think)
+# 6. 執行線上環境冒煙測試 (/health, /api/sync, /api/rpg/character, /api/gennie/think)
 npm run smoke:prod
 
 # 7. 部署 Cloudflare Worker

@@ -401,7 +401,7 @@ describe('OmniNote AI Compiler, OmniTag, Knowledge Clone & Ex Nihilo 12 Wu-Zi Ke
     expect(projected.validatedCount).toBeGreaterThanOrEqual(8);
     expect(projected.countsByType.quest_dispatch).toBeGreaterThanOrEqual(1);
     expect(projected.countsByType.second_brain).toBeGreaterThanOrEqual(2);
-    expect(projected.countsByType.rune_sprite_signal).toBeGreaterThanOrEqual(1);
+    expect(projected.countsByType.rune_gennie_signal).toBeGreaterThanOrEqual(1);
     expect(projected.countsByType.omnicard_tcg).toBeGreaterThanOrEqual(1);
     expect(projected.countsByType.entropy_evolution).toBe(1);
 
@@ -427,7 +427,7 @@ import { OMNI_ICON_GROUPS, OMNI_ICON_REGISTRY, getIconLabel } from '../citadel/o
 describe('Citadel i18n, Sound Preference & SVG Icon Design Spec Registry', () => {
   it('supports bilingual zh-TW and en translations and persists sound mute preference', () => {
     expect(tc('appBadge', 'zh-TW')).toContain('萬能精靈');
-    expect(tc('appBadge', 'en')).toBe('OmniSprite RPG');
+    expect(tc('appBadge', 'en')).toBe('OmniGennie RPG');
     expect(tc('iconGuideTitle', 'zh-TW')).toContain('Icon');
     expect(tc('iconGuideTitle', 'en')).toContain('Icon Guide');
 

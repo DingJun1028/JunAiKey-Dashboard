@@ -40,7 +40,7 @@
           "type": "string"
         },
         {
-          "const": "rune_sprite_signal",
+          "const": "rune_gennie_signal",
           "type": "string"
         },
         {

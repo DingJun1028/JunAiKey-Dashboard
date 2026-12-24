@@ -174,7 +174,7 @@ export const CompanionPanel = memo(function CompanionPanel({
   const handleRealize = () => {
     const clean = realizationInput.trim();
     if (!clean) {
-      onShowToast(locale === 'en' ? 'Please enter a Sprite realization' : '請先輸入萬能精靈的新體悟');
+      onShowToast(locale === 'en' ? 'Please enter a Gennie realization' : '請先輸入萬能精靈的新體悟');
       return;
     }
     onRecordRealization(clean);
@@ -238,7 +238,7 @@ export const CompanionPanel = memo(function CompanionPanel({
                 </span>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[var(--gold-dark)] truncate">
-                    {locale === 'en' ? 'OmniSprite' : '萬能精靈'} · {wv.companionName}
+                    {locale === 'en' ? 'OmniGennie' : '萬能精靈'} · {wv.companionName}
                   </div>
                   <div className="text-[10px] citadel-sans text-[var(--ink-muted)] truncate">
                     Lv.{spriteEvo.level} {spriteEvo.stageName} · {wv.companionTags.slice(0, 2).join(' ')}
@@ -356,7 +356,7 @@ export const CompanionPanel = memo(function CompanionPanel({
                 onKeyDown={(e) => e.key === 'Enter' && void handleAsk()}
                 placeholder={
                   locale === 'en'
-                    ? 'Ask OmniSprite: strategy, next step, or "analyze Athena"...'
+                    ? 'Ask OmniGennie: strategy, next step, or "analyze Athena"...'
                     : '問萬能精靈：最佳策略／結算／輸入「解析 雅典娜」或卡號…'
                 }
                 className="citadel-input !py-1.5 !text-xs"
@@ -374,7 +374,7 @@ export const CompanionPanel = memo(function CompanionPanel({
             {reply && (
               <div className="rounded-lg border border-[var(--accent)] bg-[rgba(0,168,198,0.08)] px-2.5 py-2 text-xs citadel-sans leading-relaxed text-[var(--ink)]">
                 <div className="flex justify-between items-center text-[10px] font-bold text-[var(--accent-dark)] mb-1">
-                  <span>✨ {locale === 'en' ? 'OmniSprite Tactical Reply (+5)' : '萬能精靈全盤分析 (+5 共鳴)'}</span>
+                  <span>✨ {locale === 'en' ? 'OmniGennie Tactical Reply (+5)' : '萬能精靈全盤分析 (+5 共鳴)'}</span>
                   <span>{reply.source === 'workers-ai' ? 'Cloudflare Workers AI' : 'Omniscient Brain'}</span>
                 </div>
                 <p className="whitespace-pre-line">{reply.text}</p>
@@ -665,7 +665,7 @@ export const CompanionPanel = memo(function CompanionPanel({
                   onClick={handleForgeWorldview}
                   className="citadel-btn-primary !py-1.5 !text-xs"
                 >
-                  ✶ {locale === 'en' ? 'Forge & Activate (+25 Sprite XP)' : '鑄造並立即切換 (+25 精靈共鳴)'}
+                  ✶ {locale === 'en' ? 'Forge & Activate (+25 Gennie XP)' : '鑄造並立即切換 (+25 精靈共鳴)'}
                 </button>
               </div>
             )}
@@ -674,7 +674,7 @@ export const CompanionPanel = memo(function CompanionPanel({
           <div className="citadel-panel space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[var(--gold-dark)]">
-                ✧ {locale === 'en' ? 'Sprite Realizations' : '萬能精靈體悟（世界觀演進）'}
+                ✧ {locale === 'en' ? 'Gennie Realizations' : '萬能精靈體悟（世界觀演進）'}
               </span>
               <span className="text-[10px] citadel-sans text-[var(--ink-muted)]">+20 {wv.vocab.xp}</span>
             </div>

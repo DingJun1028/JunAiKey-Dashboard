@@ -1,21 +1,24 @@
 import type { Immutable, EntityEnvelopeMap } from '../domain/registry';
 
-export interface SpriteBriefing {
+export interface GennieBriefing {
   readonly greeting: string;
   readonly focusTip: string;
   readonly staleInboxItems: readonly Immutable<EntityEnvelopeMap['second_brain']>[];
   readonly suggestedAction: 'sprint' | 'recover' | 'alchemy' | 'steady';
 }
 
+/** @deprecated Use GennieBriefing */
+export type SpriteBriefing = GennieBriefing;
+
 /**
- * 萬能精靈核心大腦：分析當下收件匣、任務與精力狀態，給出行動建議
+ * 萬能精靈 (OmniGennie) 核心大腦：分析當下收件匣、任務與精力狀態，給出行動建議
  */
-export function evaluateOmniSprite(
+export function evaluateOmniGennie(
   memories: readonly Immutable<EntityEnvelopeMap['second_brain']>[],
   tasks: readonly Immutable<EntityEnvelopeMap['quest_dispatch']>[],
   valence: number,
   now = Date.now()
-): SpriteBriefing {
+): GennieBriefing {
   const threeDaysAgo = now - 3 * 86_400_000;
   const staleInboxItems = memories.filter(
     (m) => m.meta.kind === 'episodic' && m.timestamp < threeDaysAgo
@@ -57,3 +60,6 @@ export function evaluateOmniSprite(
     suggestedAction: 'steady',
   });
 }
+
+/** @deprecated Use evaluateOmniGennie */
+export const evaluateOmniSprite = evaluateOmniGennie;

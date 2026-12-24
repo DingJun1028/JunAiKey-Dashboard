@@ -155,9 +155,9 @@ describe('Entity Registry Meta Validators (v2 8 Modernized Entities)', () => {
     expect(errors).not.toBeNull();
   });
 
-  it('10. rune_sprite_signal 合法 meta 應通過', () => {
+  it('10. rune_gennie_signal 合法 meta 應通過', () => {
     expect(
-      validateEntityMeta('rune_sprite_signal', {
+      validateEntityMeta('rune_gennie_signal', {
         channel: 'otherworld_rune',
         runeId: 'rune-gmail',
         content: 'Gmail 符文・信使火漆清零結算',
@@ -167,7 +167,7 @@ describe('Entity Registry Meta Validators (v2 8 Modernized Entities)', () => {
       })
     ).toBeNull();
 
-    const errors = validateEntityMeta('rune_sprite_signal', {
+    const errors = validateEntityMeta('rune_gennie_signal', {
       channel: 'invalid',
       content: '',
     });
@@ -183,7 +183,7 @@ describe('Entity Registry Meta Validators (v2 8 Modernized Entities)', () => {
           starlightSummons: 5,
           alchemyShards: 180,
           raidBossDamage: 420,
-          spriteXpGain: 150,
+          gennieXpGain: 150,
         },
         improvements: ['完成星輝召喚門'],
         entropyScore: 0.12,
@@ -192,7 +192,7 @@ describe('Entity Registry Meta Validators (v2 8 Modernized Entities)', () => {
 
     const errors = validateEntityMeta('entropy_evolution', {
       period: '',
-      metrics: { questsCompleted: -1, starlightSummons: -1, alchemyShards: -1, raidBossDamage: -1, spriteXpGain: -1 },
+      metrics: { questsCompleted: -1, starlightSummons: -1, alchemyShards: -1, raidBossDamage: -1, gennieXpGain: -1 },
       improvements: 'not-array',
       entropyScore: 2,
     });

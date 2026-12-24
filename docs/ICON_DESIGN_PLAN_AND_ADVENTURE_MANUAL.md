@@ -72,7 +72,7 @@
 | `icon-spark-promote` | 轉為特急件 | Promote to Quest | 煉金爐 / 筆記片段 | 一鍵將靈感或知識片段轉為現實任務 |
 | `icon-spark-alchemize` | 煉成知識卡 | Alchemize Card | 煉金爐 / 筆記片段 | 將靈感精煉為永久知識卡並成長 12 元素 |
 | `icon-spark-archive` | 熵減歸檔 | Entropy Archive | 煉金爐列 | 溫和封存非急迫靈感並回收原初碎片 |
-| `icon-sprite-ask` | 詢問萬能精靈 | Ask OmniSprite | AI 對話 / 分身問答 | 向萬能精靈或第二大腦知識分身發送任意提問 |
+| `icon-sprite-ask` | 詢問萬能精靈 | Ask OmniGennie | AI 對話 / 分身問答 | 向萬能精靈或第二大腦知識分身發送任意提問 |
 | `icon-echo-refresh` | 重抽時空迴聲 | Refresh Echo | 指揮儀・精靈透鏡 | 重新召喚過去封存的知識卡、體悟或記憶琥珀 |
 | `icon-ai-strategy` | 精靈最佳策略 | AI Best Strategy | 萬能精靈全盤戰術雷達 | 依全系統 11 模組即時診斷輸出最高效益策略 |
 | `icon-ai-next` | 精靈提示下一步 | AI Next Step | 萬能精靈全盤戰術雷達 | 條列優先順序 Top 5 立即執行行動清單 |

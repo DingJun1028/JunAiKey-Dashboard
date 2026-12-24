@@ -64,7 +64,7 @@ const ONBOARDING_STEPS: readonly OnboardingStepDef[] = [
     summaryEn:
       'Engage any quest to counter enemy obstacle cards using 💎 Crystals (strategy hand) and 🔷 Mana (Hero Star Chart active skills).',
     tipZh: '💡 遭遇戰頂部會顯示「✨ 萬能精靈破局建議」，照著推薦出牌可一擊達成完美破局 (+20% XP)！',
-    tipEn: '💡 Follow the live OmniSprite Counter Hint at the top of the encounter for a +20% Perfect Clear!',
+    tipEn: '💡 Follow the live OmniGennie Counter Hint at the top of the encounter for a +20% Perfect Clear!',
   },
   {
     id: 'step-4-real-xp',
@@ -110,11 +110,11 @@ const ONBOARDING_STEPS: readonly OnboardingStepDef[] = [
     stepNo: '07',
     icon: 'icon-ai-strategy',
     titleZh: '插入異界符文＆啟動萬能精靈 360° AI 雷達',
-    titleEn: 'Socket Otherworld Runes & OmniSprite AI Radar',
+    titleEn: 'Socket Otherworld Runes & OmniGennie AI Radar',
     summaryZh:
       '前往【聖典寶庫 → 異界符文】插入 Gmail / Calendar / Notion / GitHub 等 APP 符文開啟完全集成；並在右側指揮儀點擊【最佳策略 / 下一步 / 戰況結算 / 卡牌解析】4 枚 AI 圖示鍵取得全盤戰術指導！',
     summaryEn:
-      'Socket Gmail/Notion/GitHub Runes for app integration, and use the 4 OmniSprite AI Radar icon buttons for Strategy, Next Steps, Settlement & Card Analysis.',
+      'Socket Gmail/Notion/GitHub Runes for app integration, and use the 4 OmniGennie AI Radar icon buttons for Strategy, Next Steps, Settlement & Card Analysis.',
     tipZh: '💡 長按全站任一 SVG 圖示約 0.5 秒，即可瞬間跳轉本說明中心並高亮該圖示的作用！',
     tipEn: '💡 Long-press any SVG icon (~0.5s) anywhere in the app to jump directly to its entry here!',
   },
