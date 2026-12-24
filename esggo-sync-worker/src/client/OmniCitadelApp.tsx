@@ -4726,7 +4726,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   >
                     <div className="space-y-2 text-[11px] citadel-sans text-[var(--ink-muted)]">
                       <p>
-                        統一整合 12 大核心模組、5T 可信賴閘門與萬能精靈 `/junaikey` 指令介面（支援 `/junaikey`、`/junaikey doctor`、`/junaikey modules`）。
+                        統一整合 12 大核心模組、5T 可信賴閘門與 `/junaikey` 指令介面（支援 `doctor`、`modules`、`cost`、`flow &lt;目標&gt;`、`help`）。
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         <button

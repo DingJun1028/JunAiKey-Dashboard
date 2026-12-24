@@ -21,27 +21,145 @@ const JUNAIKEY_12_MODULES = [
   '12. Cloudflare Workers AI 精靈腦',
 ] as const;
 
+const SUPERPOWERS_7_STAGES = [
+  'brainstorming（腦力激盪）',
+  'worktrees（工作樹隔離）',
+  'plans（規格計畫）',
+  'subagent（子代理派工）',
+  'tdd（測試驅動）',
+  'codereview（程式碼審查）',
+  'finish5t（5T 驗證閘門）',
+] as const;
+
+function readAuthToken(): string | null {
+  if (typeof localStorage === 'undefined') return null;
+  return localStorage.getItem('esggo_auth_token') || localStorage.getItem('supabase_access_token');
+}
+
 export async function runJunAiKeySlashCommand(
   rawCmd: string,
   state: RpgAppState
 ): Promise<JunAiKeyDiagnosticResult> {
-  const arg = rawCmd.replace(/^\/junaikey\s*/i, '').trim().toLowerCase();
-  const token =
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('esggo_auth_token') || localStorage.getItem('supabase_access_token')
-      : null;
+  const rest = rawCmd.replace(/^\/junaikey\s*/i, '').trim();
+  const [subRaw, ...tail] = rest.split(/\s+/);
+  const sub = (subRaw || '').toLowerCase();
+  const argText = tail.join(' ').trim();
+  const token = readAuthToken();
+
+  if (sub === 'help') {
+    return {
+      ok: true,
+      mode: 'local-kernel',
+      summaryText: [
+        '🔑 JunAikey 萬能元鑰 · 指令手冊',
+        '• `/junaikey` — 喚醒全系統狀態與 5T 摘要',
+        '• `/junaikey doctor` — 執行 Edge Worker 與本地核心健康診斷',
+        '• `/junaikey modules` — 列出全部 12 大模組健康狀態',
+        '• `/junaikey cost` — 查看 Workers AI 與 Supabase 免費層配額護欄',
+        '• `/junaikey flow <目標>` — 啟動 7 階段 Superpowers 任務流編排',
+      ].join('\n'),
+    };
+  }
+
+  if (sub === 'cost') {
+    let mode: 'cloud-worker' | 'local-kernel' = 'local-kernel';
+    let quotaText =
+      'Workers AI 10,000 req/日 · Supabase DB 500 MB · Storage 1,024 MB · Bandwidth 5 GB';
+    if (token && typeof fetch === 'function') {
+      try {
+        const res = await fetch(`${API_BASE}/api/junaikey/cost`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            limits?: {
+              workersAiRequestsPerDay?: number;
+              supabaseDbSizeMB?: number;
+              supabaseStorageMB?: number;
+              supabaseBandwidthGB?: number;
+            };
+          };
+          if (json.limits) {
+            mode = 'cloud-worker';
+            quotaText = `Workers AI ${json.limits.workersAiRequestsPerDay ?? 10000} req/日 · Supabase DB ${json.limits.supabaseDbSizeMB ?? 500} MB · Storage ${json.limits.supabaseStorageMB ?? 1024} MB · Bandwidth ${json.limits.supabaseBandwidthGB ?? 5} GB`;
+          }
+        }
+      } catch {
+        // fallback to local guardrail constants
+      }
+    }
+    return {
+      ok: true,
+      mode,
+      summaryText: [
+        '🔑 JunAikey 萬能元鑰 · 免費層成本護欄 (/junaikey cost)',
+        `• 配額上限：${quotaText}`,
+        '• 節流策略：AI 推理限流 10/min、一般同步 60/min，優先命中本地計算',
+      ].join('\n'),
+    };
+  }
+
+  if (sub === 'flow') {
+    const goal = argText || '全系統品質巡檢與今日首要任務推進';
+    let mode: 'cloud-worker' | 'local-kernel' = 'local-kernel';
+    let flowNote = '本地 7 階段 Superpowers 編排已就緒';
+    if (token && typeof fetch === 'function') {
+      try {
+        const res = await fetch(`${API_BASE}/api/junaikey/flow`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            input: goal,
+            modules: ['knowledge', 'tactical', '5t'],
+          }),
+        });
+        if (res.ok) {
+          mode = 'cloud-worker';
+          flowNote = '已於 Cloudflare Edge Worker 建立可追蹤任務流';
+        }
+      } catch {
+        // fallback to local workflow plan
+      }
+    }
+    return {
+      ok: true,
+      mode,
+      summaryText: [
+        `🔑 JunAikey 任務流編排 (/junaikey flow)`,
+        `• 目標：${goal}`,
+        `• 狀態：${flowNote}`,
+        '• 7 階段路徑：',
+        ...SUPERPOWERS_7_STAGES.map((s, idx) => `  ${idx + 1}. ${s}`),
+      ].join('\n'),
+    };
+  }
 
   let cloudStatus = '本地離線核心（未登入雲端 JWT）';
   let mode: 'cloud-worker' | 'local-kernel' = 'local-kernel';
+  let liveModules: string[] | null = null;
 
-  if (token) {
+  if (token && typeof fetch === 'function') {
     try {
-      const res = await fetch(`${API_BASE}/api/junaikey/health`, {
+      const endpoint = sub === 'modules' ? '/api/junaikey/modules' : '/api/junaikey/health';
+      const res = await fetch(`${API_BASE}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         mode = 'cloud-worker';
         cloudStatus = 'Cloudflare Edge Worker 在線已連線';
+        if (sub === 'modules') {
+          const json = (await res.json()) as {
+            modules?: Array<{ id?: string; name?: string; healthy?: boolean }>;
+          };
+          if (Array.isArray(json.modules) && json.modules.length > 0) {
+            liveModules = json.modules.map(
+              (m, i) => `${i + 1}. ${m.name ?? m.id ?? 'module'} (${m.healthy !== false ? 'healthy' : 'degraded'})`
+            );
+          }
+        }
       } else {
         cloudStatus = `Worker 回應狀態 ${res.status}（已切換本地安全降級）`;
       }
@@ -54,18 +172,21 @@ export async function runJunAiKeySlashCommand(
   const levelInfo = computeLevelInfo(state.xp, resolveWorldview(state));
   const ownedCards = Object.values(state.collection ?? {}).filter((n) => n > 0).length;
   const header =
-    arg === 'doctor'
+    sub === 'doctor'
       ? '🔑 JunAikey 萬能元鑰 · 系統健康診斷 (/junaikey doctor)'
-      : '🔑 JunAikey 萬能元鑰 · 全系統覺醒狀態 (/junaikey)';
+      : sub === 'modules'
+        ? '🔑 JunAikey 萬能元鑰 · 12 大模組清單 (/junaikey modules)'
+        : '🔑 JunAikey 萬能元鑰 · 全系統覺醒狀態 (/junaikey)';
 
+  const moduleLines = liveModules ?? JUNAIKEY_12_MODULES.slice(0, sub === 'modules' ? 12 : 6);
   const lines = [
     header,
     `• 執行後端：${cloudStatus}`,
     `• 冒險者狀態：Lv.${levelInfo.level}｜XP ${state.xp}｜待辦任務 ${pendingQuests}｜已收錄卡牌 ${ownedCards}/124`,
     `• 5T 協定狀態：Truth / Goodness / Beauty / Trust / Transferful 全閘門就緒`,
     `• 已掛載 12 大模組：`,
-    ...JUNAIKEY_12_MODULES.slice(0, arg === 'modules' ? 12 : 6).map((m) => `  - ${m}`),
-    arg === 'modules' ? '' : '  - （輸入 `/junaikey modules` 可展開全部 12 模組）',
+    ...moduleLines.map((m) => `  - ${m}`),
+    sub === 'modules' ? '' : '  - （輸入 `/junaikey modules`、`/junaikey cost`、`/junaikey flow <目標>` 或 `/junaikey help`）',
   ].filter(Boolean);
 
   return {
