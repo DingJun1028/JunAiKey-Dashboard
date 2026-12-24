@@ -6,12 +6,42 @@
 
 ## 線上環境
 
-- **Web App (GitHub Pages)**: https://dingjun1028.github.io/JunAiKey-Dashboard/
+- **OmniCitadel Live App (GitHub Pages PWA)**: https://dingjun1028.github.io/JunAiKey-Dashboard/
+- **OmniCitadel OS 桌面啟動器**: https://dingjun1028.github.io/JunAiKey-Dashboard/os.html
 - **Edge API (Cloudflare Workers)**: https://omniesggo-sync-worker.dingjunhong1028.workers.dev
 - **冒險者手冊**: `docs/ADVENTURER_MANUAL.md`
 - **萬能卡牌彙整表**: `docs/OMNICARD_TCG_COMPENDIUM.md`
 - **程式功能總整理**: `docs/ARCHITECTURE_FEATURE_INVENTORY.md`
 - **健康檢查**: `GET https://omniesggo-sync-worker.dingjunhong1028.workers.dev/health`
+
+---
+
+## OmniCitadel Live App 實機內容總覽
+
+Live App 採用 **新藝術主堡雙欄介面（Art Nouveau Citadel）＋ 行動版 100dvh 底部 5 分頁導覽**，所有模組皆可在離線狀態下透過 `localStorage` + `IndexedDB` + Service Worker (`omnicitadel-v21`) 即時運作，登入後自動與 Cloudflare Workers AI (`env.AI`) 及 Supabase 同步：
+
+### 1. 五大主導覽分頁（快捷鍵 `Alt+1` ~ `Alt+5`）
+| 分頁 | 快捷鍵 | Live App 實際包含功能 |
+| :--- | :--- | :--- |
+| **主堡中樞 (`hub`)** | `Alt+1` | 每日燈塔校準、連續天數倍率、英雄等級與五維 (`STR/INT/VIT/CHA/WIS`)、四大神域被動建築（奧林匹斯燈塔、瓦爾哈拉反應爐、星辰古國方尖碑、高天原千本鳥居）與 8 小時離線巡航收割、英雄星盤殿堂入口（HERO-01 荷米斯本命 60 技能 + 雅典娜/機甲索爾/量子拉/天照大御神血誓雙星盤） |
+| **特急件 (`quests`)** | `Alt+2` | 2×2 艾森豪四象限任務調度 (`Q1`–`Q4`)、任務星盤印記自動偵測 (`STR/VIT/INT/WIS/LUK`)、每日習慣連鎖打卡、OmniCard_TCG 出牌遭遇戰對決 (`TcgEncounterModal`，消耗元素水晶出牌＋法力施放星盤主動技) |
+| **奉獻契約 (`oaths`)** | `Alt+3` | 承諾立約與兌現、冥河破緘儀式、公開見證分享與 5T 雜湊戰報卡 (`BattleReportCardModal`) |
+| **萬能智庫 (`chronicle`)** | `Alt+4` | **OmniNote 萬能筆記編撰器**（Cloudflare Workers AI 摘要潤飾 + `#OmniTag` 自動分類）、**第二大腦知識分身 RAG 問答**、每日筆記 × 互動月曆 × 智慧提醒、主堡歷史日誌 |
+| **聖典寶庫 (`seals`)** | `Alt+5` | 內含 5 大子分頁：`runes`（6 格異界符文 APP 串接插槽）、`codex`（**星輝召喚門** 1 星輝單抽 / 3 星輝 SR+ 保底三連儀式 / 60 碎片鍊成 + **OmniCard_TCG 124 張正典收藏冊**與雙擊放大燈箱）、`seals`（48 印記與無字天書 12 卷）、`archive`（知識卡與時空迴聲）、`citadel`（五大貨幣曲線與 10 大獨創機制調諧） |
+
+### 2. 右側 / 行動抽屜「OmniGennie 萬能精靈指揮儀」（三透鏡切換）
+- **精靈・專注 (`gennie`)**：`OmniGennie` 進化階段進度、全盤戰術雷達 4 顆 AI 鍵（最佳策略 / 下一步 / 戰況結算 / 卡牌解析，皆連線 Cloudflare Workers AI SSE 串流）、自由提問對話框、番茄遠征計時器、精力效價滑桿 (`valence`)。
+- **內核・煉金 (`kernel`)**：一鍵熵減煉金、無中生有內核 Merkle Root (`SHA-256`) 驗證與 MsgPack 投影狀態、無字天書 12 卷共鳴。
+- **進化・維度 (`evolve`)**：世界觀鍛造與切換、萬能精靈體悟記錄（同步 `/api/rpg/gennie/realize`）、雙語 (`繁中 / EN`) 與四重形態切換 (`Alt+F`)、全站 50 枚 SVG 圖示說明中心 (`IconGuideModal`，長按任一 SVG 圖示 0.5 秒直達)。
+
+### 3. 全域快捷指令與 PWA 深層連結
+- **指令面板 (`⌘K` / `Ctrl+K`)**：快速跳轉分頁、切換形態、觸發每日校準或打開圖示指南。
+- **實體聖物 NFC/QR 深層連結**：
+  - `?relic=lamp`：開啟專注番茄鐘
+  - `?relic=quest`：開啟加密特急件焦點任務
+  - `?relic=vault`：開啟聖典寶庫（符文與 124 卡圖鑑）
+  - `?share_title=&share_text=&share_url=`：PWA `share_target` 直接接收外部分享內容進入隨手記與萬能智庫
+  - `os.html`：內建「OmniGennie RPG」視窗、SyncWorkbench 同步工作台與桌面快捷啟動器
 
 ---
 
