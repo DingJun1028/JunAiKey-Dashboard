@@ -121,7 +121,8 @@ export type SystemModuleFeatureKey =
   | 'ai_writer'
   | 'daily_calendar'
   | 'smart_reminder'
-  | 'card_zoom';
+  | 'card_zoom'
+  | 'order_pomodoro_lamp';
 
 export interface EquippableArtifactDef {
   readonly id: string;
@@ -299,6 +300,20 @@ export const EQUIPPABLE_ARTIFACTS: readonly EquippableArtifactDef[] = [
     systemEffectTitle: '啟動「全站卡牌長按放大檢視」',
     systemEffectDesc: '裝備後長按任何手牌、神器、英雄或 124 圖鑑卡面 0.4 秒即可放大欣賞 63×88 新藝術精裝詳情；拔掉時長按放大即刻失效。',
     flavorText: '凝視鏡面超過半瞬，每張卡牌背後的創世銘文便會清晰浮現。',
+  },
+  {
+    id: 'OM01-016',
+    collectionId: 'item:OM01-016',
+    name: '秩序蕃茄燈：雅典娜埃癸斯心流琉璃燈',
+    slot: 'module',
+    slotLabel: '系統神具模組',
+    rarity: 'UR',
+    glyph: '🏮',
+    unlockCostShards: 75,
+    systemModuleKey: 'order_pomodoro_lamp',
+    systemEffectTitle: '啟動「秩序蕃茄燈・全螢幕專注桌燈與白噪音」',
+    systemEffectDesc: '裝備後開啟秩序陣營琉璃蕃茄桌燈：支援 2/25/50 分專注與休整、四色秩序光暈亮度調節、雨聲／壁爐／432Hz 環境音、螢幕常亮與四象限任務直連；拔掉即熄燈鎖定。',
+    flavorText: '當藍金琉璃燈芯點亮，一切混亂與雜訊皆止步於埃癸斯六角力場之外。',
   },
 ];
 

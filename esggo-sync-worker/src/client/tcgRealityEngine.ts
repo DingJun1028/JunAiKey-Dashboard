@@ -310,6 +310,7 @@ export const ALL_SYSTEM_MODULE_IDS: readonly string[] = [
   'OM01-013',
   'OM01-014',
   'OM01-015',
+  'OM01-016',
 ];
 
 export function createInitialEquippedArtifacts(): EquippedArtifactsState {

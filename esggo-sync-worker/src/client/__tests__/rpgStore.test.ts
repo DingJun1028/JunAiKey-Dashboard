@@ -511,7 +511,7 @@ describe('v8.0 TCG Reality Engine & 124-Card Dimension Courier Master Codex', ()
     expect(TCG_MASTER_124.some((c) => c.id === 'OM01-012')).toBe(true);
 
     expect(BATTLEFIELD_ENV_CARDS).toHaveLength(6);
-    expect(EQUIPPABLE_ARTIFACTS).toHaveLength(12);
+    expect(EQUIPPABLE_ARTIFACTS).toHaveLength(13);
     expect(ENEMY_OBSTACLE_CARDS).toHaveLength(4);
     expect(STRATEGY_HAND_CARDS).toHaveLength(7);
     expect(TACTICAL_BOARD_ROWS).toHaveLength(3);
@@ -1166,14 +1166,22 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     expect(isSystemModuleActive(cur, 'daily_calendar')).toBe(true);
     expect(isSystemModuleActive(cur, 'smart_reminder')).toBe(true);
     expect(isSystemModuleActive(cur, 'card_zoom')).toBe(true);
+    expect(isSystemModuleActive(cur, 'order_pomodoro_lamp')).toBe(true);
 
-    // 拔掉【OM01-012 創世鵝毛筆】→ AI 助寫功能立即消失；重新插回 → 立即恢復
+    // 拔掉【OM01-012 創世鵝毛筆】與【OM01-016 秩序蕃茄燈】→ 功能立即消失；重新插回 → 立即恢復
     const unplugged = toggleSystemModuleArtifact(cur, 'OM01-012');
     expect(unplugged.equipped).toBe(false);
     expect(isSystemModuleActive(unplugged.state, 'ai_writer')).toBe(false);
     const replugged = toggleSystemModuleArtifact(unplugged.state, 'OM01-012');
     expect(replugged.equipped).toBe(true);
     expect(isSystemModuleActive(replugged.state, 'ai_writer')).toBe(true);
+
+    const lampOff = toggleSystemModuleArtifact(replugged.state, 'OM01-016');
+    expect(lampOff.equipped).toBe(false);
+    expect(isSystemModuleActive(lampOff.state, 'order_pomodoro_lamp')).toBe(false);
+    const lampOn = toggleSystemModuleArtifact(lampOff.state, 'OM01-016');
+    expect(lampOn.equipped).toBe(true);
+    expect(isSystemModuleActive(lampOn.state, 'order_pomodoro_lamp')).toBe(true);
   });
 
   it('supports Daily Notes, Calendar Events/Todos, 2x2 Quadrant sync, Smart Reminders, and OmniWriter auto-formatting', async () => {

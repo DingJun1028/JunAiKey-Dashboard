@@ -214,6 +214,9 @@ const SupabaseCloudModal = lazy(() =>
 const OnboardingComicModal = lazy(() =>
   import('./citadel/OnboardingComicModal').then((m) => ({ default: m.OnboardingComicModal }))
 );
+const OrderPomodoroLampModal = lazy(() =>
+  import('./citadel/OrderPomodoroLampModal').then((m) => ({ default: m.OrderPomodoroLampModal }))
+);
 
 let kernelModulePromise: Promise<typeof import('./omniCoreKernel')> | null = null;
 function loadExNihiloKernel() {
@@ -312,6 +315,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     state.onboardingCompleted ? undefined : (state.onboardingStage ?? 1)
   );
   const [activeDueReminder, setActiveDueReminder] = useState<SmartReminderItem | null>(null);
+  const [orderLampOpen, setOrderLampOpen] = useState(false);
 
   const tabOrder: readonly CitadelTab[] = ['hub', 'quests', 'oaths', 'chronicle', 'seals'];
   const isTabUnlocked = useCallback(
@@ -323,7 +327,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   // 右滑（手指左→右）切往下一頁／右分頁；左滑（手指右→左）切往上一頁／左分頁
   const citadelSwipeHandlers = useSwipeNav({
     disabled: Boolean(
-      cmdOpen || iconGuideOpen || battleCardOpen || starChartOpen || cloudHubOpen || onboardingOpen || state.active_encounter
+      cmdOpen ||
+        iconGuideOpen ||
+        battleCardOpen ||
+        starChartOpen ||
+        cloudHubOpen ||
+        onboardingOpen ||
+        orderLampOpen ||
+        state.active_encounter
     ),
     onSwipeRight: () => {
       const idx = tabOrder.indexOf(tab);
@@ -788,6 +799,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       else if (key === 'f') { e.preventDefault(); cycleForm(); }
       else if (key === 'l') { e.preventDefault(); setIsLayoutLocked((v) => !v); }
       else if (key === 'i') { e.preventDefault(); setGuideHighlightIcon(null); setIconGuideOpen(true); }
+      else if (key === 'p') { e.preventDefault(); setOrderLampOpen((v) => !v); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -2371,6 +2383,18 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   type="button"
                   role="menuitem"
                   onClick={() => {
+                    setOrderLampOpen(true);
+                    setToolbarMoreOpen(false);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg hover:bg-white/10 flex items-center justify-between cursor-pointer text-[#fef3c7] font-bold"
+                >
+                  <span>🏮 雅典娜・秩序蕃茄燈</span>
+                  <span className="text-[10px] text-[#7dd3fc]">Alt+P</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
                     setEquipModalSlot('module');
                     setToolbarMoreOpen(false);
                   }}
@@ -2378,7 +2402,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 >
                   <span>🧩 系統神具插拔槽</span>
                   <span className="text-[10px] text-[#7dd3fc]">
-                    {(state.equipped_artifacts.system_modules ?? []).length}/4
+                    {(state.equipped_artifacts.system_modules ?? []).length}/{SYSTEM_MODULE_ARTIFACTS.length}
                   </span>
                 </button>
                 <button
@@ -2571,6 +2595,19 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </div>
 
                 <div className="flex items-center gap-1 flex-nowrap shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setOrderLampOpen(true)}
+                    className={`px-1.5 py-0.5 rounded-full border cursor-pointer hover:brightness-95 ${
+                      isSystemModuleActive(state, 'order_pomodoro_lamp')
+                        ? 'border-[#1e3a8a] bg-[#eff6ff] text-[#1e3a8a]'
+                        : 'border-[var(--border-line)] bg-[#f4efe4] text-[var(--ink-muted)] opacity-70'
+                    }`}
+                    title="開啟雅典娜・秩序蕃茄燈（全螢幕專注桌燈／白噪音／Alt+P）"
+                    aria-label="開啟秩序蕃茄燈"
+                  >
+                    🏮
+                  </button>
                   <button
                     type="button"
                     onClick={() => setStarChartOpen(true)}
@@ -2907,7 +2944,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => setEquipModalSlot('module')}
                         className="text-[10.5px] citadel-sans font-bold text-[var(--accent-dark)] cursor-pointer hover:underline"
                       >
-                        🧩 插拔神具 ({equippedModules.length}/4) ›
+                        🧩 插拔神具 ({equippedModules.length}/{SYSTEM_MODULE_ARTIFACTS.length}) ›
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -2989,8 +3026,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </LongPressZoomCard>
                     </div>
 
-                    {/* 4 枚系統神具快速插拔條（點擊即插拔，長按放大檢視卡面！） */}
-                    <div className="grid grid-cols-4 gap-1 pt-1 border-t border-[var(--border-line)]/70">
+                    {/* 5 枚系統神具快速插拔條（點擊即插拔，長按放大檢視卡面！） */}
+                    <div className="grid grid-cols-5 gap-1 pt-1 border-t border-[var(--border-line)]/70">
                       {SYSTEM_MODULE_ARTIFACTS.map((mod) => {
                         const owned = (state.collection[mod.collectionId] ?? 0) > 0;
                         const active = equippedModules.includes(mod.id);
@@ -3001,7 +3038,9 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                               ? '每日月曆'
                               : mod.systemModuleKey === 'smart_reminder'
                                 ? '智慧提醒'
-                                : '長按放大';
+                                : mod.systemModuleKey === 'order_pomodoro_lamp'
+                                  ? '秩序燈'
+                                  : '長按放大';
                         return (
                           <LongPressZoomCard
                             key={mod.id}
@@ -3028,7 +3067,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                                   ? handleEquipArtifact('module', mod.id)
                                   : setEquipModalSlot('module')
                               }
-                              className={`w-full rounded-lg border py-1 px-1 text-center cursor-pointer transition ${
+                              className={`w-full rounded-lg border py-1 px-0.5 text-center cursor-pointer transition ${
                                 active
                                   ? 'border-[var(--accent)] bg-[#e6f7fa] text-[#005e70]'
                                   : owned
@@ -3038,7 +3077,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                               title={`${mod.name}：${active ? '點擊拔掉關閉功能' : owned ? '點擊插上啟用功能' : '點擊前往兌換解鎖'}（長按看卡面）`}
                             >
                               <div className="text-xs leading-none">{mod.glyph}</div>
-                              <div className="text-[9px] citadel-sans font-bold mt-0.5 truncate">
+                              <div className="text-[8.5px] citadel-sans font-bold mt-0.5 truncate">
                                 {shortLabel}
                               </div>
                               <div className="text-[8px] citadel-sans font-bold">
@@ -3049,6 +3088,18 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         );
                       })}
                     </div>
+
+                    {/* 雅典娜・秩序蕃茄燈快捷啟動條 */}
+                    <button
+                      type="button"
+                      onClick={() => setOrderLampOpen(true)}
+                      className="w-full py-1.5 px-2.5 rounded-xl border border-[#c9a14a] bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#0f2454] text-[#fef3c7] text-[11px] citadel-sans font-bold flex items-center justify-between gap-2 cursor-pointer hover:brightness-110"
+                    >
+                      <span className="truncate">🏮 雅典娜・秩序蕃茄燈（桌邊氛圍燈 × 白噪音 × 專注遠征）</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/30 text-[#ebd49a] shrink-0">
+                        {isSystemModuleActive(state, 'order_pomodoro_lamp') ? '點燈 ›' : '🔒 未裝'}
+                      </span>
+                    </button>
                   </div>
                   )}
 
@@ -3338,6 +3389,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     onTransitionOath={handleTransitionOath}
                     onShareOath={handleShareOath}
                     onNeedleBreakAllStyx={handleNeedleBreakAllStyx}
+                    onOpenOrderLamp={() => setOrderLampOpen(true)}
                   />
                 </Suspense>
               )}
@@ -3706,6 +3758,23 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             onCompleteAll={handleCompleteAllOnboarding}
             onResetFreshInit={handleResetFreshInit}
             onClose={() => setOnboardingOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* 雅典娜・秩序蕃茄燈（由神具 OM01-016 驅動：琉璃桌燈 × 白噪音 × 2/25/50分專注遠征） */}
+      {orderLampOpen && (
+        <Suspense fallback={null}>
+          <OrderPomodoroLampModal
+            open={orderLampOpen}
+            state={state}
+            onClose={() => setOrderLampOpen(false)}
+            onCompletePomodoro={handleCompletePomodoro}
+            onDeliverQuest={handleDeliverQuest}
+            onEngageQuest={(qId) => handleEngageQuest(qId)}
+            onCaptureSpark={handleCaptureSpark}
+            onOpenModuleEquip={() => setEquipModalSlot('module')}
+            onShowToast={showToast}
           />
         </Suspense>
       )}

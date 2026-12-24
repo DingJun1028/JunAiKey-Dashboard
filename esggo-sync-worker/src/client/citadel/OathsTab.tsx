@@ -8,6 +8,7 @@ interface OathsTabProps {
   readonly onTransitionOath: (oathId: string, status: OathStatus) => void;
   readonly onShareOath: (oathId: string) => void;
   readonly onNeedleBreakAllStyx?: () => void;
+  readonly onOpenOrderLamp?: () => void;
 }
 
 export function OathsTab({
@@ -16,6 +17,7 @@ export function OathsTab({
   onTransitionOath,
   onShareOath,
   onNeedleBreakAllStyx,
+  onOpenOrderLamp,
 }: OathsTabProps) {
   const wv = resolveWorldview(state);
   const [filter, setFilter] = useState<'active' | 'done' | 'styx' | 'community'>('active');
@@ -44,6 +46,15 @@ export function OathsTab({
         <div className="text-[11px] citadel-sans text-[var(--ink-muted)]">
           母牌 {wv.artifactCore}：正常兌現獲 <strong>✦ +2 星輝</strong>；從冥河重啟兌現獲 <strong>◈ +2 魂能</strong>
         </div>
+        {onOpenOrderLamp && (
+          <button
+            type="button"
+            onClick={onOpenOrderLamp}
+            className="w-full py-2 px-3 rounded-xl border border-[#c9a14a] bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#0f2454] text-[#fef3c7] text-xs citadel-sans font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer hover:brightness-110"
+          >
+            <span>🏮 點亮雅典娜・秩序蕃茄燈（全螢幕桌燈／白噪音／已完成 {state.pomodoroCount} 輪）</span>
+          </button>
+        )}
         {hasSilverCaneEquipped && onNeedleBreakAllStyx && (
           <button
             type="button"

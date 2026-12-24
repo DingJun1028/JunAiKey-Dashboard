@@ -718,9 +718,10 @@ export const ONBOARDING_CHAPTER_FIXED_CARDS: readonly OnboardingChapterGift[] = 
   {
     stage: 3,
     handCardIds: ['TK01-007'],
-    collectionIds: ['item:DC01-006'],
+    collectionIds: ['item:DC01-006', 'item:OM01-016'],
     equipRelicId: 'DC01-006',
-    giftSummary: '🃏 策略卡【TK01-007 劍氣拔刀】＋ 💼 基礎寶具【DC01-006 機密公事包】',
+    equipModuleIds: ['OM01-016'],
+    giftSummary: '🃏【TK01-007 劍氣拔刀】＋ 💼【DC01-006 公事包】＋ 🏮【OM01-016 秩序蕃茄燈】',
   },
   {
     stage: 4,
@@ -750,8 +751,9 @@ export const ONBOARDING_CHAPTER_FIXED_CARDS: readonly OnboardingChapterGift[] = 
       'item:OM01-013',
       'item:OM01-014',
       'item:OM01-015',
+      'item:OM01-016',
     ],
-    equipModuleIds: ['OM01-012', 'OM01-013', 'OM01-014', 'OM01-015'],
+    equipModuleIds: ['OM01-012', 'OM01-013', 'OM01-014', 'OM01-015', 'OM01-016'],
     giftSummary: '🃏【DC01-010 全息殘影】＋【OM01-011 時空錨定】＋ 🔔【OM01-014 荷米斯鈴鐺】＋ 終章大禮包',
   },
 ];
