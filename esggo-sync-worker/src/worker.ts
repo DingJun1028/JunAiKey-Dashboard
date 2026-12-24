@@ -4,13 +4,11 @@ import { supabaseAuthMiddleware, type AuthEnv, type AuthVariables } from './auth
 import { routeIncomingSync, type EntityType, EntityTypeSchema } from './domain/registry';
 import { TypeCompiler } from '@sinclair/typebox/compiler';
 import { SyncService, type SyncStorage } from './syncService';
-import { JunAiKeyService } from './junaikeyService';
-import { AiService } from './aiService';
-import { ModuleIdSchema, type ModuleId } from './domain/junaikey';
 import { createRateLimitMiddleware } from './rateLimitMiddleware';
 import { syncLogger } from './middleware/syncLogger';
 import { idempotencyMiddleware } from './middleware/idempotency';
 import { createGennieRouter } from './routes/gennie';
+import { createJunAiKeyRouter } from './routes/junaikey';
 import { createRpgAlchemyRouter } from './routes/rpgAlchemy';
 import { createSaasRouter } from './routes/saas';
 import { createTelemetryRouter } from './routes/telemetry';
@@ -26,7 +24,6 @@ export interface Env extends AuthEnv {
 }
 
 const entityTypeChecker = TypeCompiler.Compile(EntityTypeSchema);
-const moduleIdChecker = TypeCompiler.Compile(ModuleIdSchema);
 
 export function createWorkerApp(
   storageFactory: (env: Env) => SyncStorage,
@@ -812,92 +809,14 @@ export function createWorkerApp(
     );
   });
 
-  // ---- JunAiKey 萬能系統 12 大模組 API ----
-
-  // 輔助：建立 JunAiKey 服務實例
-  const createJKService = (c: { env: Env }) =>
-    new JunAiKeyService(
-      new AiService({ ai: c.env.AI }),
-      c.env.SUPABASE_URL,
-      c.env.SUPABASE_SERVICE_ROLE_KEY
-    );
-
-  // 系統健康狀態
-  app.get('/api/junaikey/health', async (c) => {
-    const service = createJKService(c);
-    return c.json({ ok: true, ...(await service.getSystemStatusAsync()) }, 200);
-  });
-
-  // 成本監控（免費層配額參考）
-  app.get('/api/junaikey/cost', async (c) => {
-    return c.json({
-      ok: true,
-      limits: {
-        workersAiRequestsPerDay: 10000,
-        supabaseDbSizeMB: 500,
-        supabaseStorageMB: 1024,
-        supabaseBandwidthGB: 5,
-      },
-      note: '參考 Cloudflare Workers AI 與 Supabase 免費層上限，請定期檢查儀表板。',
-    }, 200);
-  });
-
-  // 列出所有模組
-  app.get('/api/junaikey/modules', async (c) => {
-    const service = createJKService(c);
-    return c.json({ ok: true, modules: await service.getModuleHealthAsync() }, 200);
-  });
-
-  // 執行單一模組
-  app.post('/api/junaikey/modules/:moduleId', async (c) => {
-    const moduleId = c.req.param('moduleId');
-    if (!moduleIdChecker.Check(moduleId)) {
-      return c.json({ ok: false, error: { code: 'UNKNOWN_MODULE', message: `Unknown module: ${moduleId}` } }, 400);
-    }
-    const body = await c.req.json().catch(() => null);
-    if (!body || typeof body !== 'object') {
-      return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing request body' } }, 400);
-    }
-    const service = createJKService(c);
-    const result = await service.executeModule(moduleId as ModuleId, body.input ?? body);
-    return result.match(
-      (r) => c.json({ ok: true, ...r }, 200),
-      (error) => c.json({ ok: false, error }, 400)
-    );
-  });
-
-  // 執行完整任務流程
-  app.post('/api/junaikey/flow', async (c) => {
-    const body = await c.req.json().catch(() => null);
-    if (!body || !body.input || !Array.isArray(body.modules)) {
-      return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing input or modules array' } }, 400);
-    }
-    const service = createJKService(c);
-    const flow = await service.executeTaskFlow(
-      body.requestId ?? `req-${Date.now()}`,
-      body.userId ?? 'anonymous',
-      body.input,
-      body.modules
-    );
-    return c.json({ ok: true, flow }, 200);
-  });
+  // ---- JunAiKey 模組與任務流端點（已模組化至 routes/junaikey.ts） ----
+  app.route('/api', createJunAiKeyRouter<Env>());
 
   // ---- 萬能精靈 (OmniGennie) AI 端點（已模組化至 routes/gennie.ts） ----
   app.route('/api', createGennieRouter<Env>());
 
   // ---- 熵減煉金術與代理分身派遣（已模組化至 routes/rpgAlchemy.ts） ----
   app.route('/api', createRpgAlchemyRouter<Env>());
-
-  // 查詢任務流程結果
-  app.get('/api/junaikey/flow/:requestId', async (c) => {
-    const requestId = c.req.param('requestId');
-    const service = createJKService(c);
-    const flow = await service.getTaskFlowAsync(requestId);
-    if (!flow) {
-      return c.json({ ok: false, error: { code: 'NOT_FOUND', message: 'Task flow not found' } }, 404);
-    }
-    return c.json({ ok: true, flow }, 200);
-  });
 
   // ---- SaaS 方案與租戶帳號配額端點 ----
   // ---- SaaS 方案與帳號配額查詢（已模組化至 routes/saas.ts） ----

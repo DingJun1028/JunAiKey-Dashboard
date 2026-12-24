@@ -172,6 +172,7 @@ import {
 import { CompanionPanel, type DeckLens } from './citadel/CompanionPanel';
 import { CollapsibleDeckCard } from './citadel/CollapsibleDeckCard';
 import { useCardCollectionControls } from './citadel/useCardCollectionControls';
+import { useCitadelHotkeys } from './citadel/useCitadelHotkeys';
 import { indexedDbAdapter } from './indexedDbAdapter';
 import { markPerfEnd, markPerfStart } from './perfTelemetry';
 import { IdleDomainsCard } from './citadel/IdleDomainsCard';
@@ -984,36 +985,21 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     });
   }, [showToast]);
 
-  // 全域快捷鍵：⌘K / Ctrl+K 指令面板、Alt+1~5 分頁、Alt+N 萬能筆記、Alt+R 異界符文、Alt+C 校準、Alt+F 形態、Alt+L 鎖定
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCmdOpen((v) => !v);
-        return;
-      }
-      if (!e.altKey) return;
-      const key = e.key.toLowerCase();
-      if (key === '1') { e.preventDefault(); trySwitchTab('hub'); }
-      else if (key === '2') { e.preventDefault(); trySwitchTab('quests'); }
-      else if (key === '3') { e.preventDefault(); trySwitchTab('oaths'); }
-      else if (key === '4') { e.preventDefault(); trySwitchTab('domains'); }
-      else if (key === '5') { e.preventDefault(); trySwitchTab('gennie'); }
-      else if (key === '6') { e.preventDefault(); trySwitchTab('chronicle'); }
-      else if (key === '7') { e.preventDefault(); trySwitchTab('starchart'); }
-      else if (key === '8') { e.preventDefault(); trySwitchTab('seals'); }
-      else if (key === '9') { e.preventDefault(); trySwitchTab('settings'); }
-      else if (key === 'n') { e.preventDefault(); openChronicle('omninote'); }
-      else if (key === 'r') { e.preventDefault(); openVault('runes'); }
-      else if (key === 'c') { e.preventDefault(); handleDailyCheckin(); }
-      else if (key === 'f') { e.preventDefault(); cycleForm(); }
-      else if (key === 'l') { e.preventDefault(); setIsLayoutLocked((v) => !v); }
-      else if (key === 'i') { e.preventDefault(); setGuideHighlightIcon(null); setIconGuideOpen(true); }
-      else if (key === 'p') { e.preventDefault(); setOrderLampOpen((v) => !v); }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleDailyCheckin, cycleForm, openVault, openChronicle]);
+  useCitadelHotkeys({
+    onToggleCommandPalette: () => setCmdOpen((v) => !v),
+    onSwitchTab: trySwitchTab,
+    onOpenOmniNote: () => openChronicle('omninote'),
+    onOpenRunes: () => openVault('runes'),
+    onDailyCheckin: handleDailyCheckin,
+    onCycleForm: cycleForm,
+    onToggleLayoutLock: () => setIsLayoutLocked((v) => !v),
+    onOpenIconGuide: () => {
+      setGuideHighlightIcon(null);
+      setIconGuideOpen(true);
+    },
+    onToggleOrderLamp: () => setOrderLampOpen((v) => !v),
+    onEscapePressed: () => setToolbarMoreOpen(false),
+  });
 
   const handleCreateQuest = (payload: {
     title: string;
