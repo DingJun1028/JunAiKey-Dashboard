@@ -171,6 +171,7 @@ import {
 } from './citadelI18n';
 import { CompanionPanel, type DeckLens } from './citadel/CompanionPanel';
 import { CollapsibleDeckCard } from './citadel/CollapsibleDeckCard';
+import { useCardCollectionControls } from './citadel/useCardCollectionControls';
 import { indexedDbAdapter } from './indexedDbAdapter';
 import { markPerfEnd, markPerfStart } from './perfTelemetry';
 import { IdleDomainsCard } from './citadel/IdleDomainsCard';
@@ -387,56 +388,13 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [oathsSection, setOathsSection] = useState<OathsHubSection>('habits');
   const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
   const [gennieView, setGennieView] = useState<'chat' | 'deck'>('chat');
-  const [currencyCollapsed, setCurrencyCollapsed] = useState<boolean>(() => {
-    try {
-      return typeof localStorage !== 'undefined' && localStorage.getItem('omnicitadel_currency_collapsed_v1') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [collapsedCards, setCollapsedCards] = useState<Record<string, boolean>>(() => {
-    try {
-      if (typeof localStorage === 'undefined') return {};
-      const raw = localStorage.getItem('omnicitadel_card_collapse_v1');
-      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-    } catch {
-      return {};
-    }
-  });
-  const toggleCurrencyCollapsed = useCallback(() => {
-    setCurrencyCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('omnicitadel_currency_collapsed_v1', String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-  const toggleCardCollapse = useCallback((cardId: string) => {
-    setCollapsedCards((prev) => {
-      const next = { ...prev, [cardId]: !prev[cardId] };
-      try {
-        localStorage.setItem('omnicitadel_card_collapse_v1', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-  const setAllCardsCollapsed = useCallback((collapsed: boolean, ids: readonly string[]) => {
-    setCollapsedCards((prev) => {
-      const next = { ...prev };
-      for (const id of ids) next[id] = collapsed;
-      try {
-        localStorage.setItem('omnicitadel_card_collapse_v1', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
+  const {
+    currencyCollapsed,
+    collapsedCards,
+    toggleCurrencyCollapsed,
+    toggleCardCollapse,
+    setAllCardsCollapsed,
+  } = useCardCollectionControls();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [saasModalOpen, setSaasModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);

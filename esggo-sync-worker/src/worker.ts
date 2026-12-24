@@ -11,6 +11,7 @@ import { createRateLimitMiddleware } from './rateLimitMiddleware';
 import { syncLogger } from './middleware/syncLogger';
 import { idempotencyMiddleware } from './middleware/idempotency';
 import { createGennieRouter } from './routes/gennie';
+import { createRpgAlchemyRouter } from './routes/rpgAlchemy';
 import { createSaasRouter } from './routes/saas';
 import { createTelemetryRouter } from './routes/telemetry';
 import { createClient } from '@supabase/supabase-js';
@@ -884,53 +885,8 @@ export function createWorkerApp(
   // ---- 萬能精靈 (OmniGennie) AI 端點（已模組化至 routes/gennie.ts） ----
   app.route('/api', createGennieRouter<Env>());
 
-  // ---- 熵減煉金術 (Entropy Alchemy) ----
-  app.post('/api/rpg/entropy-alchemy', async (c) => {
-    const body = await c.req.json().catch(() => null);
-    const staleCount = typeof body?.staleCount === 'number' ? Math.max(0, Math.floor(body.staleCount)) : 0;
-    const action = body?.action === 'split_micro' ? 'split_micro' : 'transmute_dust';
-    const dustReward = action === 'transmute_dust' ? Math.max(10, staleCount * 8) : Math.max(5, staleCount * 4);
-    const xpReward = Math.max(15, staleCount * 12);
-    return c.json(
-      Object.freeze({
-        ok: true,
-        action,
-        staleCount,
-        dustReward,
-        xpReward,
-        alchemyId: `alc-${Date.now()}`,
-        timestamp: Date.now(),
-      }),
-      200
-    );
-  });
-
-  // ---- JunAiKey 代理分身派遣 (Agent Dispatch) ----
-  app.post('/api/rpg/agent-dispatch', async (c) => {
-    const body = await c.req.json().catch(() => null);
-    const missionTitle = typeof body?.missionTitle === 'string' ? body.missionTitle.trim() : '';
-    const targetAgent = typeof body?.targetAgent === 'string' ? body.targetAgent.trim() : 'OmniResearcher';
-    if (!missionTitle) {
-      return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing missionTitle' } }, 400);
-    }
-    const ai = new AiService({ ai: c.env.AI });
-    const result = await ai.generateText(
-      `你是 ${targetAgent}，請針對任務「${missionTitle}」產出 3 點精簡可執行的戰利品摘要報告（繁體中文）。`,
-      { maxTokens: 260 }
-    );
-    return c.json(
-      Object.freeze({
-        ok: true,
-        missionId: `msn-${Date.now()}`,
-        targetAgent,
-        missionTitle,
-        reportSummary: result.text || `已完成「${missionTitle}」初步情報彙整，建議拆分為 3 個行動步驟。`,
-        xpReward: 35,
-        timestamp: Date.now(),
-      }),
-      200
-    );
-  });
+  // ---- 熵減煉金術與代理分身派遣（已模組化至 routes/rpgAlchemy.ts） ----
+  app.route('/api', createRpgAlchemyRouter<Env>());
 
   // 查詢任務流程結果
   app.get('/api/junaikey/flow/:requestId', async (c) => {
