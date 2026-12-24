@@ -40,6 +40,15 @@ export function createWorkerApp(
   const makeRpgClient = rpgClientFactory ?? rpgClient;
   const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
+  // 全域安全標頭（正式環境防禦：禁止 MIME 嗅探、禁止 iframe 嵌入、限制權限）
+  app.use('*', async (c, next) => {
+    await next();
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('X-Frame-Options', 'DENY');
+    c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    c.header('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
+  });
+
   // 結構化請求日誌（所有 /api/*）
   app.use('/api/*', syncLogger());
 
