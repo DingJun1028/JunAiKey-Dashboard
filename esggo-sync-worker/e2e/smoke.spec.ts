@@ -365,9 +365,17 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
     // Save insight back into OmniNote
     await page.getByTestId('knowledge-clone-save-note').click();
 
+    // Verify batch vector sync button is rendered
+    await expect(page.getByTestId('sync-omninotes-vector-btn')).toBeVisible();
+
     // Bridge insight directly into OmniGennie AI Chatroom
     await page.getByTestId('knowledge-clone-to-gennie').click();
     await expect(page.getByText('萬能精靈 AI 聊天室').first()).toBeVisible({ timeout: 8000 });
+
+    // Switch back to OmniNote and verify multi-turn memory persisted across tab switches
+    await page.locator('.citadel-bottom-nav button').nth(5).click();
+    await page.locator('button[title="萬能筆記 OmniNote 第二大腦"]').click();
+    await expect(page.getByText(/清除脈絡（1 輪）/)).toBeVisible({ timeout: 5000 });
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);

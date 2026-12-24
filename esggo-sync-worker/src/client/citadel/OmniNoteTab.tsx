@@ -38,6 +38,44 @@ interface OmniNoteTabProps {
   readonly onShowToast: (msg: string) => void;
 }
 
+const CLONE_HISTORY_STORAGE_KEY = 'omnikey_knowledge_clone_history_v1';
+
+interface CloneTurn {
+  readonly query: string;
+  readonly answer: string;
+}
+
+function loadCloneHistory(): CloneTurn[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(CLONE_HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is CloneTurn =>
+          Boolean(item) && typeof item.query === 'string' && typeof item.answer === 'string'
+      )
+      .slice(-5);
+  } catch {
+    return [];
+  }
+}
+
+function saveCloneHistory(history: readonly CloneTurn[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (history.length === 0) {
+      window.localStorage.removeItem(CLONE_HISTORY_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(CLONE_HISTORY_STORAGE_KEY, JSON.stringify(history.slice(-5)));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 const SAMPLE_ARTICLE = `# AI 時代的第二大腦與個人知識複利
 
 在資訊過載的時代，單純收藏文章無法帶來真正的成長，唯有經過拆解與重組才能成為個人智庫。
@@ -73,14 +111,12 @@ export function OmniNoteTab({
   const [draftElement, setDraftElement] = useState<OmniElementId>('omni_memory');
   const [newDraftTag, setNewDraftTag] = useState('');
 
-  // 萬能知識分身問答狀態（支援多輪記憶與反芻回寫）
+  // 萬能知識分身問答狀態（支援多輪記憶持久化與反芻回寫）
   const [cloneQuery, setCloneQuery] = useState('');
   const [cloneThinking, setCloneThinking] = useState(false);
   const [cloneAnswer, setCloneAnswer] = useState<KnowledgeCloneAnswer | null>(null);
   const [lastCloneQuestion, setLastCloneQuestion] = useState('');
-  const [cloneHistory, setCloneHistory] = useState<
-    Array<{ readonly query: string; readonly answer: string }>
-  >([]);
+  const [cloneHistory, setCloneHistory] = useState<CloneTurn[]>(() => loadCloneHistory());
 
   // 智庫篩選與標籤狀態
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -205,7 +241,11 @@ export function OmniNoteTab({
       const res = await askKnowledgeCloneCloudOrLocal(q, state, undefined, cloneHistory);
       setCloneAnswer(res);
       setLastCloneQuestion(q);
-      setCloneHistory((prev) => [...prev.slice(-4), { query: q, answer: res.answer }]);
+      setCloneHistory((prev) => {
+        const next = [...prev.slice(-4), { query: q, answer: res.answer }];
+        saveCloneHistory(next);
+        return next;
+      });
       setCloneQuery('');
       onCloneQueried();
     } finally {
@@ -478,6 +518,7 @@ export function OmniNoteTab({
                 type="button"
                 onClick={() => {
                   setCloneHistory([]);
+                  saveCloneHistory([]);
                   setCloneAnswer(null);
                   setLastCloneQuestion('');
                 }}
