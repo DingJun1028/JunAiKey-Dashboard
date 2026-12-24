@@ -31,3 +31,11 @@ new_sqlite_classes = ["RateLimiterDO"]
 
 [triggers]
 crons = ["0 16 * * *"]
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.25
