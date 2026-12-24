@@ -2164,15 +2164,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     hub: [wv.subtitle, locale === 'en' ? tc('navHub', locale) : wv.vocab.hub],
     quests: ['NEW DISPATCH', locale === 'en' ? tc('navQuests', locale) : wv.vocab.quests],
     oaths: ['DEVOTION OATHS', locale === 'en' ? tc('navOaths', locale) : wv.vocab.oaths],
-    domains: ['IDLE DOMAINS & INNOVATIONS', locale === 'en' ? 'Idle Domains' : '神域建設・創新工坊'],
-    gennie: ['OMNIGENNIE COMMAND DECK', locale === 'en' ? 'OmniGennie' : '萬能精靈指揮儀'],
+    domains: ['IDLE DOMAINS', locale === 'en' ? 'Idle Domains' : '神域建設'],
+    gennie: ['OMNIGENNIE CHAT', locale === 'en' ? 'OmniGennie' : '萬能精靈'],
     chronicle: [
-      'OMNI-NOTE · SECOND BRAIN',
-      locale === 'en' ? tc('navBrain', locale) : `萬能智庫・${wv.vocab.chronicle}`,
+      'OMNI-NOTE',
+      locale === 'en' ? tc('navBrain', locale) : '萬能智庫',
     ],
-    starchart: ['HERO STAR CHART & OATH ALTAR', locale === 'en' ? 'Star Chart' : '英雄星盤・血誓同盟'],
-    seals: ['OTHERWORLD RUNES & ARCHIVE', locale === 'en' ? tc('navVault', locale) : wv.vocab.seals],
-    settings: ['SYSTEM CENTER & SAAS', locale === 'en' ? 'System Center' : '系統中心・偏好設置'],
+    starchart: ['HERO STAR CHART', locale === 'en' ? 'Star Chart' : '英雄星盤'],
+    seals: ['VAULT & RUNES', locale === 'en' ? tc('navVault', locale) : wv.vocab.seals],
+    settings: ['SYSTEM CENTER', locale === 'en' ? 'System Center' : '系統中心'],
   };
 
   const checkedInToday = state.lastCheckinDate === getTodayKey();
@@ -3805,7 +3805,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => openOaths('habits')}
                         className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#e9f8ef] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-emerald-600"
                       >
-                        <span className="truncate">🌱 習慣養成打卡</span>
+                        <span className="truncate">🌱 習慣打卡</span>
                         <span className="text-[9.5px] text-emerald-700 shrink-0 tabular-nums">
                           {state.habits.length}項 ›
                         </span>
@@ -3815,7 +3815,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => openOaths('alliance')}
                         className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#fef4de] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-[var(--gold-dark)]"
                       >
-                        <span className="truncate">🤝 聯盟推廣中心</span>
+                        <span className="truncate">🤝 聯盟推廣</span>
                         <span className="text-[9.5px] text-amber-800 shrink-0">
                           分潤 ›
                         </span>
@@ -3825,7 +3825,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => openChronicle('tracker')}
                         className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#e9f7f9] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-[var(--accent)]"
                       >
-                        <span className="truncate">📊 生命星盤追蹤</span>
+                        <span className="truncate">📊 生命追蹤</span>
                         <span className="text-[9.5px] text-[var(--accent-dark)] shrink-0">
                           {isSystemModuleActive(state, 'life_tracker') ? '開啟 ›' : '🔒'}
                         </span>
@@ -3835,7 +3835,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => openChronicle('memo')}
                         className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#f4effa] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-[var(--gold-dark)]"
                       >
-                        <span className="truncate">🗂️ 記憶方舟備忘</span>
+                        <span className="truncate">🗂️ 記憶方舟</span>
                         <span className="text-[9.5px] text-[var(--gold-dark)] shrink-0">
                           {isSystemModuleActive(state, 'memo_vault') ? '開啟 ›' : '🔒'}
                         </span>
@@ -4215,7 +4215,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       onClick={() => setGennieView('deck')}
                       className={`citadel-tab-btn !py-1.5 !text-[11px] ${gennieView === 'deck' ? 'active' : ''}`}
                     >
-                      🎛 {locale === 'en' ? 'Command Deck (3 Lenses)' : '三透鏡指揮儀表板'}
+                      🎛 {locale === 'en' ? 'Command Deck' : '三透鏡指揮儀'}
                     </button>
                   </div>
 
@@ -4332,14 +4332,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 <div className="citadel-fade space-y-2.5">
                   <div className="citadel-hero-plaque space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-bold text-[var(--gold-dark)]">
-                          🌌 {locale === 'en' ? 'Hero Star Chart & Blood Oath Altar' : '四大神域・五大陣營 60 技能英雄星盤'}
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[var(--gold-dark)] truncate">
+                          🌌 {locale === 'en' ? 'Hero Star Chart' : '四大神域英雄星盤'}
                         </div>
-                        <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)] mt-0.5">
+                        <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)] mt-0.5 truncate">
                           {activeAllyFaction
-                            ? `${activeAllyFaction.glyph} 目前高舉同盟軍旗：${activeAllyFaction.name}`
-                            : '尚未締結血誓同盟軍旗（可點擊下方開啟完整互動星盤）'}
+                            ? `${activeAllyFaction.glyph} 同盟軍旗：${activeAllyFaction.shortName}`
+                            : '尚未締結血誓同盟軍旗'}
                         </div>
                       </div>
                       <button
@@ -4347,7 +4347,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => setStarChartOpen(true)}
                         className="citadel-btn-accent !py-1.5 !px-3 !text-xs shrink-0"
                       >
-                        開啟完整星盤 ›
+                        開啟星盤 ›
                       </button>
                     </div>
                     <div className="grid grid-cols-5 gap-1.5 pt-1">
@@ -4417,7 +4417,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 <div className="citadel-fade space-y-2.5">
                   <div className="citadel-panel space-y-2">
                     <div className="text-xs font-bold text-[var(--gold-dark)]">
-                      ⚙ {locale === 'en' ? 'System Center & Player Preferences' : '系統中心・偏好設置・SaaS 帳號'}
+                      ⚙ {locale === 'en' ? 'System Center' : '系統中心與偏好'}
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <button
@@ -4425,56 +4425,56 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => setSettingsOpen(true)}
                         className="citadel-btn-accent !py-2 !text-xs"
                       >
-                        ⚙ 系統與偏好設置
+                        ⚙ 系統偏好
                       </button>
                       <button
                         type="button"
                         onClick={() => setSaasModalOpen(true)}
                         className="citadel-btn-ghost !py-2 !text-xs border-[var(--accent)] text-[var(--accent-dark)] font-bold"
                       >
-                        💎 SaaS 方案與帳號
+                        💎 SaaS 帳號
                       </button>
                       <button
                         type="button"
                         onClick={handleToggleLocale}
                         className="citadel-btn-ghost !py-2 !text-xs"
                       >
-                        🌐 語系：{locale === 'en' ? 'English' : '繁體中文'}
+                        🌐 {locale === 'en' ? 'English' : '繁體中文'}
                       </button>
                       <button
                         type="button"
                         onClick={handleToggleSound}
                         className="citadel-btn-ghost !py-2 !text-xs"
                       >
-                        {soundOn ? '🔊 和弦音效：開' : '🔇 靜音模式'}
+                        {soundOn ? '🔊 音效：開' : '🔇 靜音'}
                       </button>
                       <button
                         type="button"
                         onClick={handleCycleDifficultyMode}
                         className="citadel-btn-ghost !py-2 !text-xs"
                       >
-                        {difficultyDef.glyph} 難度：{difficultyDef.name}
+                        {difficultyDef.glyph} {difficultyDef.name}
                       </button>
                       <button
                         type="button"
                         onClick={() => setCloudHubOpen(true)}
                         className="citadel-btn-ghost !py-2 !text-xs"
                       >
-                        ☁ Supabase 雲端中樞
+                        ☁ 雲端中樞
                       </button>
                       <button
                         type="button"
                         onClick={handleExportJson}
                         className="citadel-btn-ghost !py-2 !text-xs"
                       >
-                        📥 匯出 JSON 備份
+                        📥 匯出備份
                       </button>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         className="citadel-btn-ghost !py-2 !text-xs"
                       >
-                        📤 匯入 JSON 還原
+                        📤 匯入還原
                       </button>
                     </div>
                   </div>

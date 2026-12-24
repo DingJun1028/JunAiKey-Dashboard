@@ -49,6 +49,12 @@
   font-family: var(--font-display);
   letter-spacing: 0.03em;
   line-height: 1.32;
+  text-wrap: balance;
+}
+
+.citadel-shell p,
+.citadel-panel li {
+  text-wrap: pretty;
 }
 
 .citadel-shell h1 {
@@ -428,6 +434,7 @@
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.8px;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 5px 14px rgba(143, 107, 40, 0.28);
   transition: filter 0.16s ease, transform 0.12s ease;
@@ -451,7 +458,8 @@
   color: #fffdf7;
   font-size: 11.5px;
   font-weight: 700;
-  font-family: "Noto Sans TC", sans-serif;
+  font-family: var(--font-ui);
+  white-space: nowrap;
   cursor: pointer;
   transition: filter 0.16s ease;
 }
@@ -467,7 +475,8 @@
   color: var(--ink);
   font-size: 11px;
   font-weight: 600;
-  font-family: "Noto Sans TC", sans-serif;
+  font-family: var(--font-ui);
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
@@ -631,6 +640,9 @@
   font-size: var(--text-caption);
   font-weight: 700;
   line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   font-family: var(--font-ui);
   transition: all 0.16s ease;

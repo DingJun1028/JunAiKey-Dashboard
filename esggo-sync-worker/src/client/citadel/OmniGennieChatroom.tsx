@@ -399,16 +399,16 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
                   )}
 
                   {!isUser && !msg.streaming && msg.text && (
-                    <div className="flex items-center flex-wrap gap-1 mt-2 pt-1.5 border-t border-[var(--border-line)]/70">
+                    <div className="flex items-center flex-nowrap gap-1 mt-2 pt-1.5 border-t border-[var(--border-line)]/70 overflow-x-auto no-scrollbar">
                       <button
                         type="button"
                         onClick={() => {
                           if (navigator.clipboard?.writeText) {
                             void navigator.clipboard.writeText(msg.text);
                           }
-                          onShowToast(locale === 'en' ? 'Copied reply' : '📋 已複製回覆內容');
+                          onShowToast(locale === 'en' ? 'Copied reply' : '📋 已複製');
                         }}
-                        className="px-2 py-0.5 rounded-md border border-[var(--border-line)] bg-[#fffdf7] hover:border-[var(--accent)] text-[9.5px] font-bold text-[var(--ink-muted)] cursor-pointer"
+                        className="px-2 py-0.5 rounded-md border border-[var(--border-line)] bg-[#fffdf7] hover:border-[var(--accent)] text-[10px] font-bold text-[var(--ink-muted)] whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         📋 複製
                       </button>
@@ -417,23 +417,23 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
                         onClick={() =>
                           onCreateQuestFromReply(extractShortTitle(msg.text), msg.text.slice(0, 400))
                         }
-                        className="px-2 py-0.5 rounded-md border border-[var(--gold)] bg-[#fffdf7] hover:bg-[#f6edda] text-[9.5px] font-bold text-[var(--gold-dark)] cursor-pointer"
+                        className="px-2 py-0.5 rounded-md border border-[var(--gold)] bg-[#fffdf7] hover:bg-[#f6edda] text-[10px] font-bold text-[var(--gold-dark)] whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        📜 轉為特急件
+                        📜 轉任務
                       </button>
                       <button
                         type="button"
                         onClick={() => onSaveReplyToNote(extractShortTitle(msg.text), msg.text)}
-                        className="px-2 py-0.5 rounded-md border border-[var(--accent)]/60 bg-[#e6f7fa] hover:brightness-95 text-[9.5px] font-bold text-[var(--accent-dark)] cursor-pointer"
+                        className="px-2 py-0.5 rounded-md border border-[var(--accent)]/60 bg-[#e6f7fa] hover:brightness-95 text-[10px] font-bold text-[var(--accent-dark)] whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        🧠 存進智庫
+                        🧠 存智庫
                       </button>
                       <button
                         type="button"
                         onClick={() => onRecordRealization(extractShortTitle(msg.text))}
-                        className="px-2 py-0.5 rounded-md border border-emerald-500/60 bg-emerald-50 hover:brightness-95 text-[9.5px] font-bold text-emerald-800 cursor-pointer"
+                        className="px-2 py-0.5 rounded-md border border-emerald-500/60 bg-emerald-50 hover:brightness-95 text-[10px] font-bold text-emerald-800 whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        ✧ 銘刻體悟
+                        ✧ 銘刻
                       </button>
                     </div>
                   )}

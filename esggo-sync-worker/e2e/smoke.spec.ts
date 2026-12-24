@@ -157,9 +157,9 @@ for (const vp of [
       await page.getByRole('button', { name: /最佳策略/ }).first().click();
       const chatLog = page.getByRole('log', { name: 'OmniGennie Chat Messages' });
       await expect(chatLog.getByText('複製')).toBeVisible({ timeout: 8000 });
-      await expect(chatLog.getByText('轉為特急件')).toBeVisible();
-      await expect(chatLog.getByText('存進智庫')).toBeVisible();
-      await expect(chatLog.getByText('銘刻體悟')).toBeVisible();
+      await expect(chatLog.getByText('轉任務')).toBeVisible();
+      await expect(chatLog.getByText('存智庫')).toBeVisible();
+      await expect(chatLog.getByText('銘刻')).toBeVisible();
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflow).toBe(false);
