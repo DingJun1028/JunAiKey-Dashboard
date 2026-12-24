@@ -340,6 +340,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/search/backfill:
+    post:
+      summary: 補齊既有 second_brain 筆記 768 維向量索引
+      description: 掃描近期 `second_brain` 實體，透過 Cloudflare Workers AI 生成 768 維 embedding 並回寫至 `omniesggo_master`。
+      operationId: backfillSecondBrainEmbeddings
+      responses:
+        '200':
+          description: 向量索引補齊完成
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, processed, updated, model]
+                properties:
+                  ok:
+                    type: boolean
+                  processed:
+                    type: integer
+                  updated:
+                    type: integer
+                  model:
+                    type: string
+        '401':
+          description: 缺少或無效的 Supabase Auth JWT
+        '501':
+          description: 儲存層不支援向量更新
+        '503':
+          description: Cloudflare Workers AI 綁定不可用
+
   /api/gennie/think:
     post:
       summary: 萬能精靈（OmniGennie）邊緣 AI 推理

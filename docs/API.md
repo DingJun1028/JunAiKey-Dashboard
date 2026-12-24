@@ -23,6 +23,7 @@
 | `GET` | `/api/sync/export` | JWT | 匯出完整同步資料快照 |
 | `POST` | `/api/search` | JWT | 768 維向量輸入之 pgvector 語意檢索 |
 | `POST` | `/api/search/semantic` | JWT | 接收純文字 `SemanticSearchRequest`，由 Workers AI (`@cf/baai/bge-base-en-v1.5`) 生成向量並執行 pgvector 語意檢索 |
+| `POST` | `/api/search/backfill` | JWT | 掃描近期 `second_brain` 筆記並補齊 768 維 `embedding` 向量索引 |
 
 ---
 
