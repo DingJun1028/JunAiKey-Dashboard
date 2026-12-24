@@ -357,10 +357,12 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
     const clonePanel = page.getByTestId('knowledge-clone-panel');
     await expect(clonePanel).toBeVisible({ timeout: 8000 });
 
-    // Query knowledge clone and verify insight + action buttons
+    // Select multi-facet avatar (架構總師) and query knowledge clone
+    await page.getByTestId('knowledge-avatar-architect').click();
     await page.getByTestId('knowledge-clone-input').fill('第二大腦與系統架構重點');
     await page.getByTestId('knowledge-clone-submit').click();
     await expect(page.getByTestId('knowledge-clone-answer')).toBeVisible({ timeout: 8000 });
+    await expect(page.getByTestId('knowledge-clone-answer')).toContainText('【架構總師】');
 
     // Exercise follow-up chip to verify multi-turn context increments to 2 turns
     await page.getByRole('button', { name: /拆解成 3 個可執行步驟/ }).click();

@@ -229,6 +229,50 @@ export interface OmniNoteDraft {
   readonly compilerSource: 'workers-ai' | 'local-ai-compiler';
 }
 
+export type KnowledgeAvatarFacetId = 'sovereign' | 'architect' | 'strategist' | 'alchemist' | 'auditor';
+
+export interface KnowledgeAvatarFacet {
+  readonly id: KnowledgeAvatarFacetId;
+  readonly name: string;
+  readonly tag: string;
+  readonly directive: string;
+}
+
+const DEFAULT_AVATAR_FACET: KnowledgeAvatarFacet = {
+  id: 'sovereign',
+  name: '統御本尊',
+  tag: '#統御本尊',
+  directive: '以萬能知識分身本尊視角，全面整合第二大腦記憶並代主給出最平衡的行動結論。',
+};
+
+export const KNOWLEDGE_AVATAR_FACETS: readonly KnowledgeAvatarFacet[] = [
+  DEFAULT_AVATAR_FACET,
+  {
+    id: 'architect',
+    name: '架構總師',
+    tag: '#架構總師',
+    directive: '以系統架構總師視角，聚焦模組邊界、資料契約、依賴風險與長期可擴充結構。',
+  },
+  {
+    id: 'strategist',
+    name: '策略參謀',
+    tag: '#策略參謀',
+    directive: '以高槓桿策略參謀視角，排定優先序、聚焦關鍵破局點與資源最佳配置。',
+  },
+  {
+    id: 'alchemist',
+    name: '鍊金編撰',
+    tag: '#鍊金編撰',
+    directive: '以知識鍊金編撰師視角，將零散筆記蒸餾為精煉原則、心法與可復用結構模板。',
+  },
+  {
+    id: 'auditor',
+    name: '5T 審計官',
+    tag: '#5T審計官',
+    directive: '以嚴謹 5T 審計官視角，主動挖掘盲點、未驗證假設、邏輯漏洞與安全紅線。',
+  },
+];
+
 export interface KnowledgeCloneCitation {
   readonly sourceType: 'omninote' | 'kcard' | 'chronicle' | 'realization';
   readonly title: string;
@@ -241,6 +285,8 @@ export interface KnowledgeCloneAnswer {
   readonly answer: string;
   readonly citations: readonly KnowledgeCloneCitation[];
   readonly source: 'workers-ai-rag' | 'local-second-brain';
+  readonly avatarId?: KnowledgeAvatarFacetId;
+  readonly avatarName?: string;
 }
 
 export interface TruthLockRecord {
@@ -3891,7 +3937,12 @@ export function findRelatedOmniNotes(
 /**
  * 萬能知識分身（第二大腦 RAG 檢索與綜合回答）
  */
-export function queryKnowledgeClone(query: string, state: RpgAppState): KnowledgeCloneAnswer {
+export function queryKnowledgeClone(
+  query: string,
+  state: RpgAppState,
+  avatarId: KnowledgeAvatarFacetId = 'sovereign'
+): KnowledgeCloneAnswer {
+  const facet = KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === avatarId) ?? DEFAULT_AVATAR_FACET;
   const cleanQuery = query.trim();
   const qLower = cleanQuery.toLowerCase();
   const tokens = qLower
@@ -3992,21 +4043,25 @@ export function queryKnowledgeClone(query: string, state: RpgAppState): Knowledg
     const fallbackNote = state.omniNotes[0];
     return {
       answer: fallbackNote
-        ? `你的萬能智庫尚未直接收錄「${cleanQuery}」，但最相近的第二大腦資產是《${fallbackNote.title}》：${fallbackNote.summary}`
-        : '萬能智庫目前還很空曠，貼上第一篇文章讓 AI 編撰器建立你的第二大腦吧！',
+        ? `【${facet.name}】你的萬能智庫尚未直接收錄「${cleanQuery}」，但最相近的第二大腦資產是《${fallbackNote.title}》：${fallbackNote.summary}`
+        : `【${facet.name}】萬能智庫目前還很空曠，貼上第一篇文章讓 AI 編撰器建立你的第二大腦吧！`,
       citations: fallbackNote
         ? [{ sourceType: 'omninote', title: fallbackNote.title, excerpt: fallbackNote.summary, tags: fallbackNote.tags }]
         : [],
       source: 'local-second-brain',
+      avatarId: facet.id,
+      avatarName: facet.name,
     };
   }
 
   const wv = resolveWorldview(state);
   const synthesized = top.map((c, i) => `${i + 1}. 依據【${c.title}】：${c.excerpt}`).join('\n');
   return {
-    answer: `🧠 ${wv.companionName}・知識分身已從你的萬能智庫檢索出 ${top.length} 筆核心關聯：\n${synthesized}`,
+    answer: `🧠 ${wv.companionName}・萬能知身（知識分身）【${facet.name}】已從智庫檢索出 ${top.length} 筆核心關聯：\n${synthesized}`,
     citations: top,
     source: 'local-second-brain',
+    avatarId: facet.id,
+    avatarName: facet.name,
   };
 }
 
@@ -4068,9 +4123,11 @@ export async function askKnowledgeCloneCloudOrLocal(
   query: string,
   state: RpgAppState,
   tokenOverride?: string,
-  history?: readonly { readonly query: string; readonly answer: string }[]
+  history?: readonly { readonly query: string; readonly answer: string }[],
+  avatarId: KnowledgeAvatarFacetId = 'sovereign'
 ): Promise<KnowledgeCloneAnswer> {
-  const local = queryKnowledgeClone(query, state);
+  const facet = KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === avatarId) ?? DEFAULT_AVATAR_FACET;
+  const local = queryKnowledgeClone(query, state, facet.id);
   const token = tokenOverride ?? (await getCloudToken());
   if (!token) return local;
 
@@ -4143,7 +4200,7 @@ export async function askKnowledgeCloneCloudOrLocal(
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        prompt: `請以使用者的「萬能知識分身（第二大腦）」身分，根據以下智庫片段簡潔回答問題「${query}」：\n${contextLines}${historyLines}`,
+        prompt: `請以使用者的「萬能知身・千面化身【${facet.name}】」身分代主通典（${facet.directive}），根據以下智庫片段簡潔回答問題「${query}」：\n${contextLines}${historyLines}`,
         valence: state.valence,
         pendingTaskCount: state.quests.filter((q) => q.status === 'active').length,
         staleInboxCount: state.inbox.length,
@@ -4156,6 +4213,8 @@ export async function askKnowledgeCloneCloudOrLocal(
           answer: json.reply.trim(),
           citations: mergedCitations,
           source: 'workers-ai-rag',
+          avatarId: facet.id,
+          avatarName: facet.name,
         };
       }
     }

@@ -1696,6 +1696,19 @@ describe('OmniGennie 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
       Object.defineProperty(globalThis, 'fetch', { configurable: true, value: prevFetch });
     }
   });
+
+  it('queryKnowledgeClone applies multi-facet avatar persona (千面知身)', () => {
+    const state = createInitialRpgState();
+    const arch = queryKnowledgeClone('系統架構怎麼設計', state, 'architect');
+    expect(arch.avatarId).toBe('architect');
+    expect(arch.avatarName).toBe('架構總師');
+    expect(arch.answer).toContain('【架構總師】');
+
+    const audit = queryKnowledgeClone('系統架構怎麼設計', state, 'auditor');
+    expect(audit.avatarId).toBe('auditor');
+    expect(audit.avatarName).toBe('5T 審計官');
+    expect(audit.answer).toContain('【5T 審計官】');
+  });
 });
 
 

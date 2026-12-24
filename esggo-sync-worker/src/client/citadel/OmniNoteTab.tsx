@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { OMNI_12_ELEMENTS, OMNI_TAG_PRESETS, type OmniElementId } from '../rpgCatalog';
 import {
+  KNOWLEDGE_AVATAR_FACETS,
   askKnowledgeCloneCloudOrLocal,
   compileArticleWithAiOrLocal,
   findRelatedOmniNotes,
   getOmniTagStats,
   normalizeOmniTag,
   syncAllSecondBrainNotesToCloud,
+  type KnowledgeAvatarFacetId,
   type KnowledgeCloneAnswer,
   type OmniNoteDraft,
   type RpgAppState,
@@ -39,6 +41,20 @@ interface OmniNoteTabProps {
 }
 
 const CLONE_HISTORY_STORAGE_KEY = 'omnikey_knowledge_clone_history_v1';
+const CLONE_AVATAR_STORAGE_KEY = 'omnikey_knowledge_avatar_v1';
+
+function loadCloneAvatar(): KnowledgeAvatarFacetId {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return 'sovereign';
+    const raw = window.localStorage.getItem(CLONE_AVATAR_STORAGE_KEY);
+    if (raw && KNOWLEDGE_AVATAR_FACETS.some((f) => f.id === raw)) {
+      return raw as KnowledgeAvatarFacetId;
+    }
+    return 'sovereign';
+  } catch {
+    return 'sovereign';
+  }
+}
 
 interface CloneTurn {
   readonly query: string;
@@ -117,6 +133,7 @@ export function OmniNoteTab({
   const [cloneAnswer, setCloneAnswer] = useState<KnowledgeCloneAnswer | null>(null);
   const [lastCloneQuestion, setLastCloneQuestion] = useState('');
   const [cloneHistory, setCloneHistory] = useState<CloneTurn[]>(() => loadCloneHistory());
+  const [cloneAvatar, setCloneAvatar] = useState<KnowledgeAvatarFacetId>(() => loadCloneAvatar());
 
   // 智庫篩選與標籤狀態
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -238,7 +255,7 @@ export function OmniNoteTab({
     if (!q || cloneThinking) return;
     setCloneThinking(true);
     try {
-      const res = await askKnowledgeCloneCloudOrLocal(q, state, undefined, cloneHistory);
+      const res = await askKnowledgeCloneCloudOrLocal(q, state, undefined, cloneHistory, cloneAvatar);
       setCloneAnswer(res);
       setLastCloneQuestion(q);
       setCloneHistory((prev) => {
@@ -278,12 +295,15 @@ export function OmniNoteTab({
       .filter((s) => s.length >= 4)
       .slice(0, 5);
     const citationTags = cloneAnswer.citations.flatMap((c) => [...c.tags]);
+    const activeFacet = KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === cloneAvatar);
     onSaveOmniNote({
       title,
       summary: cloneAnswer.answer.slice(0, 140),
       snippets: bullets.length > 0 ? bullets : [cloneAnswer.answer.slice(0, 160)],
-      rawText: `【提問】${lastCloneQuestion || '知識分身查詢'}\n\n【回覆】\n${cloneAnswer.answer}`,
-      tags: Array.from(new Set(['#知識分身', '#第二大腦', ...citationTags])).slice(0, 6),
+      rawText: `【千面化身】${activeFacet?.name ?? '統御本尊'}\n【提問】${lastCloneQuestion || '知識分身查詢'}\n\n【回覆】\n${cloneAnswer.answer}`,
+      tags: Array.from(
+        new Set(['#萬能知身', '#千面化身分身', activeFacet?.tag ?? '#統御本尊', '#第二大腦', ...citationTags])
+      ).slice(0, 6),
       elementId: 'omni_memory',
     });
     onShowToast('💾 已將知識分身洞察沉澱為萬能筆記並排入向量索引');
@@ -522,10 +542,10 @@ export function OmniNoteTab({
         )}
       </div>
 
-      {/* 2. 萬能知識分身問答（第二大腦 RAG 對話 × 反芻回寫閉環） */}
+      {/* 2. 萬能知身・千面化身分身（第二大腦 RAG 對話 × 代主通典閉環） */}
       <div className="citadel-panel space-y-2 border-[var(--gold)]" data-testid="knowledge-clone-panel">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-[var(--gold-dark)]">🧬 萬能知識分身（問你的第二大腦）</span>
+          <span className="text-xs font-bold text-[var(--gold-dark)]">🧬 萬能知身・千面化身（代主通典）</span>
           <div className="flex items-center gap-2">
             {cloneHistory.length > 0 && (
               <button
@@ -543,6 +563,34 @@ export function OmniNoteTab({
             )}
             <span className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">自動檢索智庫引述</span>
           </div>
+        </div>
+        <div className="flex flex-wrap gap-1" data-testid="knowledge-avatar-selector">
+          {KNOWLEDGE_AVATAR_FACETS.map((facet) => {
+            const active = cloneAvatar === facet.id;
+            return (
+              <button
+                key={facet.id}
+                type="button"
+                onClick={() => {
+                  setCloneAvatar(facet.id);
+                  try {
+                    window.localStorage?.setItem(CLONE_AVATAR_STORAGE_KEY, facet.id);
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className={`text-[9.5px] citadel-sans px-2 py-0.5 rounded-full border transition cursor-pointer ${
+                  active
+                    ? 'bg-[var(--accent)] text-white border-[var(--accent-dark)] font-bold'
+                    : 'bg-[#fffdf7] text-[var(--ink-muted)] border-[var(--border-line)] hover:border-[var(--accent)]'
+                }`}
+                title={facet.directive}
+                data-testid={`knowledge-avatar-${facet.id}`}
+              >
+                {facet.name}
+              </button>
+            );
+          })}
         </div>
         <div className="flex gap-1.5">
           <input
@@ -586,7 +634,10 @@ export function OmniNoteTab({
             data-testid="knowledge-clone-answer"
           >
             <div className="flex justify-between text-[10px] citadel-sans font-bold text-[var(--accent-dark)]">
-              <span>🧬 知識分身回覆{lastCloneQuestion ? ` · 關於「${lastCloneQuestion.slice(0, 18)}」` : ''}</span>
+              <span>
+                🧬 萬能知身{cloneAnswer.avatarName ? ` · 【${cloneAnswer.avatarName}】` : ''}
+                {lastCloneQuestion ? ` · 關於「${lastCloneQuestion.slice(0, 16)}」` : ''}
+              </span>
               <span>{cloneAnswer.source === 'workers-ai-rag' ? 'Workers AI + 第二大腦 RAG' : '第二大腦語意檢索'}</span>
             </div>
             <p className="text-xs citadel-sans text-[var(--ink)] whitespace-pre-line leading-relaxed">
