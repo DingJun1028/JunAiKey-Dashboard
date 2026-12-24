@@ -3,10 +3,10 @@ import type { KnowledgeTier, OmniElementId } from '../rpgCatalog';
 import type { ExNihiloKernelReport } from '../omniCoreKernel';
 import { tc, type CitadelLocale } from '../citadelI18n';
 import {
-  askSpriteCloudOrLocal,
+  askGennieCloudOrLocal,
   computeRuneResonance,
-  computeSpriteEvolution,
-  evaluateSpriteCompanion,
+  computeGennieEvolution,
+  evaluateGennieCompanion,
   getAllRunes,
   getAllWorldviews,
   pickTemporalEcho,
@@ -14,7 +14,7 @@ import {
   type RpgAppState,
 } from '../rpgStore';
 import { getEnvCardById } from '../tcgRealityCatalog';
-import { computeOmniSpriteDiagnosis } from '../omniSpriteBrain';
+import { computeOmniGennieDiagnosis } from '../omniGennieBrain';
 import {
   clearClientErrorLogs,
   exportClientErrorLogsJson,
@@ -30,7 +30,7 @@ const UniqueDeckCard = lazy(() =>
   import('./UniqueDeckCard').then((m) => ({ default: m.UniqueDeckCard }))
 );
 
-export type DeckLens = 'sprite' | 'kernel' | 'evolve';
+export type DeckLens = 'gennie' | 'kernel' | 'evolve';
 
 interface CompanionPanelProps {
   readonly state: RpgAppState;
@@ -52,7 +52,7 @@ interface CompanionPanelProps {
   }) => void;
   readonly onSelectForm: (idx: number) => void;
   readonly onRecordRealization: (text: string) => void;
-  readonly onSpriteAsked: () => void;
+  readonly onGennieAsked: () => void;
   readonly onCompletePomodoro: (minutes: number) => void;
   readonly onCopyWeeklyReport: (markdown: string) => void;
   readonly onOpenBattleCard?: () => void;
@@ -82,7 +82,7 @@ export const CompanionPanel = memo(function CompanionPanel({
   onCreateCustomWorldview,
   onSelectForm,
   onRecordRealization,
-  onSpriteAsked,
+  onGennieAsked,
   onCompletePomodoro,
   onCopyWeeklyReport,
   onOpenBattleCard,
@@ -99,8 +99,8 @@ export const CompanionPanel = memo(function CompanionPanel({
 }: CompanionPanelProps) {
   const wv = resolveWorldview(state);
   const allWorldviews = getAllWorldviews(state);
-  const briefing = evaluateSpriteCompanion(state);
-  const spriteEvo = computeSpriteEvolution(state.spriteXp);
+  const briefing = evaluateGennieCompanion(state);
+  const gennieEvo = computeGennieEvolution(state.gennieXp);
   const resonance = computeRuneResonance(state);
   const envCard = getEnvCardById(state.daily_draw.environment_card_id);
   const hasBriefcaseSkin = state.equipped_artifacts.relic_id === 'DC01-006';
@@ -111,7 +111,7 @@ export const CompanionPanel = memo(function CompanionPanel({
     .map((id) => (id ? allRunes.find((r) => r.id === id) ?? null : null))
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
-  const [internalLens, setInternalLens] = useState<DeckLens>('sprite');
+  const [internalLens, setInternalLens] = useState<DeckLens>('gennie');
   const lens = activeLens ?? internalLens;
   const setLens = (next: DeckLens) => {
     setInternalLens(next);
@@ -120,7 +120,7 @@ export const CompanionPanel = memo(function CompanionPanel({
 
   const [prompt, setPrompt] = useState('');
   const [thinking, setThinking] = useState(false);
-  const [reply, setReply] = useState<{ text: string; source: 'workers-ai' | 'local-sprite' } | null>(null);
+  const [reply, setReply] = useState<{ text: string; source: 'workers-ai' | 'local-gennie' } | null>(null);
   const [showErrorLogs, setShowErrorLogs] = useState(false);
   const [errorLogs, setErrorLogs] = useState<readonly ClientErrorEntry[]>(() => getClientErrorLogs());
   const [realizationInput, setRealizationInput] = useState('');
@@ -165,12 +165,12 @@ export const CompanionPanel = memo(function CompanionPanel({
     if (!q || thinking) return;
     setThinking(true);
     try {
-      const res = await askSpriteCloudOrLocal(q, state, (partial) => {
+      const res = await askGennieCloudOrLocal(q, state, (partial) => {
         setReply({ text: partial, source: 'workers-ai' });
       });
       setReply({ text: res.reply, source: res.source });
       setPrompt('');
-      onSpriteAsked();
+      onGennieAsked();
     } finally {
       setThinking(false);
     }
@@ -214,7 +214,7 @@ export const CompanionPanel = memo(function CompanionPanel({
       <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Command Deck Lenses">
         {(
           [
-            ['sprite', tc('lensSprite', locale)],
+            ['gennie', tc('lensGennie', locale)],
             ['kernel', tc('lensKernel', locale)],
             ['evolve', tc('lensEvolve', locale)],
           ] as const
@@ -233,20 +233,20 @@ export const CompanionPanel = memo(function CompanionPanel({
       </div>
 
       {/* 鏡面 1：✨ 精靈・專注（AI 伴侶 + 精力共振 + 番茄遠征 + 時空回音 + 異界符文快捷列） */}
-      {lens === 'sprite' && (
+      {lens === 'gennie' && (
         <div className="citadel-fade space-y-2.5">
           <div className="citadel-panel space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-7 h-7 rounded-full border border-[var(--gold-dark)] bg-[#fffdf7] flex items-center justify-center text-sm shrink-0">
-                  {spriteEvo.stageGlyph}
+                  {gennieEvo.stageGlyph}
                 </span>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[var(--gold-dark)] truncate">
                     {locale === 'en' ? 'OmniGennie' : '萬能精靈'} · {wv.companionName}
                   </div>
                   <div className="text-[10px] citadel-sans text-[var(--ink-muted)] truncate">
-                    Lv.{spriteEvo.level} {spriteEvo.stageName} · {wv.companionTags.slice(0, 2).join(' ')}
+                    Lv.{gennieEvo.level} {gennieEvo.stageName} · {wv.companionTags.slice(0, 2).join(' ')}
                   </div>
                 </div>
               </div>
@@ -293,7 +293,7 @@ export const CompanionPanel = memo(function CompanionPanel({
 
             {/* 🧠 萬能精靈全盤戰術雷達（全盤了解度 100% · 最佳策略 / 下一步 / 結算 / 卡牌解析 · 優先連線 Cloudflare AI） */}
             {(() => {
-              const diag = computeOmniSpriteDiagnosis(state);
+              const diag = computeOmniGennieDiagnosis(state);
               const runQuickAi = async (mode: 'strategy' | 'next' | 'settlement' | 'card') => {
                 if (thinking) return;
                 const query =
@@ -308,11 +308,11 @@ export const CompanionPanel = memo(function CompanionPanel({
                           : '卡牌解析';
                 setThinking(true);
                 try {
-                  const res = await askSpriteCloudOrLocal(query, state, (partial) => {
+                  const res = await askGennieCloudOrLocal(query, state, (partial) => {
                     setReply({ text: partial, source: 'workers-ai' });
                   });
                   setReply({ text: res.reply, source: res.source });
-                  onSpriteAsked();
+                  onGennieAsked();
                 } finally {
                   setThinking(false);
                 }
@@ -379,7 +379,7 @@ export const CompanionPanel = memo(function CompanionPanel({
                 className="citadel-input !py-1.5 !text-xs"
               />
               <OmniIconButton
-                icon="icon-sprite-ask"
+                icon="icon-gennie-ask"
                 variant="accent"
                 locale={locale}
                 loading={thinking}

@@ -284,7 +284,7 @@ function renderIconPaths(
           <path d="M10 13h4" />
         </>
       );
-    case 'icon-sprite-ask':
+    case 'icon-gennie-ask':
       return (
         <>
           <path d="M20 4L10.5 13.5" />

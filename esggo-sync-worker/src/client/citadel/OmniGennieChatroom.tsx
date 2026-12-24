@@ -1,13 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CitadelLocale } from '../citadelI18n';
-import { computeOmniSpriteDiagnosis } from '../omniSpriteBrain';
+import { computeOmniGennieDiagnosis } from '../omniGennieBrain';
 import { markPerfEnd, markPerfStart } from '../perfTelemetry';
 import { runJunAiKeySlashCommand } from './junaikeySlashClient';
 import {
   API_BASE,
-  askSpriteCloudOrLocal,
-  computeSpriteEvolution,
-  evaluateSpriteCompanion,
+  askGennieCloudOrLocal,
+  computeGennieEvolution,
+  evaluateGennieCompanion,
   resolveWorldview,
   type RpgAppState,
 } from '../rpgStore';
@@ -18,19 +18,21 @@ export interface ChatMessageItem {
   readonly role: 'user' | 'assistant';
   readonly text: string;
   readonly timestamp: string;
-  readonly source?: 'workers-ai' | 'local-sprite';
+  readonly source?: 'workers-ai' | 'local-gennie';
   readonly streaming?: boolean;
 }
 
 interface OmniGennieChatroomProps {
   readonly state: RpgAppState;
   readonly locale: CitadelLocale;
-  readonly onSpriteAsked: () => void;
+  readonly onGennieAsked: () => void;
   readonly onCreateQuestFromReply: (title: string, description: string) => void;
   readonly onSaveReplyToNote: (title: string, content: string) => void;
   readonly onRecordRealization: (text: string) => void;
   readonly onShowToast: (msg: string) => void;
   readonly onOpenCommandDeck?: () => void;
+  readonly pendingPrompt?: { readonly id: number; readonly prompt: string } | null;
+  readonly onConsumePendingPrompt?: () => void;
 }
 
 const CHAT_STORAGE_KEY = 'omnigennie_chat_v1';
@@ -115,17 +117,19 @@ function saveChatHistory(messages: readonly ChatMessageItem[]): void {
 export const OmniGennieChatroom = memo(function OmniGennieChatroom({
   state,
   locale,
-  onSpriteAsked,
+  onGennieAsked,
   onCreateQuestFromReply,
   onSaveReplyToNote,
   onRecordRealization,
   onShowToast,
   onOpenCommandDeck,
+  pendingPrompt,
+  onConsumePendingPrompt,
 }: OmniGennieChatroomProps) {
   const wv = resolveWorldview(state);
-  const spriteEvo = computeSpriteEvolution(state.spriteXp);
-  const briefing = evaluateSpriteCompanion(state);
-  const diag = useMemo(() => computeOmniSpriteDiagnosis(state), [state]);
+  const gennieEvo = computeGennieEvolution(state.gennieXp);
+  const briefing = evaluateGennieCompanion(state);
+  const diag = useMemo(() => computeOmniGennieDiagnosis(state), [state]);
 
   const [messages, setMessages] = useState<ChatMessageItem[]>(() => loadChatHistory());
   const [input, setInput] = useState('');
@@ -182,7 +186,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
         role: 'assistant',
         text: '',
         timestamp: formatTimeHHMM(),
-        source: aiStatus === 'online' ? 'workers-ai' : 'local-sprite',
+        source: aiStatus === 'online' ? 'workers-ai' : 'local-gennie',
         streaming: true,
       };
 
@@ -218,17 +222,17 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
                 ? {
                     ...m,
                     text: jk.summaryText,
-                    source: jk.mode === 'cloud-worker' ? 'workers-ai' : 'local-sprite',
+                    source: jk.mode === 'cloud-worker' ? 'workers-ai' : 'local-gennie',
                     streaming: false,
                     timestamp: formatTimeHHMM(),
                   }
                 : m
             )
           );
-          onSpriteAsked();
+          onGennieAsked();
           return;
         }
-        const res = await askSpriteCloudOrLocal(finalPrompt, state, (partial) => {
+        const res = await askGennieCloudOrLocal(finalPrompt, state, (partial) => {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId ? { ...m, text: partial, source: 'workers-ai', streaming: true } : m
@@ -249,7 +253,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
           )
         );
         if (res.source === 'workers-ai') setAiStatus('online');
-        onSpriteAsked();
+        onGennieAsked();
       } catch {
         setMessages((prev) =>
           prev.map((m) =>
@@ -260,7 +264,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
                     locale === 'en'
                       ? 'Connection interrupted. Please try again or use local tactical radar.'
                       : '連線暫時中斷，請稍後再試或改用上方戰術雷達。',
-                  source: 'local-sprite',
+                  source: 'local-gennie',
                   streaming: false,
                 }
               : m
@@ -271,8 +275,17 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
         setThinking(false);
       }
     },
-    [thinking, aiStatus, messages, input, includeHistory, state, onSpriteAsked, locale]
+    [thinking, aiStatus, messages, input, includeHistory, state, onGennieAsked, locale]
   );
+
+  const lastConsumedPromptIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!pendingPrompt || thinking) return;
+    if (lastConsumedPromptIdRef.current === pendingPrompt.id) return;
+    lastConsumedPromptIdRef.current = pendingPrompt.id;
+    onConsumePendingPrompt?.();
+    void sendMessage(pendingPrompt.prompt);
+  }, [pendingPrompt, thinking, onConsumePendingPrompt, sendMessage]);
 
   const handleClearChat = () => {
     setMessages([]);
@@ -348,7 +361,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
               <div className="text-xs sm:text-sm font-bold text-[var(--ink)] truncate flex items-center gap-1.5">
                 <span>{locale === 'en' ? 'OmniGennie AI Chatroom' : '萬能精靈 AI 聊天室'}</span>
                 <span className="text-[9.5px] citadel-sans px-1.5 py-0.5 rounded-full bg-[rgba(0,168,198,0.12)] text-[var(--accent-dark)] border border-[var(--accent)]/40 shrink-0">
-                  Lv.{spriteEvo.level} {spriteEvo.stageGlyph}
+                  Lv.{gennieEvo.level} {gennieEvo.stageGlyph}
                 </span>
               </div>
               <div className="text-[10px] citadel-sans text-[var(--ink-muted)] truncate">
@@ -416,7 +429,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
           <div className="space-y-2.5 py-2">
             <div className="rounded-xl border border-[var(--accent)]/60 bg-[rgba(0,168,198,0.07)] p-3 space-y-1.5">
               <div className="text-[11px] font-bold text-[var(--accent-dark)]">
-                ✦ {wv.companionName} · {spriteEvo.stageName}
+                ✦ {wv.companionName} · {gennieEvo.stageName}
               </div>
               <p className="text-xs citadel-sans leading-relaxed text-[var(--ink)]">{briefing.greeting}</p>
               <p className="text-[11px] citadel-sans text-[var(--gold-dark)] font-bold">
@@ -554,7 +567,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
             className="citadel-textarea !py-1.5 !px-2.5 !text-xs resize-none flex-1"
           />
           <OmniIconButton
-            icon="icon-sprite-ask"
+            icon="icon-gennie-ask"
             variant="accent"
             locale={locale}
             loading={thinking}

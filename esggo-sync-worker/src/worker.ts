@@ -372,7 +372,7 @@ export function createWorkerApp(
     return c.json({ ok: true, streak, reward }, 200);
   });
 
-  async function grantCharacterXp(sb: any, userId: string, amount: number, reason: string, spriteAmount = 0) {
+  async function grantCharacterXp(sb: any, userId: string, amount: number, reason: string, gennieAmount = 0) {
     if (amount > 0) {
       const { error: evErr } = await sb.from('rpg_xp_events').insert({ user_id: userId, amount, reason });
       if (evErr) throw new Error(`xp_event insert failed: ${evErr.message}`);
@@ -381,26 +381,26 @@ export function createWorkerApp(
     if (chErr) throw new Error(`character select failed: ${chErr.message}`);
     if (!ch) {
       const xp = Math.max(0, amount);
-      const spriteXp = Math.max(0, spriteAmount);
+      const gennieXp = Math.max(0, gennieAmount);
       const { error: insErr } = await sb.from('rpg_characters').insert({
         user_id: userId,
         xp,
         level: Math.max(1, Math.floor(xp / 100) + 1),
-        sprite_xp: spriteXp,
-        sprite_level: Math.max(1, Math.floor(spriteXp / 100) + 1),
+        sprite_xp: gennieXp,
+        sprite_level: Math.max(1, Math.floor(gennieXp / 100) + 1),
         worldview: 'omnikey-origin',
       });
       if (insErr) throw new Error(`character insert failed: ${insErr.message}`);
     } else {
       const newXp = Number(ch.xp ?? 0) + amount;
       const newLevel = Math.max(1, Math.floor(newXp / 100) + 1);
-      const newSpriteXp = Number(ch.sprite_xp ?? 0) + spriteAmount;
-      const newSpriteLevel = Math.max(1, Math.floor(newSpriteXp / 100) + 1);
+      const newGennieXp = Number(ch.sprite_xp ?? 0) + gennieAmount;
+      const newGennieLevel = Math.max(1, Math.floor(newGennieXp / 100) + 1);
       const { error: updErr } = await sb.from('rpg_characters').update({
         xp: newXp,
         level: newLevel,
-        sprite_xp: newSpriteXp,
-        sprite_level: newSpriteLevel,
+        sprite_xp: newGennieXp,
+        sprite_level: newGennieLevel,
         updated_at: new Date().toISOString(),
       }).eq('user_id', userId);
       if (updErr) throw new Error(`character update failed: ${updErr.message}`);

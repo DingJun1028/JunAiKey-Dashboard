@@ -4,7 +4,7 @@ import { TypeCompiler } from '@sinclair/typebox/compiler';
 import { idempotencyMiddleware } from '../idempotency';
 import {
   ErrorLogReportSchema,
-  SpriteThinkRequestSchema,
+  GennieThinkRequestSchema,
 } from '../../shared/contracts/apiContracts';
 
 describe('idempotencyMiddleware', () => {
@@ -52,10 +52,10 @@ describe('idempotencyMiddleware', () => {
 });
 
 describe('shared TypeBox API contracts', () => {
-  it('validates SpriteThinkRequestSchema and ErrorLogReportSchema', () => {
-    const spriteCheck = TypeCompiler.Compile(SpriteThinkRequestSchema);
+  it('validates GennieThinkRequestSchema and ErrorLogReportSchema', () => {
+    const gennieCheck = TypeCompiler.Compile(GennieThinkRequestSchema);
     expect(
-      spriteCheck.Check({
+      gennieCheck.Check({
         prompt: '最佳策略',
         valence: 0.5,
         pendingTaskCount: 3,
@@ -63,7 +63,7 @@ describe('shared TypeBox API contracts', () => {
       })
     ).toBe(true);
     expect(
-      spriteCheck.Check({
+      gennieCheck.Check({
         prompt: '',
         valence: 2,
         pendingTaskCount: -1,

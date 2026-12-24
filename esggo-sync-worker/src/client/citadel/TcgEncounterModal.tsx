@@ -18,7 +18,7 @@ import {
   computeActiveStarChartBonuses,
   getActiveEncounterHeroSkills,
 } from '../heroStarChartEngine';
-import { buildEncounterTacticalAdvice } from '../omniSpriteBrain';
+import { buildEncounterTacticalAdvice } from '../omniGennieBrain';
 import type { RpgAppState } from '../rpgStore';
 import { LongPressZoomCard } from './CardZoomLightbox';
 
@@ -90,7 +90,7 @@ export function TcgEncounterModal({
   const playHandCost = getCrystalActionCost(state, 'play_hand');
   const encQuadrant = encounter.quadrant ?? normalizeQuestQuadrant(quest?.slotRow);
   const encQuadDef = getQuadrantDef(encQuadrant);
-  const isQ3FastMana = playHandCost > 0 && encQuadrant === 'q3' && state.spriteMana >= 1;
+  const isQ3FastMana = playHandCost > 0 && encQuadrant === 'q3' && state.gennieMana >= 1;
   const handCostBadge = playHandCost === 0 ? '0💧免耗' : isQ3FastMana ? '-1💧快清' : `-${playHandCost}💎`;
   const randomSummonCost = getCrystalActionCost(state, 'random_strategy');
   const pickSummonCost = getCrystalActionCost(state, 'pick_strategy');
@@ -139,7 +139,7 @@ export function TcgEncounterModal({
               💎 水晶 {state.elementalCrystals}/{CRYSTAL_MAX_CAP}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-400 tabular-nums">
-              🔷 法力 {state.spriteMana}/{MANA_MAX_CAP}
+              🔷 法力 {state.gennieMana}/{MANA_MAX_CAP}
             </span>
             <span
               className={`px-2 py-0.5 rounded-full border tabular-nums ${
@@ -514,7 +514,7 @@ export function TcgEncounterModal({
 
             <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-0.5">
               {heroActiveSkills.map(({ faction, node, effectiveManaCost, isAllyAvatar }) => {
-                const enoughMana = state.spriteMana >= effectiveManaCost;
+                const enoughMana = state.gennieMana >= effectiveManaCost;
                 return (
                   <div
                     key={node.id}

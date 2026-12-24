@@ -25,15 +25,15 @@ async function run() {
   }
   console.log('✅ [3/4] /api/rpg/character JWT 認證守衛通過 (401)');
 
-  const spriteUnauthRes = await fetch(`${BASE_URL}/api/sprite/think`, {
+  const gennieUnauthRes = await fetch(`${BASE_URL}/api/gennie/think`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ prompt: 'ping', valence: 0 }),
   });
-  if (spriteUnauthRes.status !== 401) {
-    throw new Error(`Expected 401 for /api/sprite/think without JWT, got ${spriteUnauthRes.status}`);
+  if (gennieUnauthRes.status !== 401) {
+    throw new Error(`Expected 401 for /api/gennie/think without JWT, got ${gennieUnauthRes.status}`);
   }
-  console.log('✅ [4/4] /api/sprite/think JWT 認證守衛通過 (401)');
+  console.log('✅ [4/4] /api/gennie/think JWT 認證守衛通過 (401)');
   console.log('🎉 全部 E2E 冒煙測試通過！');
 }
 

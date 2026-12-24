@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { TypeCompiler } from '@sinclair/typebox/compiler';
 import { AiService } from '../aiService';
-import { SpriteThinkRequestSchema } from '../shared/contracts/apiContracts';
+import { GennieThinkRequestSchema } from '../shared/contracts/apiContracts';
 import type { AuthEnv, AuthVariables } from '../authMiddleware';
 import type { SyncStorage } from '../syncService';
 
@@ -9,7 +9,7 @@ export interface GennieRouteEnv extends AuthEnv {
   readonly AI?: Ai;
 }
 
-const validateSpriteThink = TypeCompiler.Compile(SpriteThinkRequestSchema);
+const validateGennieThink = TypeCompiler.Compile(GennieThinkRequestSchema);
 
 async function buildSemanticMemoryContext(
   ai: AiService,
@@ -66,7 +66,7 @@ export function createGennieRouter<E extends GennieRouteEnv>(
 
   const handleGennieThink = async (c: any) => {
     const raw = await c.req.json().catch(() => null);
-    if (!validateSpriteThink.Check(raw)) {
+    if (!validateGennieThink.Check(raw)) {
       return c.json(
         { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid gennie prompt payload' } },
         400
@@ -120,7 +120,7 @@ export function createGennieRouter<E extends GennieRouteEnv>(
 
   const handleGennieThinkStream = async (c: any) => {
     const raw = await c.req.json().catch(() => null);
-    if (!validateSpriteThink.Check(raw)) {
+    if (!validateGennieThink.Check(raw)) {
       return c.json(
         { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid gennie prompt payload' } },
         400

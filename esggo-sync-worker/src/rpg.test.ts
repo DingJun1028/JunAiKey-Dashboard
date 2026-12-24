@@ -163,7 +163,7 @@ describe('RPG endpoints (focused)', () => {
 
   it('POST /api/rpg/fragments creates fragment', async () => {
     const app = createWorkerApp(() => createInMemoryStorage(), () => createMockRpgClient());
-    const res = await app.request('/api/rpg/fragments', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ fragmentType: 'sprite', amount: 3 }) }, env);
+    const res = await app.request('/api/rpg/fragments', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ fragmentType: 'gennie', amount: 3 }) }, env);
     expect(res.status).toBe(200);
     const body = await res.json() as any;
     expect(body.ok).toBe(true);
@@ -248,7 +248,7 @@ describe('RPG endpoints (focused)', () => {
     }, env);
     expect(completeRes.status).toBe(200);
 
-    await app.request('/api/rpg/sprite/realize', {
+    await app.request('/api/rpg/gennie/realize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ insight: '穩定推進勝過間歇爆發' }),

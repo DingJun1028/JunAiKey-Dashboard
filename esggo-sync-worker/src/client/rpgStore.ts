@@ -19,7 +19,7 @@ import {
 } from './rpgCatalog';
 import { canonicalStringify } from '../domain/merkle';
 import { getSupabaseBrowserClient } from './useSupabaseRealtime';
-import { buildCompactCloudSystemContext, generateOmniscientSpriteReply } from './omniSpriteBrain';
+import { buildCompactCloudSystemContext, generateOmniscientGennieReply } from './omniGennieBrain';
 import { recordClientError } from './errorLogger';
 import type { WeeklyRaidBoss } from './omniInnovations';
 import {
@@ -267,7 +267,7 @@ export interface RuneResonanceInfo {
 
 export interface RpgAppState {
   readonly xp: number;
-  readonly spriteXp: number;
+  readonly gennieXp: number;
   readonly shards: number;
   readonly streak: number;
   readonly lastCheckinDate: string | null;
@@ -316,7 +316,7 @@ export interface RpgAppState {
   readonly agentDispatches?: readonly string[];
   // v8.2 雙能量（💎元素水晶 / 🔷精靈法力）與四大陣營主神星盤
   readonly elementalCrystals: number; // 0-100（出牌/召喚扣水晶）
-  readonly spriteMana: number; // 0-100（萬能精靈施放主神星盤技能扣法力）
+  readonly gennieMana: number; // 0-100（萬能精靈施放主神星盤技能扣法力）
   readonly lastEnergyTickMs: number;
   readonly patronDeityId: PatronFactionId;
   readonly unlockedStarSkills: readonly string[];
@@ -453,7 +453,7 @@ export interface LevelInfo {
   readonly nextRankTitle: string;
 }
 
-export interface SpriteEvolutionInfo {
+export interface GennieEvolutionInfo {
   readonly level: number;
   readonly xpInLevel: number;
   readonly xpRemain: number;
@@ -463,7 +463,7 @@ export interface SpriteEvolutionInfo {
   readonly nextStageName: string;
 }
 
-export interface SpriteCompanionBriefing {
+export interface GennieCompanionBriefing {
   readonly modeLabel: string;
   readonly modeTone: 'recover' | 'sprint' | 'steady' | 'alchemy';
   readonly greeting: string;
@@ -487,8 +487,8 @@ export interface UnifiedBridgeSnapshot {
   readonly updatedAt: number;
   readonly level: number;
   readonly xp: number;
-  readonly spriteLevel: number;
-  readonly spriteStage: string;
+  readonly gennieLevel: number;
+  readonly gennieStage: string;
   readonly shards: number;
   readonly streak: number;
   readonly worldviewName: string;
@@ -582,7 +582,7 @@ export function chargeElements(
 export function createInitialRpgState(): RpgAppState {
   return {
     xp: 0,
-    spriteXp: 0,
+    gennieXp: 0,
     shards: 120,
     streak: 0,
     lastCheckinDate: null,
@@ -736,7 +736,7 @@ export function createInitialRpgState(): RpgAppState {
     sideboardMode: 'workday',
     focusVow: '突發雜事一律先記進收件匣，專注結束後再處理',
     elementalCrystals: CRYSTAL_INITIAL,
-    spriteMana: MANA_INITIAL,
+    gennieMana: MANA_INITIAL,
     lastEnergyTickMs: Date.now(),
     patronDeityId: 'olympus',
     unlockedStarSkills: [...DEFAULT_UNLOCKED_STAR_SKILLS],
@@ -842,7 +842,7 @@ export function createFreshStarterState(): RpgAppState {
   return {
     ...base,
     xp: 0,
-    spriteXp: 0,
+    gennieXp: 0,
     shards: 20,
     streak: 0,
     lastCheckinDate: null,
@@ -958,7 +958,7 @@ export function migrateLegacyV3State(raw: unknown): RpgAppState | null {
   return {
     ...base,
     xp,
-    spriteXp: Math.round(xp * 0.3),
+    gennieXp: Math.round(xp * 0.3),
     formIdx,
     seal,
     quests: legacyQuests.length ? [...legacyQuests, ...base.quests] : base.quests,
@@ -979,7 +979,7 @@ export function loadRpgState(): RpgAppState {
       return {
         ...base,
         ...parsed,
-        spriteXp: typeof parsed.spriteXp === 'number' ? parsed.spriteXp : Math.round((parsed.xp ?? 0) * 0.25),
+        gennieXp: typeof parsed.gennieXp === 'number' ? parsed.gennieXp : typeof (parsed as any).gennieXp === 'number' ? (parsed as any).gennieXp : Math.round((parsed.xp ?? 0) * 0.25),
         lastSilverCaneDate: parsed.lastSilverCaneDate ?? null,
         customWorldviews,
         worldviewId:
@@ -1032,10 +1032,12 @@ export function loadRpgState(): RpgAppState {
           typeof parsed.elementalCrystals === 'number' && Number.isFinite(parsed.elementalCrystals)
             ? Math.max(0, Math.min(CRYSTAL_MAX_CAP, Math.floor(parsed.elementalCrystals)))
             : base.elementalCrystals,
-        spriteMana:
-          typeof parsed.spriteMana === 'number' && Number.isFinite(parsed.spriteMana)
-            ? Math.max(0, Math.min(MANA_MAX_CAP, Math.floor(parsed.spriteMana)))
-            : base.spriteMana,
+        gennieMana:
+          typeof parsed.gennieMana === 'number' && Number.isFinite(parsed.gennieMana)
+            ? Math.max(0, Math.min(MANA_MAX_CAP, Math.floor(parsed.gennieMana)))
+            : typeof (parsed as any).gennieMana === 'number' && Number.isFinite((parsed as any).gennieMana)
+              ? Math.max(0, Math.min(MANA_MAX_CAP, Math.floor((parsed as any).gennieMana)))
+              : base.gennieMana,
         lastEnergyTickMs:
           typeof parsed.lastEnergyTickMs === 'number' && Number.isFinite(parsed.lastEnergyTickMs)
             ? parsed.lastEnergyTickMs
@@ -1157,7 +1159,7 @@ export function xpRequiredForHeroLevel(level: number): number {
   return Math.round(100 * Math.pow(1.15, level - 3));
 }
 
-export function xpRequiredForSpriteLevel(level: number): number {
+export function xpRequiredForGennieLevel(level: number): number {
   if (level <= 11) {
     return 75 + (level - 1) * 6;
   }
@@ -1203,15 +1205,15 @@ export function computeLevelInfo(
   };
 }
 
-export function computeSpriteEvolution(spriteXp: number): SpriteEvolutionInfo {
-  const safe = Math.max(0, Math.floor(spriteXp));
+export function computeGennieEvolution(gennieXp: number): GennieEvolutionInfo {
+  const safe = Math.max(0, Math.floor(gennieXp));
   let level = 1;
   let remaining = safe;
-  let xpForNext = xpRequiredForSpriteLevel(level);
+  let xpForNext = xpRequiredForGennieLevel(level);
   while (remaining >= xpForNext) {
     remaining -= xpForNext;
     level += 1;
-    xpForNext = xpRequiredForSpriteLevel(level);
+    xpForNext = xpRequiredForGennieLevel(level);
   }
   const xpInLevel = remaining;
   const xpRemain = xpForNext - xpInLevel;
@@ -1286,7 +1288,7 @@ export function buildWeeklyEvolutionReport(state: RpgAppState, now = new Date())
 
   const wv = resolveWorldview(state);
   const lv = computeLevelInfo(state.xp, wv);
-  const spriteEvo = computeSpriteEvolution(state.spriteXp);
+  const gennieEvo = computeGennieEvolution(state.gennieXp);
   const topInsight =
     state.realizations[0]?.text ??
     state.chronicles[0]?.lesson ??
@@ -1300,7 +1302,7 @@ export function buildWeeklyEvolutionReport(state: RpgAppState, now = new Date())
     `# 萬能精靈・自我進化週報 (${periodLabel})`,
     `- **世界觀**：${wv.name}`,
     `- **角色階級**：Lv.${lv.level} ${lv.rankTitle} (${state.xp} ${wv.vocab.xp})`,
-    `- **萬能精靈**：Lv.${spriteEvo.level} ${spriteEvo.stageName} (${state.spriteXp} 精靈共鳴)`,
+    `- **萬能精靈**：Lv.${gennieEvo.level} ${gennieEvo.stageName} (${state.gennieXp} 精靈共鳴)`,
     `- **近 7 日共鳴成長**：+${totalXp} ${wv.vocab.xp}（後半週動能變化 ${growthDeltaPct >= 0 ? '+' : ''}${growthDeltaPct}%）`,
     `- **行動產出**：完成 ${questsCompleted} 封${wv.vocab.quests}｜${habitCheckins} 次${wv.vocab.habits}打卡｜${chroniclesWritten} 篇記憶琥珀｜${pomodorosCompleted} 趟番茄遠征`,
     `- **核心體悟**：${topInsight}`,
@@ -1324,14 +1326,14 @@ export function publishRpgBridgeSnapshot(state: RpgAppState): void {
   try {
     const wv = resolveWorldview(state);
     const lv = computeLevelInfo(state.xp, wv);
-    const sprite = computeSpriteEvolution(state.spriteXp);
+    const gennie = computeGennieEvolution(state.gennieXp);
     const weekly = buildWeeklyEvolutionReport(state);
     const snapshot: UnifiedBridgeSnapshot = {
       updatedAt: Date.now(),
       level: lv.level,
       xp: state.xp,
-      spriteLevel: sprite.level,
-      spriteStage: sprite.stageName,
+      gennieLevel: gennie.level,
+      gennieStage: gennie.stageName,
       shards: state.shards,
       streak: state.streak,
       worldviewName: wv.name,
@@ -1368,7 +1370,7 @@ export function readRpgBridgeSnapshot(): UnifiedBridgeSnapshot | null {
   }
 }
 
-export function evaluateSpriteCompanion(state: RpgAppState): SpriteCompanionBriefing {
+export function evaluateGennieCompanion(state: RpgAppState): GennieCompanionBriefing {
   const wv = resolveWorldview(state);
   const activeQuests = state.quests.filter((q) => q.status === 'active');
   const sealedQuests = activeQuests.filter((q) => q.sealCount > 0);
@@ -1425,7 +1427,7 @@ export function evaluateSpriteCompanion(state: RpgAppState): SpriteCompanionBrie
   };
 }
 
-export function generateLocalSpriteReply(prompt: string, state: RpgAppState): string {
+export function generateLocalGennieReply(prompt: string, state: RpgAppState): string {
   const wv = resolveWorldview(state);
   const activeQuests = state.quests.filter((q) => q.status === 'active');
   const qLower = prompt.toLowerCase();
@@ -1512,7 +1514,7 @@ export function createCustomWorldview(
       ...state,
       worldviewId: id,
       customWorldviews: [custom, ...state.customWorldviews],
-      spriteXp: state.spriteXp + 25,
+      gennieXp: state.gennieXp + 25,
     },
     worldview: custom,
   };
@@ -1582,7 +1584,7 @@ export function performDailyCheckin(
     streak: newStreak,
     lastCheckinDate: todayStr,
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + 15,
+    gennieXp: state.gennieXp + 15,
     shards: state.shards + shardGain,
     omniElementShards: state.omniElementShards + prog.elementShards,
     starChartShards: state.starChartShards + prog.starShards,
@@ -1700,7 +1702,7 @@ export function addQuest(
       todayStr
     ),
     xp: deliverNow ? state.xp + totalXp : state.xp,
-    spriteXp: deliverNow ? state.spriteXp + 10 : state.spriteXp,
+    gennieXp: deliverNow ? state.gennieXp + 10 : state.gennieXp,
     shards: deliverNow ? state.shards + shards : state.shards,
     omniElementShards: state.omniElementShards + deliverProg.elementShards,
     starChartShards: state.starChartShards + deliverProg.starShards,
@@ -1794,7 +1796,7 @@ export function deliverQuest(
     ...state,
     quests: state.quests.map((q) => (q.id === questId ? delivered : q)),
     xp: state.xp + gainedXp,
-    spriteXp: state.spriteXp + 10,
+    gennieXp: state.gennieXp + 10,
     shards: state.shards + scaledQuestShards + starOverflow.overflowShards + soulOverflow.overflowShards,
     omniElementShards: state.omniElementShards + prog.elementShards + quadDef.bonusElementShards,
     starChartShards:
@@ -2160,7 +2162,7 @@ export function checkinHabit(
   const next: RpgAppState = {
     ...state,
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + 8,
+    gennieXp: state.gennieXp + 8,
     shards: state.shards + 5,
     omniElementShards: state.omniElementShards + prog.elementShards,
     starChartShards: state.starChartShards + prog.starShards,
@@ -2296,7 +2298,7 @@ export function transitionOath(
   let next: RpgAppState = {
     ...state,
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + (xpGain > 0 ? 25 : 0),
+    gennieXp: state.gennieXp + (xpGain > 0 ? 25 : 0),
     shards: state.shards + shardGain,
     omniElementShards: state.omniElementShards + prog.elementShards,
     starChartShards: state.starChartShards + prog.starShards,
@@ -2417,7 +2419,7 @@ export function addChronicle(
     ...state,
     chronicles: [entry, ...state.chronicles],
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + 15,
+    gennieXp: state.gennieXp + 15,
     shards: state.shards + chrShards + starOverflow.overflowShards,
     omniElementShards: state.omniElementShards + prog.elementShards,
     starChartShards: state.starChartShards + prog.starShards + starOverflow.overflowStarShards,
@@ -2472,7 +2474,7 @@ export function pullGachaPack(
   let next: RpgAppState = {
     ...state,
     shards: state.shards - cost,
-    spriteXp: state.spriteXp + 10,
+    gennieXp: state.gennieXp + 10,
     collection: nextCollection,
   };
   const ach = checkAndUnlockAchievements(next);
@@ -2554,7 +2556,7 @@ export function summonOmniCardWithStarlight(
     ...state,
     starlight: Math.max(0, state.starlight - starlightCost),
     shards: state.shards + totalBonusShards,
-    spriteXp: state.spriteXp + 15 * drawCount,
+    gennieXp: state.gennieXp + 15 * drawCount,
     collection: nextCollection,
   };
   const ach = checkAndUnlockAchievements(next);
@@ -2703,7 +2705,7 @@ export function recordRealization(state: RpgAppState, text: string, todayStr = g
   return {
     ...state,
     xp: state.xp + 20,
-    spriteXp: state.spriteXp + 30,
+    gennieXp: state.gennieXp + 30,
     shards: state.shards + 10,
     dailyLog: recordDailyActivity(state.dailyLog, { xp: 20 }, todayStr),
     realizations: [entry, ...state.realizations],
@@ -2731,7 +2733,7 @@ export function completePomodoro(
     state: {
       ...state,
       xp: state.xp + xpGain,
-      spriteXp: state.spriteXp + 20,
+      gennieXp: state.gennieXp + 20,
       shards: state.shards + shardGain,
       omniElementShards: state.omniElementShards + prog.elementShards,
       starChartShards: state.starChartShards + prog.starShards + 2,
@@ -2739,7 +2741,7 @@ export function completePomodoro(
       idleDomains: { ...state.idleDomains, energy: state.idleDomains.energy + 25 },
       starlight: Math.min(9, state.starlight + starlightGain),
       elementalCrystals: Math.min(CRYSTAL_MAX_CAP, state.elementalCrystals + 8),
-      spriteMana: Math.min(MANA_MAX_CAP, state.spriteMana + 15),
+      gennieMana: Math.min(MANA_MAX_CAP, state.gennieMana + 15),
       pomodoroCount: state.pomodoroCount + 1,
       domainCompletions: {
         ...state.domainCompletions,
@@ -2917,7 +2919,7 @@ export async function hydrateRpgFromCloud(localState: RpgAppState): Promise<RpgA
   return {
     ...localState,
     xp: Math.max(localState.xp, Number(ch?.xp ?? 0)),
-    spriteXp: Math.max(localState.spriteXp, Number(ch?.sprite_xp ?? 0)),
+    gennieXp: Math.max(localState.gennieXp, Number((ch as any)?.gennie_xp ?? ch?.sprite_xp ?? 0)),
     achievements: mergedAchievements,
     collection: mergedCollection,
     buildings: mergedBuildings,
@@ -2926,17 +2928,17 @@ export async function hydrateRpgFromCloud(localState: RpgAppState): Promise<RpgA
   };
 }
 
-export async function askSpriteCloudOrLocal(
+export async function askGennieCloudOrLocal(
   prompt: string,
   state: RpgAppState,
   onStreamChunk?: (partialText: string) => void
-): Promise<{ reply: string; source: 'workers-ai' | 'local-sprite' }> {
+): Promise<{ reply: string; source: 'workers-ai' | 'local-gennie' }> {
   const token = await getCloudToken();
   const pendingTaskCount = state.quests.filter((q) => q.status === 'active').length;
   const staleInboxCount = state.quests.filter((q) => q.status === 'active' && q.sealCount > 0).length;
 
   const isStructuredReport = /^(🎯|🧭|📊|🃏|卡牌解析|解析\s|戰況結算|結算|最佳策略|提示下一步)/i.test(prompt.trim());
-  const localBaseline = generateOmniscientSpriteReply(prompt, state);
+  const localBaseline = generateOmniscientGennieReply(prompt, state);
 
   if (token) {
     const enrichedPrompt = isStructuredReport
@@ -2986,7 +2988,7 @@ export async function askSpriteCloudOrLocal(
           }
         }
       } catch {
-        // fallback to standard /api/sprite/think below
+        // fallback to standard /api/gennie/think below
       }
     }
     try {
@@ -3020,13 +3022,13 @@ export async function askSpriteCloudOrLocal(
         err instanceof Error ? err.message : 'Cloudflare AI request failed',
         { level: 'warn', relayToCloud: false }
       );
-      // fall through to local omniscient sprite engine
+      // fall through to local omniscient gennie engine
     }
   }
 
   return {
     reply: localBaseline,
-    source: 'local-sprite',
+    source: 'local-gennie',
   };
 }
 
@@ -3095,7 +3097,7 @@ export function alchemizeSparkToCard(
     state: {
       ...state,
       xp: state.xp + 20,
-      spriteXp: state.spriteXp + 15,
+      gennieXp: state.gennieXp + 15,
       shards: state.shards + 10,
       dailyLog: recordDailyActivity(state.dailyLog, { xp: 20 }, todayStr),
       inbox: state.inbox.filter((s) => s.id !== sparkId),
@@ -3137,7 +3139,7 @@ export function synthesizeElementCard(
     state: {
       ...state,
       xp: state.xp + 30,
-      spriteXp: state.spriteXp + 20,
+      gennieXp: state.gennieXp + 20,
       shards: state.shards + 15,
       dailyLog: recordDailyActivity(state.dailyLog, { xp: 30 }, todayStr),
       elements: { ...state.elements, [elementId]: count - 3 },
@@ -3150,7 +3152,7 @@ export function synthesizeElementCard(
 export async function computeRpgTruthHash(state: RpgAppState): Promise<string> {
   const payload = canonicalStringify({
     xp: state.xp,
-    spriteXp: state.spriteXp,
+    gennieXp: state.gennieXp,
     shards: state.shards,
     streak: state.streak,
     worldviewId: state.worldviewId,
@@ -3198,7 +3200,7 @@ export function recordTruthLock(
   };
   return {
     ...state,
-    spriteXp: state.spriteXp + 10,
+    gennieXp: state.gennieXp + 10,
     truthLocks: [lock, ...state.truthLocks].slice(0, 12),
     elements: chargeElements(state.elements, ['omni_govern', 'omni_memory']),
   };
@@ -3233,7 +3235,7 @@ export function pickTemporalEcho(state: RpgAppState, cursor = 0): TemporalEchoIt
   return pool[idx]!;
 }
 
-export function runSpriteAutoOrganize(
+export function runGennieAutoOrganize(
   state: RpgAppState,
   truthHash: string,
   now = Date.now()
@@ -3256,7 +3258,7 @@ export function runSpriteAutoOrganize(
     inbox: keptInbox,
     quests: nextQuests,
     shards: state.shards + stale.length * 5 + 10,
-    spriteXp: state.spriteXp + 15,
+    gennieXp: state.gennieXp + 15,
     elements: chargeElements(state.elements, ['omni_adapt', 'omni_evolve']),
   };
 
@@ -3370,7 +3372,7 @@ export function socketRune(
     state: {
       ...state,
       runeSlots: nextSlots,
-      spriteXp: state.spriteXp + 20,
+      gennieXp: state.gennieXp + 20,
       elements: nextElements,
     },
     slotIdx: targetIdx,
@@ -3420,7 +3422,7 @@ export function forgeCustomRune(
   let next: RpgAppState = {
     ...state,
     customRunes: [rune, ...state.customRunes],
-    spriteXp: state.spriteXp + 20,
+    gennieXp: state.gennieXp + 20,
   };
 
   const emptyIdx = next.runeSlots.findIndex((s) => s === null);
@@ -3482,7 +3484,7 @@ export function socketAllCanonicalRunes(state: RpgAppState): {
       ...state,
       runeSlots: nextSlots,
       elements: nextElements,
-      spriteXp: state.spriteXp + 30,
+      gennieXp: state.gennieXp + 30,
     },
     socketedCount: nextSlots.length,
   };
@@ -3528,7 +3530,7 @@ export function invokeRuneIntegration(
   let nextState: RpgAppState = {
     ...state,
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + 15,
+    gennieXp: state.gennieXp + 15,
     shards: state.shards + shardGain,
     omniElementShards: state.omniElementShards + 6,
     starChartShards: state.starChartShards + 2,
@@ -3814,7 +3816,7 @@ export function saveOmniNote(
   let next: RpgAppState = {
     ...state,
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + 25,
+    gennieXp: state.gennieXp + 25,
     shards: state.shards + 20,
     omniElementShards: state.omniElementShards + prog.elementShards,
     starChartShards: state.starChartShards + prog.starShards,
@@ -4091,7 +4093,7 @@ export function upsertDailyNote(
   const next: RpgAppState = {
     ...state,
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + (isFirstSaveForDay ? 15 : 0),
+    gennieXp: state.gennieXp + (isFirstSaveForDay ? 15 : 0),
     omniElementShards: state.omniElementShards + (isFirstSaveForDay ? 8 : 0),
     heroStats: isFirstSaveForDay ? gainHeroStat(state.heroStats, 'wis', 1) : state.heroStats,
     dailyLog: isFirstSaveForDay

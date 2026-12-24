@@ -291,17 +291,17 @@ paths:
         '500':
           description: 搜尋失敗
 
-  /api/sprite/think:
+  /api/gennie/think:
     post:
-      summary: 萬能精靈（OmniSprite）邊緣 AI 推理
+      summary: 萬能精靈（OmniGennie）邊緣 AI 推理
       description: 透過 Cloudflare Workers AI 綁定 (`env.AI`) 結合使用者當前精力效價 (`valence`) 與待辦狀態，回傳個人化的繁體中文行動建議。
-      operationId: omniSpriteThink
+      operationId: omniGennieThink
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SpriteThinkRequest'
+              $ref: '#/components/schemas/GennieThinkRequest'
             example:
               prompt: 我現在有點累，該先做哪件事？
               valence: -0.3
@@ -313,7 +313,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SpriteThinkResponse'
+                $ref: '#/components/schemas/GennieThinkResponse'
         '400':
           description: TypeBox AOT 驗證失敗（例如 valence 超出 [-1, 1]）
           content:
@@ -513,15 +513,15 @@ paths:
       summary: 建立/更新世界觀
       operationId: upsertRpgWorldview
 
-  /api/rpg/sprite/insights:
+  /api/rpg/gennie/insights:
     get:
       summary: 列出萬能精靈體悟
-      operationId: listRpgSpriteInsights
+      operationId: listRpgGennieInsights
 
-  /api/rpg/sprite/realize:
+  /api/rpg/gennie/realize:
     post:
       summary: 記錄體悟並演進世界觀
-      operationId: realizeRpgSprite
+      operationId: realizeRpgGennie
 
   /api/rpg/catalog:
     get:
@@ -551,7 +551,7 @@ components:
               message: Payload exceeds 128KB limit
 
     RateLimited:
-      description: 請求過於頻繁（/api/sync* 為 60 次/分；/api/sprite/* 為 10 次/分）
+      description: 請求過於頻繁（/api/sync* 為 60 次/分；/api/gennie/* 為 10 次/分）
       headers:
         Retry-After:
           description: 建議重試前等待的秒數
@@ -806,7 +806,7 @@ components:
         error:
           $ref: '#/components/schemas/DomainError'
 
-    SpriteThinkRequest:
+    GennieThinkRequest:
       type: object
       required: [prompt, valence, pendingTaskCount, staleInboxCount]
       properties:
@@ -825,7 +825,7 @@ components:
           type: integer
           minimum: 0
 
-    SpriteThinkResponse:
+    GennieThinkResponse:
       type: object
       required: [ok, reply, model, timestamp]
       properties:

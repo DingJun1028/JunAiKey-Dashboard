@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import {
   buildWeeklyEvolutionReport,
-  computeSpriteEvolution,
+  computeGennieEvolution,
   getLast7DaysSeries,
   resolveWorldview,
   type RpgAppState,
@@ -16,7 +16,7 @@ export function GrowthChartCard({ state, onCopyReport }: GrowthChartCardProps) {
   const wv = resolveWorldview(state);
   const series = useMemo(() => getLast7DaysSeries(state.dailyLog), [state.dailyLog]);
   const weekly = useMemo(() => buildWeeklyEvolutionReport(state), [state]);
-  const spriteEvo = useMemo(() => computeSpriteEvolution(state.spriteXp), [state.spriteXp]);
+  const gennieEvo = useMemo(() => computeGennieEvolution(state.gennieXp), [state.gennieXp]);
 
   const maxXp = Math.max(50, ...series.map((d) => d.xp));
 
@@ -26,18 +26,18 @@ export function GrowthChartCard({ state, onCopyReport }: GrowthChartCardProps) {
       <div className="space-y-1">
         <div className="flex justify-between items-center text-xs">
           <span className="font-bold text-[var(--gold-dark)]">
-            {spriteEvo.stageGlyph} 精靈進化 · Lv.{spriteEvo.level} {spriteEvo.stageName}
+            {gennieEvo.stageGlyph} 精靈進化 · Lv.{gennieEvo.level} {gennieEvo.stageName}
           </span>
           <span className="text-[10.5px] citadel-sans text-[var(--accent-dark)] font-bold">
-            {state.spriteXp} 共鳴
+            {state.gennieXp} 共鳴
           </span>
         </div>
         <div className="citadel-xp-bg !h-1.5">
-          <div className="citadel-xp-fill" style={{ width: `${spriteEvo.progressPct}%` }} />
+          <div className="citadel-xp-fill" style={{ width: `${gennieEvo.progressPct}%` }} />
         </div>
         <div className="flex justify-between text-[9.5px] citadel-sans text-[var(--ink-muted)]">
-          <span>距離進化還需 {spriteEvo.xpRemain} 精靈共鳴</span>
-          <span>下階：{spriteEvo.nextStageName}</span>
+          <span>距離進化還需 {gennieEvo.xpRemain} 精靈共鳴</span>
+          <span>下階：{gennieEvo.nextStageName}</span>
         </div>
       </div>
 

@@ -8,7 +8,7 @@
 
 - **線上端點**：`https://omniesggo-sync-worker.dingjunhong1028.workers.dev`
 - **認證機制**：除 `/health` 與公開的 `/api/saas/plans` 外，所有 `/api/*` 路由皆受 `supabaseAuthMiddleware` 保護，須於標頭夾帶 `Authorization: Bearer <SUPABASE_JWT>`。
-- **共享 TypeBox 契約**：前後端共同引用 `esggo-sync-worker/src/shared/contracts/apiContracts.ts`（如 `SpriteThinkRequestSchema`、`ErrorLogReportSchema`、`GennieHealthResponseSchema`）與 `esggo-sync-worker/src/domain/registry.ts` 進行 AOT 編譯驗證。
+- **共享 TypeBox 契約**：前後端共同引用 `esggo-sync-worker/src/shared/contracts/apiContracts.ts`（如 `GennieThinkRequestSchema`、`ErrorLogReportSchema`、`GennieHealthResponseSchema`、`SemanticSearchRequestSchema`）與 `esggo-sync-worker/src/domain/registry.ts` 進行 AOT 編譯驗證。
 - **防護機制**：CORS 白名單、128KB Payload 上限、以及 `RateLimiterDO` Durable Objects SQLite 滑動視窗限流（`/api/sync*` 每分鐘 60 次、`/api/gennie*` 每分鐘 10 次）。
 
 ---
@@ -30,8 +30,8 @@
 | Method | 端點 | 認證 | 說明 |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/gennie/health` | JWT | 回傳 `GennieHealthResponse`，檢查 `env.AI` 綁定狀態與推論模型 |
-| `POST` | `/api/gennie/think` | JWT | 接收 `SpriteThinkRequest`（`prompt`, `valence`, `pendingTaskCount`, `staleInboxCount`）進行個人化推理；相容 `/api/sprite/think` |
-| `POST` | `/api/gennie/think/stream` | JWT | Server-Sent Events (SSE) 即時串流推理；相容 `/api/sprite/think/stream` |
+| `POST` | `/api/gennie/think` | JWT | 接收 `GennieThinkRequest`（`prompt`, `valence`, `pendingTaskCount`, `staleInboxCount`）進行個人化推理 |
+| `POST` | `/api/gennie/think/stream` | JWT | Server-Sent Events (SSE) 即時串流推理 |
 
 ---
 

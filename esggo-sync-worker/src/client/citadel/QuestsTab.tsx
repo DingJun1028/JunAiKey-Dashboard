@@ -9,7 +9,7 @@ import {
 } from '../rpgStore';
 import { HERO_STAT_META, type HeroStatKey } from '../heroStarChartCatalog';
 import { getDifficultyModeDef } from '../heroStarChartEngine';
-import { buildMorningQuadrantGuidance } from '../omniSpriteBrain';
+import { buildMorningQuadrantGuidance } from '../omniGennieBrain';
 import {
   computeMaatBalance,
   EISENHOWER_QUADRANTS,

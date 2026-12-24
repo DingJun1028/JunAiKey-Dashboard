@@ -32,7 +32,7 @@ import {
   completePomodoro,
   computeLevelInfo,
   computeRuneResonance,
-  computeSpriteEvolution,
+  computeGennieEvolution,
   createCustomWorldview,
   deleteCalendarItem,
   deleteOmniNote,
@@ -61,7 +61,7 @@ import {
   removeTagFromOmniNote,
   resetAndInitializeOnboarding,
   resolveWorldview,
-  runSpriteAutoOrganize,
+  runGennieAutoOrganize,
   saveOmniNote,
   saveRpgState,
   sealDelayQuest,
@@ -388,8 +388,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [vaultSubTab, setVaultSubTab] = useState<VaultSubTab>('runes');
   const [chronicleSubTab, setChronicleSubTab] = useState<ChronicleSubTab>('daily');
   const [oathsSection, setOathsSection] = useState<OathsHubSection>('habits');
-  const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
+  const [deckLens, setDeckLens] = useState<DeckLens>('gennie');
   const [gennieView, setGennieView] = useState<'chat' | 'deck'>('chat');
+  const [pendingGenniePrompt, setPendingGenniePrompt] = useState<{ id: number; prompt: string } | null>(null);
+  const askOmniGennieWithContext = useCallback((promptText: string) => {
+    setTab('gennie');
+    setGennieView('chat');
+    setPendingGenniePrompt({ id: Date.now(), prompt: promptText });
+  }, []);
   const {
     currencyCollapsed,
     collapsedCards,
@@ -519,7 +525,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const wv = useMemo(() => resolveWorldview(state), [state.worldviewId, state.customWorldviews]);
   const currentForm = wv.forms[state.formIdx] ?? wv.forms[0]!;
   const levelInfo = useMemo(() => computeLevelInfo(state.xp, wv), [state.xp, wv]);
-  const spriteEvo = useMemo(() => computeSpriteEvolution(state.spriteXp), [state.spriteXp]);
+  const gennieEvo = useMemo(() => computeGennieEvolution(state.gennieXp), [state.gennieXp]);
   const runeResonance = useMemo(() => computeRuneResonance(state), [state.runeSlots]);
   const envCard = useMemo(
     () => getEnvCardById(state.daily_draw.environment_card_id),
@@ -1418,7 +1424,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     setState((prev) => ({
       ...prev,
       xp: prev.xp + 20,
-      spriteXp: prev.spriteXp + 15,
+      gennieXp: prev.gennieXp + 15,
       shards: prev.shards + 10,
       knowledgeCards: [
         {
@@ -1553,8 +1559,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     void pushRpgCloudEvent('/api/rpg/gennie/realize', { insight: text });
   };
 
-  const handleSpriteAsked = useCallback(() => {
-    setState((prev) => ({ ...prev, spriteXp: prev.spriteXp + 5 }));
+  const handleGennieAsked = useCallback(() => {
+    setState((prev) => ({ ...prev, gennieXp: prev.gennieXp + 5 }));
   }, []);
 
   const handleCompletePomodoro = useCallback(
@@ -1932,7 +1938,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       }).then((report) => {
         prevMerkleRef.current = report.snapshot;
         setKernelReport(report);
-        const res = runSpriteAutoOrganize(state, report.snapshot.rootHash);
+        const res = runGennieAutoOrganize(state, report.snapshot.rootHash);
         setState(res.state);
         playHarmonicChime(528, 0.22);
         window.setTimeout(() => playHarmonicChime(792, 0.28), 90);
@@ -2714,7 +2720,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     onCreateCustomWorldview: handleCreateCustomWorldview,
     onSelectForm: selectForm,
     onRecordRealization: handleRecordRealization,
-    onSpriteAsked: handleSpriteAsked,
+    onGennieAsked: handleGennieAsked,
     onCompletePomodoro: handleCompletePomodoro,
     onCopyWeeklyReport: handleCopyWeeklyReport,
     onOpenBattleCard: () => setBattleCardOpen(true),
@@ -3048,7 +3054,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     { key: 'quests', icon: 'icon-nav-quests', label: locale === 'en' ? tc('navQuests', locale) : wv.vocab.quests, shortLabel: locale === 'en' ? 'Quest' : '特急', shortcut: 'Alt+2' },
     { key: 'oaths', icon: 'icon-nav-oaths', label: locale === 'en' ? tc('navOaths', locale) : wv.vocab.oaths, shortLabel: locale === 'en' ? 'Oath' : '契約', shortcut: 'Alt+3' },
     { key: 'domains', icon: 'icon-idle-domains', label: locale === 'en' ? 'Idle Domains' : '神域建設', shortLabel: locale === 'en' ? 'Realm' : '神域', shortcut: 'Alt+4' },
-    { key: 'gennie', icon: 'icon-sprite-ask', label: locale === 'en' ? 'OmniGennie' : '萬能精靈', shortLabel: locale === 'en' ? 'Gennie' : '精靈', shortcut: 'Alt+5', isCenter: true },
+    { key: 'gennie', icon: 'icon-gennie-ask', label: locale === 'en' ? 'OmniGennie' : '萬能精靈', shortLabel: locale === 'en' ? 'Gennie' : '精靈', shortcut: 'Alt+5', isCenter: true },
     { key: 'chronicle', icon: 'icon-nav-brain', label: tc('navBrain', locale), shortLabel: locale === 'en' ? 'Note' : '智庫', shortcut: 'Alt+6' },
     { key: 'starchart', icon: 'icon-star-chart', label: locale === 'en' ? 'Star Chart' : '英雄星盤', shortLabel: locale === 'en' ? 'Star' : '星盤', shortcut: 'Alt+7' },
     { key: 'seals', icon: 'icon-nav-vault', label: locale === 'en' ? tc('navVault', locale) : wv.vocab.seals, shortLabel: locale === 'en' ? 'Vault' : '寶庫', shortcut: 'Alt+8' },
@@ -3389,9 +3395,9 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     </span>
                     <span
                       className="px-1.5 py-0.5 rounded-full border border-indigo-400/70 bg-indigo-50 text-indigo-900 shrink-0"
-                      title={`精靈法力 ${state.spriteMana}/${MANA_MAX_CAP}`}
+                      title={`精靈法力 ${state.gennieMana}/${MANA_MAX_CAP}`}
                     >
-                      🔷{state.spriteMana}
+                      🔷{state.gennieMana}
                     </span>
                     <span
                       className="px-1.5 py-0.5 rounded-full border border-amber-400/70 bg-amber-50 text-amber-900 shrink-0"
@@ -3466,6 +3472,72 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </div>
               )}
 
+              {tab !== 'gennie' && (() => {
+                const tabPrompts: Record<Exclude<CitadelTab, 'gennie'>, { zh: string; en: string; prompt: string }> = {
+                  hub: {
+                    zh: '主堡全局戰術與今日焦點',
+                    en: 'Citadel tactical overview',
+                    prompt: '最佳策略',
+                  },
+                  quests: {
+                    zh: '四象限特急件與遭遇戰破局',
+                    en: 'Quests & encounter tactics',
+                    prompt: '請針對我目前的特急件任務與遭遇戰，給出最省水晶與法力的破局下一步',
+                  },
+                  oaths: {
+                    zh: '奉獻契約與 5T 稽核快篩',
+                    en: 'Oaths & 5T audit',
+                    prompt: '/junaikey audit',
+                  },
+                  domains: {
+                    zh: '四大神域建設與產能升級',
+                    en: 'Domains & idle yield plan',
+                    prompt: '請分析我目前的四大神域建設與離線產能，建議最優先升級哪一座神域建築',
+                  },
+                  chronicle: {
+                    zh: '萬能智庫記憶串聯與提煉',
+                    en: 'Chronicle & second-brain synthesis',
+                    prompt: '請結合我的萬能智庫近期筆記與待辦任務，整理 3 條可立即執行的洞見',
+                  },
+                  starchart: {
+                    zh: '荷米斯與血誓星盤點亮順序',
+                    en: 'Star chart unlock path',
+                    prompt: '請解析我目前的英雄星盤與血誓同盟，建議最優先點亮的星盤節點與所需任務屬性',
+                  },
+                  seals: {
+                    zh: '124 張 TCG 卡牌與異界符文共鳴',
+                    en: 'TCG cards & rune resonance',
+                    prompt: '卡牌解析',
+                  },
+                  settings: {
+                    zh: '七道鎖即時健檢與系統診斷',
+                    en: '7-Lock & system diagnostics',
+                    prompt: '/junaikey locks',
+                  },
+                };
+                const ctx = tabPrompts[tab];
+                return (
+                  <div
+                    data-testid="omnigennie-bridge-bar"
+                    className="mb-2.5 px-3 py-1.5 rounded-xl border border-[#c9a14a]/45 bg-gradient-to-r from-[#fffdf7]/95 via-[#f7f0dc]/90 to-[#eef7f7]/90 flex items-center justify-between gap-2 shadow-sm"
+                  >
+                    <div className="min-w-0 flex items-center gap-2 text-[11px] citadel-sans text-[var(--ink)]">
+                      <span className="shrink-0" aria-hidden="true">{gennieEvo.stageGlyph}</span>
+                      <span className="font-bold text-[var(--accent-dark)] truncate">
+                        OmniGennie · {locale === 'en' ? ctx.en : ctx.zh}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => askOmniGennieWithContext(ctx.prompt)}
+                      className="shrink-0 px-2.5 py-1 rounded-lg bg-[#0d8b8a] hover:bg-[#0b7372] text-white text-[10.5px] font-bold citadel-sans cursor-pointer transition"
+                    >
+                      {locale === 'en' ? '✨ Ask OmniGennie' : '✨ 問萬能精靈'}
+                    </button>
+                  </div>
+                );
+              })()}
+
               {/* 1. 主堡中樞 (Hub — 卡片集合式多層次結構，支援一鍵收合與展開) */}
               {tab === 'hub' && (() => {
                 const hubStage = state.onboardingCompleted ? 6 : (state.onboardingStage ?? 1);
@@ -3532,7 +3604,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   <CollapsibleDeckCard
                     id="hub_hero"
                     title={wv.companionName}
-                    glyph={spriteEvo.stageGlyph}
+                    glyph={gennieEvo.stageGlyph}
                     badge={`Lv.${levelInfo.level}`}
                     collapsed={Boolean(collapsedCards['hub_hero'])}
                     onToggle={toggleCardCollapse}
@@ -3572,7 +3644,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                               )}
                             </div>
                             <div className="text-[10px] citadel-sans text-[var(--accent-dark)] truncate">
-                              【{state.equippedTitle}】· {spriteEvo.stageGlyph} Lv.{spriteEvo.level}
+                              【{state.equippedTitle}】· {gennieEvo.stageGlyph} Lv.{gennieEvo.level}
                             </div>
                           </div>
                           <button
@@ -4477,7 +4549,9 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       <OmniGennieChatroom
                         state={state}
                         locale={locale}
-                        onSpriteAsked={handleSpriteAsked}
+                        onGennieAsked={handleGennieAsked}
+                        pendingPrompt={pendingGenniePrompt}
+                        onConsumePendingPrompt={() => setPendingGenniePrompt(null)}
                         onCreateQuestFromReply={(title, description) =>
                           handleCreateQuest({
                             title,
@@ -4539,7 +4613,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     }}
                     onSnippetToQuest={handleSnippetToQuest}
                     onSnippetToCard={handleSnippetToCard}
-                    onCloneQueried={handleSpriteAsked}
+                    onCloneQueried={handleGennieAsked}
                     onSaveDailyNote={handleSaveDailyNote}
                     onAddCalendarItem={handleAddCalendarItem}
                     onToggleCalendarItem={handleToggleCalendarItem}

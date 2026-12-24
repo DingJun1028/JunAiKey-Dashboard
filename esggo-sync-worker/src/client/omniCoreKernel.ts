@@ -159,7 +159,7 @@ export function projectStateToCoreEnvelopes(
       meta: {
         action: 'TRUTH_LOCK',
         targetEntityId: `merkle:${lock.hash.slice(0, 12)}`,
-        actorId: 'omni-sprite',
+        actorId: 'omni-gennie',
         hashFingerprint: `5T-${lock.hash.slice(0, 8).toUpperCase()}`,
         sourceOrigin: `hlc:${hlc}`,
         summary: lock.summary,
@@ -250,7 +250,7 @@ export function projectStateToCoreEnvelopes(
         raidBossDamage: state.weeklyRaidBoss
           ? Math.max(0, state.weeklyRaidBoss.maxHp - state.weeklyRaidBoss.currentHp)
           : 0,
-        gennieXpGain: state.spriteXp,
+        gennieXpGain: state.gennieXp,
       },
       improvements: [
         weekly.topInsight,

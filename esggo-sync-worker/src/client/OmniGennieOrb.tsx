@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { SpriteBriefing } from './omniSprite';
+import type { GennieBriefing } from './omniGennie';
 
-interface OmniSpriteOrbProps {
-  readonly briefing: SpriteBriefing;
+interface OmniGennieOrbProps {
+  readonly briefing: GennieBriefing;
   readonly isLocked: boolean;
   readonly locale?: 'zh-TW' | 'en';
   readonly onAutoOrganize: () => Promise<void>;
@@ -22,7 +22,7 @@ export function OmniGennieOrb({
   locale = 'zh-TW',
   onAutoOrganize,
   onAskAI,
-}: OmniSpriteOrbProps) {
+}: OmniGennieOrbProps) {
   const [busy, setBusy] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [thinking, setThinking] = useState(false);
@@ -149,6 +149,3 @@ export function OmniGennieOrb({
     </aside>
   );
 }
-
-/** @deprecated Use OmniGennieOrb */
-export const OmniSpriteOrb = OmniGennieOrb;

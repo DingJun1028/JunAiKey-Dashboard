@@ -7,9 +7,6 @@ export interface GennieBriefing {
   readonly suggestedAction: 'sprint' | 'recover' | 'alchemy' | 'steady';
 }
 
-/** @deprecated Use GennieBriefing */
-export type SpriteBriefing = GennieBriefing;
-
 /**
  * 萬能精靈 (OmniGennie) 核心大腦：分析當下收件匣、任務與精力狀態，給出行動建議
  */
@@ -60,6 +57,3 @@ export function evaluateOmniGennie(
     suggestedAction: 'steady',
   });
 }
-
-/** @deprecated Use evaluateOmniGennie */
-export const evaluateOmniSprite = evaluateOmniGennie;

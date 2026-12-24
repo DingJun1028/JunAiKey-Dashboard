@@ -8,7 +8,7 @@ describe('openapi contract', () => {
   it('declares the core sync endpoints', () => {
     expect(spec).toContain('/api/sync:');
     expect(spec).toContain('/api/sync/{entityType}:');
-    expect(spec).toContain('/api/sprite/think:');
+    expect(spec).toContain('/api/gennie/think:');
   });
 
   it('declares 413 and 429 responses', () => {
@@ -31,7 +31,7 @@ describe('openapi contract', () => {
   it('declares RPG endpoints', () => {
     expect(spec).toContain('/api/rpg/character:');
     expect(spec).toContain('/api/rpg/tasks:');
-    expect(spec).toContain('/api/rpg/sprite/realize:');
+    expect(spec).toContain('/api/rpg/gennie/realize:');
     expect(spec).toContain('/api/rpg/catalog:');
   });
 });

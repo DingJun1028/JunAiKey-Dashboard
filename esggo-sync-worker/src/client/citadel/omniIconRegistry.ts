@@ -32,7 +32,7 @@ export type OmniIconName =
   | 'icon-spark-promote'
   | 'icon-spark-alchemize'
   | 'icon-spark-archive'
-  | 'icon-sprite-ask'
+  | 'icon-gennie-ask'
   | 'icon-echo-refresh'
   | 'icon-ai-strategy'
   | 'icon-ai-next'
@@ -431,7 +431,7 @@ export const OMNI_ICON_REGISTRY: readonly OmniIconMeta[] = [
     aliases: 'archive clean entropy 歸檔 封存',
   },
   {
-    id: 'icon-sprite-ask',
+    id: 'icon-gennie-ask',
     group: 'brain',
     labelZh: '詢問萬能精靈',
     labelEn: 'Ask OmniGennie',

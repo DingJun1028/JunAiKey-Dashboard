@@ -51,8 +51,8 @@ Live App 採用 **新藝術主堡單頁聚焦介面（Art Nouveau Citadel）＋ 
 ## 核心特色與獨創功能
 
 ### 1. OmniCitadel RPG 養成與工作台
-- **五維屬性與動態 XP 曲線**：追蹤 `STR` / `INT` / `VIT` / `CHA` / `WIS`，結合動態階梯經驗曲線 (`xpRequiredForHeroLevel` / `xpRequiredForSpriteLevel`) 與連勝倍率 (`computeStreakXpMultiplier`)。
-- **萬能精靈 (OmniGennie) 與 SSE 串流推理**：支援 Cloudflare Workers AI (`POST /api/gennie/think` 與 `POST /api/gennie/think/stream` SSE，並相容 `/api/sprite/*`)，並隨經驗值進化階段（`萬能微光` -> `維度使徒` -> `創世元鑰`）。
+- **五維屬性與動態 XP 曲線**：追蹤 `STR` / `INT` / `VIT` / `CHA` / `WIS`，結合動態階梯經驗曲線 (`xpRequiredForHeroLevel` / `xpRequiredForGennieLevel`) 與連勝倍率 (`computeStreakXpMultiplier`)。
+- **萬能精靈 (OmniGennie) 與 SSE 串流推理**：支援 Cloudflare Workers AI (`POST /api/gennie/think` 與 `POST /api/gennie/think/stream` SSE)，並隨經驗值進化階段（`萬能微光` -> `維度使徒` -> `創世元鑰`），且全分頁皆可透過跨模組連動列一鍵直達 OmniGennie 戰術分析。
 - **10 大獨創機制 (`omniInnovations.ts` / `InnovationsPanel.tsx`)**：
   1. **熵減煉金爐 (Entropy Alchemy)**：將擱置任務鍛造為經驗結晶 (`shards`) 並寫入後端紀錄 (`POST /api/rpg/entropy-alchemy`)。
   2. **效價天氣系統 (Valence Weather)**：依據精力效價 (`valence`) 動態切換工作台光影與氣候主題 (`data-weather`)。
@@ -190,8 +190,8 @@ Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts` 掛載 
 | Method | 端點 | 說明 |
 | :--- | :--- | :--- |
 | `GET` | `/api/gennie/health` | 檢查 `env.AI` 綁定狀態與推論模型資訊 |
-| `POST` | `/api/gennie/think` | Cloudflare Workers AI 個人化推理對話（自動整合 pgvector 語意記憶檢索，相容 `/api/sprite/think`） |
-| `POST` | `/api/gennie/think/stream` | Server-Sent Events (SSE) 即時串流推理（相容 `/api/sprite/think/stream`） |
+| `POST` | `/api/gennie/think` | Cloudflare Workers AI 個人化推理對話（自動整合 pgvector 語意記憶檢索） |
+| `POST` | `/api/gennie/think/stream` | Server-Sent Events (SSE) 即時串流推理 |
 
 ### 3. OmniCitadel RPG 系統 API (`/api/rpg/*`)
 | 分類 | Method | 端點 | 說明 |

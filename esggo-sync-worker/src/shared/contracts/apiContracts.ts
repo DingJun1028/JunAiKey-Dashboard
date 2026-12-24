@@ -1,13 +1,18 @@
 import { Type, type Static } from '@sinclair/typebox';
 import { EntityTypeSchema } from '../../domain/registry';
 
-export const SpriteThinkRequestSchema = Type.Object({
+export const GennieThinkRequestSchema = Type.Object({
   prompt: Type.String({ minLength: 1, maxLength: 4000 }),
   valence: Type.Number({ minimum: -1, maximum: 1 }),
   pendingTaskCount: Type.Integer({ minimum: 0 }),
   staleInboxCount: Type.Integer({ minimum: 0 }),
 });
-export type SpriteThinkRequest = Static<typeof SpriteThinkRequestSchema>;
+export type GennieThinkRequest = Static<typeof GennieThinkRequestSchema>;
+
+/** @deprecated Use GennieThinkRequestSchema */
+export const SpriteThinkRequestSchema = GennieThinkRequestSchema;
+/** @deprecated Use GennieThinkRequest */
+export type SpriteThinkRequest = GennieThinkRequest;
 
 export const ErrorLogReportSchema = Type.Object({
   level: Type.Union([Type.Literal('error'), Type.Literal('warn')]),

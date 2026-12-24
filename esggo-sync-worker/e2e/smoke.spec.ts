@@ -68,16 +68,16 @@ test('rpg character endpoint requires auth', async ({ request }) => {
   expect(res.status()).toBe(401);
 });
 
-test('sprite and gennie think endpoints require auth', async ({ request }) => {
-  const spriteRes = await request.post('/api/sprite/think', {
-    data: { prompt: 'ping', valence: 0 },
-  });
-  expect(spriteRes.status()).toBe(401);
-
+test('gennie think endpoints require auth', async ({ request }) => {
   const gennieRes = await request.post('/api/gennie/think', {
     data: { prompt: 'ping', valence: 0 },
   });
   expect(gennieRes.status()).toBe(401);
+
+  const gennieStreamRes = await request.post('/api/gennie/think/stream', {
+    data: { prompt: 'ping', valence: 0 },
+  });
+  expect(gennieStreamRes.status()).toBe(401);
 });
 
 test('saas endpoints respond cleanly', async ({ request }) => {
@@ -149,6 +149,9 @@ for (const vp of [
       // Verify 9 bottom-nav buttons exist and strictly one page per tab (no duplicate side panel)
       await expect(page.locator('.citadel-bottom-nav button')).toHaveCount(9);
       await expect(page.locator('.citadel-side-outer')).toHaveCount(0);
+
+      // Verify OmniGennie cross-module bridge bar is visible on non-gennie tabs
+      await expect(page.getByTestId('omnigennie-bridge-bar')).toBeVisible();
 
       // Click centered 5th OmniGennie button
       const gennieBtn = page.locator('.citadel-bottom-nav button[aria-label="萬能精靈"]');

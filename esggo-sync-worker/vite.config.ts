@@ -45,7 +45,7 @@ export default defineConfig({
             id.includes('/src/client/rpgStore') ||
             id.includes('/src/client/tcgRealityEngine') ||
             id.includes('/src/client/heroStarChartEngine') ||
-            id.includes('/src/client/omniSpriteBrain') ||
+            id.includes('/src/client/omniGennieBrain') ||
             id.includes('/src/client/lifeOsEngine') ||
             id.includes('/src/client/allianceEngine')
           ) {

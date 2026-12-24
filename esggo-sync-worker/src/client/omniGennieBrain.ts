@@ -41,7 +41,7 @@ import {
 import {
   computeLevelInfo,
   computeRuneResonance,
-  computeSpriteEvolution,
+  computeGennieEvolution,
   getTodayKey,
   resolveQuestStatKey,
   resolveWorldview,
@@ -49,7 +49,7 @@ import {
 } from './rpgStore';
 
 // ============================================================================
-// 萬能精靈 (OmniSprite) 全盤 AI 智能大腦
+// 萬能精靈 (OmniGennie) 全盤 AI 智能大腦
 // 能力：360° 全系統感知 · 最佳策略 · 下一步精準導航 · 全盤結算 · 萬能卡牌深度解析
 // ============================================================================
 
@@ -63,7 +63,7 @@ export interface OmniNextStepItem {
   readonly reason: string;
 }
 
-export interface OmniSpriteDiagnosis {
+export interface OmniGennieDiagnosis {
   readonly awarenessPct: number; // 全盤掌握度 (100% 覆蓋全部子系統)
   readonly headline: string;
   readonly bestStrategy: string;
@@ -142,7 +142,7 @@ export function buildEncounterTacticalAdvice(state: RpgAppState): string | null 
 
   // 2. 檢查雙星盤已解鎖主動技能（扣 🔷 法力不耗水晶！）
   const activeSkills = getActiveEncounterHeroSkills(state)
-    .filter((s) => state.spriteMana >= s.effectiveManaCost)
+    .filter((s) => state.gennieMana >= s.effectiveManaCost)
     .sort((a, b) => (b.node.active?.breakCount ?? 1) - (a.node.active?.breakCount ?? 1));
   if (activeSkills.length > 0) {
     const best = activeSkills[0]!;
@@ -194,7 +194,7 @@ export function buildMorningQuadrantGuidance(state: RpgAppState): string {
 }
 
 /** 360° 全盤掃描並產出最佳策略與下一步清單 */
-export function computeOmniSpriteDiagnosis(state: RpgAppState): OmniSpriteDiagnosis {
+export function computeOmniGennieDiagnosis(state: RpgAppState): OmniGennieDiagnosis {
   const today = getTodayKey();
   const checkedInToday = state.lastCheckinDate === today;
   const activeQuests = state.quests.filter((q) => q.status === 'active');
@@ -371,7 +371,7 @@ export function buildOmniSettlementReport(state: RpgAppState): string {
   const today = getTodayKey();
   const wv = resolveWorldview(state);
   const lv = computeLevelInfo(state.xp, wv);
-  const spriteEvo = computeSpriteEvolution(state.spriteXp);
+  const gennieEvo = computeGennieEvolution(state.gennieXp);
   const todayStats = state.dailyLog[today] ?? { xp: 0, quests: 0, habits: 0, chronicles: 0, pomodoros: 0 };
   const bonuses = computeActiveStarChartBonuses(state);
   const domainSync = computeDomainSync(state);
@@ -381,7 +381,7 @@ export function buildOmniSettlementReport(state: RpgAppState): string {
   const storyDone = story.filter((s) => s.unlocked).length;
   const ally = state.alliedBannerFactionId ? getHeroFactionById(state.alliedBannerFactionId) : null;
   const runes = computeRuneResonance(state);
-  const diag = computeOmniSpriteDiagnosis(state);
+  const diag = computeOmniGennieDiagnosis(state);
   const hs = state.heroStats;
 
   return [
@@ -389,7 +389,7 @@ export function buildOmniSettlementReport(state: RpgAppState): string {
     `① 主角成長（真實功能驅動）：荷米斯 Lv.${lv.level} ${lv.rankTitle}（總計 ${state.xp} XP｜今日 +${todayStats.xp} XP，完成 ${todayStats.quests} 特急件 / ${todayStats.habits} 習慣 / ${todayStats.pomodoros} 番茄 / ${todayStats.chronicles} 日誌）`,
     `② 主角五大素質：⚔️STR ${hs.str} · 🛡️VIT ${hs.vit} · 🧠INT ${hs.int} · 🔮WIS ${hs.wis} · 🍀LUK ${hs.luk}（最強 ${HERO_STAT_META[diag.strongestStat].code} / 待補強 ${HERO_STAT_META[diag.weakestStat].code}）`,
     `③ 雙星盤與血誓化身：本命荷米斯 ${bonuses.hermesUnlockedCount}/60（供養 Lv.${state.deityDevotion.radiant}）＋ 同盟化身 ${ally ? `${ally.glyph}${ally.shortName} ${bonuses.allyUnlockedCount}/60` : '未締結'}｜總被動 XP+${bonuses.xpBonusPct}% / 專注+${bonuses.focusXpPct}% / 水晶回復+${bonuses.crystalRegenPct}% / 碎片+${bonuses.shardBonusPct}%｜劇情 ${storyDone}/6 幕`,
-    `④ 資源與神域放置：💎水晶 ${state.elementalCrystals}/${CRYSTAL_MAX_CAP} · 🔷法力 ${state.spriteMana}/${MANA_MAX_CAP} · ✨元素碎片 ${state.omniElementShards} · 🌠星盤碎片 ${state.starChartShards} · ⚡產能 ${Math.floor(state.idleDomains.energy)}（+${rates.elementShardRate}✨/s, +${rates.energyRate}⚡/s）· 四神域同調 ${domainSync.count}/4 · 異界符文 ${runes.socketedCount}/${runes.totalSlots}`,
+    `④ 資源與神域放置：💎水晶 ${state.elementalCrystals}/${CRYSTAL_MAX_CAP} · 🔷法力 ${state.gennieMana}/${MANA_MAX_CAP} · ✨元素碎片 ${state.omniElementShards} · 🌠星盤碎片 ${state.starChartShards} · ⚡產能 ${Math.floor(state.idleDomains.energy)}（+${rates.elementShardRate}✨/s, +${rates.energyRate}⚡/s）· 四神域同調 ${domainSync.count}/4 · 異界符文 ${runes.socketedCount}/${runes.totalSlots}`,
     `⑤ 天秤與精靈處方：${maat.balanced ? '⚖️ 達成天秤均衡！' : maat.overloaded ? '⚠️ 前排過載，請適度後移。' : '節奏穩健。'}${diag.bestStrategy}`,
   ].join('\n');
 }
@@ -519,21 +519,21 @@ export function analyzeOmniCard(query: string, state: RpgAppState): string {
 
 /** 供雲端 Workers AI 注入的全盤精簡系統脈絡（不超長、高密度 360° 認知） */
 export function buildCompactCloudSystemContext(state: RpgAppState): string {
-  const diag = computeOmniSpriteDiagnosis(state);
+  const diag = computeOmniGennieDiagnosis(state);
   const env = getEnvCardById(state.daily_draw.environment_card_id);
   const ally = state.alliedBannerFactionId ? getHeroFactionById(state.alliedBannerFactionId) : null;
   const hs = state.heroStats;
   return [
     `主角荷米斯 Lv.${computeLevelInfo(state.xp, resolveWorldview(state)).level} (${state.xp} XP)｜素質 STR:${hs.str} VIT:${hs.vit} INT:${hs.int} WIS:${hs.wis} LUK:${hs.luk}`,
-    `雙能量 💎${state.elementalCrystals}/100 🔷${state.spriteMana}/100｜碎片 ✨元素${state.omniElementShards} 🌠星盤${state.starChartShards} ⚡產能${Math.floor(state.idleDomains.energy)}`,
+    `雙能量 💎${state.elementalCrystals}/100 🔷${state.gennieMana}/100｜碎片 ✨元素${state.omniElementShards} 🌠星盤${state.starChartShards} ⚡產能${Math.floor(state.idleDomains.energy)}`,
     `雙星盤：荷米斯本命 + 盟軍化身${ally ? ally.shortName : '無'}｜環境卡：${env.name}｜最佳策略：${diag.bestStrategy}`,
   ].join('\n');
 }
 
 /** 根據使用者提問意圖自動路由至：最佳策略 / 下一步提示 / 全盤結算 / 卡牌解析 / 全系統問答 */
-export function generateOmniscientSpriteReply(prompt: string, state: RpgAppState): string {
+export function generateOmniscientGennieReply(prompt: string, state: RpgAppState): string {
   const q = prompt.trim();
-  const diag = computeOmniSpriteDiagnosis(state);
+  const diag = computeOmniGennieDiagnosis(state);
 
   if (/(結算|戰報|總結|進度|報告|summary|report)/i.test(q)) {
     return buildOmniSettlementReport(state);

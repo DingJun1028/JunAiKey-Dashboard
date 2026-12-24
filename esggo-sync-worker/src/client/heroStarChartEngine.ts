@@ -162,7 +162,7 @@ export function offerElementShardsToDeity(
       ...state,
       omniElementShards: state.omniElementShards - info.offerCostElementShards,
       starChartShards: state.starChartShards + info.rewardStarShards,
-      spriteXp: state.spriteXp + info.rewardSpriteXp,
+      gennieXp: state.gennieXp + info.rewardGennieXp,
       deityDevotion: {
         ...state.deityDevotion,
         [factionId]: nextTier,
@@ -222,7 +222,7 @@ export function forgeOrRaiseAllyBanner(
         ? state.omniElementShards
         : state.omniElementShards - faction.bloodOathCost,
       starChartShards: alreadySworn ? state.starChartShards : state.starChartShards + 6,
-      spriteXp: state.spriteXp + (alreadySworn ? 0 : 25),
+      gennieXp: state.gennieXp + (alreadySworn ? 0 : 25),
       alliedBannerFactionId: allyFactionId,
       patronDeityId: legacyPatronMap[allyFactionId],
       bloodOathFactions: alreadySworn
@@ -402,17 +402,17 @@ export function castHeroStarActiveSkillInEncounter(
 
   const bonuses = computeActiveStarChartBonuses(state);
   const manaCost = Math.max(8, act.manaCost - bonuses.manaCostReduction);
-  if (state.spriteMana < manaCost) {
+  if (state.gennieMana < manaCost) {
     return {
       state,
       message: '',
-      error: `🔷 精靈法力不足！施放【${node.name}】需 ${manaCost} 🔷（目前 ${state.spriteMana} 🔷）`,
+      error: `🔷 精靈法力不足！施放【${node.name}】需 ${manaCost} 🔷（目前 ${state.gennieMana} 🔷）`,
     };
   }
 
   let nextState: RpgAppState = {
     ...state,
-    spriteMana: state.spriteMana - manaCost,
+    gennieMana: state.gennieMana - manaCost,
   };
   let nextEnc = enc;
 

@@ -682,14 +682,14 @@ export function recoverDualEnergies(
   const overflow = Math.max(0, rawCrystals - CRYSTAL_MAX_CAP);
   const overflowShards = Math.floor(overflow / CRYSTAL_OVERFLOW_PER_SHARD);
 
-  const nextMana = Math.min(MANA_MAX_CAP, state.spriteMana + ticks);
-  const manaGain = Math.max(0, nextMana - state.spriteMana);
+  const nextMana = Math.min(MANA_MAX_CAP, state.gennieMana + ticks);
+  const manaGain = Math.max(0, nextMana - state.gennieMana);
 
   return {
     state: {
       ...state,
       elementalCrystals: nextCrystals,
-      spriteMana: nextMana,
+      gennieMana: nextMana,
       shards: state.shards + overflowShards,
       lastEnergyTickMs: lastTick + ticks * intervalMs,
     },
@@ -779,10 +779,10 @@ export function canCompleteEncounter(state: RpgAppState): boolean {
   const minCrystal = getCrystalActionCost(state, 'play_hand');
   const activeDeity = getPatronDeityById(state.patronDeityId);
   const canCastLegacySkill = activeDeity.skills.some(
-    (s) => state.unlockedStarSkills.includes(s.id) && state.spriteMana >= s.manaCost
+    (s) => state.unlockedStarSkills.includes(s.id) && state.gennieMana >= s.manaCost
   );
   const canCastHeroStarSkill = getActiveEncounterHeroSkills(state).some(
-    (s) => state.spriteMana >= s.effectiveManaCost
+    (s) => state.gennieMana >= s.effectiveManaCost
   );
   return state.elementalCrystals < minCrystal && !canCastLegacySkill && !canCastHeroStarSkill;
 }
@@ -1056,7 +1056,7 @@ export function playStrategyCardInEncounter(
   const diffMode = getDifficultyModeDef(state.difficultyMode);
 
   // Q3 後排委派・干擾攔截：可用 1 💧 法力快速壓縮處理（聖域模式則為 0 💧 / 0 💎）
-  const useQ3FastMana = !diffMode.freeStrategyHand && quadrant === 'q3' && state.spriteMana >= 1;
+  const useQ3FastMana = !diffMode.freeStrategyHand && quadrant === 'q3' && state.gennieMana >= 1;
   const crystalCost = useQ3FastMana ? 0 : getCrystalActionCost(state, 'play_hand');
   const manaCost = useQ3FastMana ? 1 : 0;
 
@@ -1071,7 +1071,7 @@ export function playStrategyCardInEncounter(
   const deducted: RpgAppState = {
     ...state,
     elementalCrystals: state.elementalCrystals - crystalCost,
-    spriteMana: Math.max(0, state.spriteMana - manaCost),
+    gennieMana: Math.max(0, state.gennieMana - manaCost),
     daily_draw: {
       ...state.daily_draw,
       used_cards: [...state.daily_draw.used_cards, cardId],
@@ -1178,7 +1178,7 @@ export function summonOmniCardWithCrystals(
     };
     nextState = {
       ...nextState,
-      spriteMana: Math.min(MANA_MAX_CAP, nextState.spriteMana + (ally.id === 'EG01-005' ? 10 : 0)),
+      gennieMana: Math.min(MANA_MAX_CAP, nextState.gennieMana + (ally.id === 'EG01-005' ? 10 : 0)),
       elementalCrystals: Math.min(CRYSTAL_MAX_CAP, nextState.elementalCrystals + (ally.id === 'NS01-004' ? 4 : 0)),
       soulEnergy: Math.min(9, nextState.soulEnergy + (ally.id === 'EG01-004' ? 1 : 0)),
       domainCompletions: {
@@ -1230,7 +1230,7 @@ export function summonOmniCardWithCrystals(
 }
 
 // ============================================================================
-// 四大陣營主神切換・星盤技能解鎖・萬能精靈扣法力施法 (🔷 Sprite Mana)
+// 四大陣營主神切換・星盤技能解鎖・萬能精靈扣法力施法 (🔷 Gennie Mana)
 // ============================================================================
 
 export function selectPatronDeity(
@@ -1296,17 +1296,17 @@ export function castPatronSkillInEncounter(
   if (!state.unlockedStarSkills.includes(skill.id)) {
     return { state, message: '', error: `請先開啟星盤點亮解鎖【${skill.name}】！` };
   }
-  if (state.spriteMana < skill.manaCost) {
+  if (state.gennieMana < skill.manaCost) {
     return {
       state,
       message: '',
-      error: `🔷 精靈法力不足！施放【${skill.name}】需 ${skill.manaCost} 🔷（目前 ${state.spriteMana} 🔷）`,
+      error: `🔷 精靈法力不足！施放【${skill.name}】需 ${skill.manaCost} 🔷（目前 ${state.gennieMana} 🔷）`,
     };
   }
 
   let nextState: RpgAppState = {
     ...state,
-    spriteMana: state.spriteMana - skill.manaCost,
+    gennieMana: state.gennieMana - skill.manaCost,
   };
   let nextEnc = enc;
   let effectMsg = '';
@@ -1448,7 +1448,7 @@ export function claimQuickDrawBlade(state: RpgAppState): { state: RpgAppState; c
       ...state,
       xp: state.xp + 15,
       shards: state.shards + 10,
-      spriteXp: state.spriteXp + 10,
+      gennieXp: state.gennieXp + 10,
       active_encounter: {
         ...enc,
         quick_draw_claimed: true,
@@ -1621,7 +1621,7 @@ export function completeActiveEncounter(
     starlight: nextStar,
     soulEnergy: Math.min(9, next.soulEnergy + soulGain),
     elementalCrystals: Math.min(CRYSTAL_MAX_CAP, next.elementalCrystals + crystalRefund),
-    spriteMana: Math.min(MANA_MAX_CAP, next.spriteMana + manaRefund),
+    gennieMana: Math.min(MANA_MAX_CAP, next.gennieMana + manaRefund),
     domainCompletions: nextDomains,
     elements: hasCompass ? chargeElements(next.elements, ['omni_coord', 'omni_evolve'], 1) : next.elements,
     daily_draw: {
@@ -1926,7 +1926,7 @@ export function checkinDualFusionTrack(
   const nextState: RpgAppState = {
     ...state,
     xp: state.xp + xpGain,
-    spriteXp: state.spriteXp + (fusionAwakened ? 40 : 10),
+    gennieXp: state.gennieXp + (fusionAwakened ? 40 : 10),
     shards: state.shards + shardGain,
     starlight: Math.min(9, state.starlight + starlightAdd),
     domainCompletions: {

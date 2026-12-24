@@ -160,7 +160,7 @@
    - 插入對應 APP 符文（如 `Gmail 符文`、`Google Calendar 符文`、`Notion 符文`、`GitHub 符文`、`Slack 符文`、`YouTube 符文`）即開啟完全集成效果，並支援自訂鍛造專屬符文。
 3. **萬能筆記 `OmniNote` × `#OmniTag` 第二大腦**：
    - 貼上任意長文即可經 AI 編撰器自動擷取標題、濃縮核心知識片段、自動配對 `#OmniTag`，成為可問答檢索的**萬能知識分身與個人智庫**。
-4. **萬能精靈 360° 全盤 AI 戰術腦（`omniSpriteBrain.ts`）**：
+4. **萬能精靈 360° 全盤 AI 戰術腦（`omniGennieBrain.ts`）**：
    - 具 **100% 全系統 11 模組即時了解度**，支援 4 枚一鍵 AI 圖示功能：**最佳策略**、**提示下一步**、**戰況結算**、**卡牌深度解析**（含全 5 主神、策略手牌、神器、戰場環境、阻礙牌與 16 正典盟友），並於遭遇戰內即時算出最省資源破局組合。
 5. **底層核心原始碼「無中生有」× 12 部「無字天書」**：
    - 三層四相（創生・演進・驗證・不滅）共 **12 部無字天書**與應用完全一體運作，搭配 **SHA-256 Merkle 真相鎖**、AOT 自動巡檢與防誤觸版面鎖，確保每一次成長紀錄真實、可驗證、永不遺失。
@@ -172,7 +172,7 @@
 - 前端主應用入口：`esggo-sync-worker/src/client/OmniCitadelApp.tsx`
 - 五大英雄星盤正典資料庫：`esggo-sync-worker/src/client/heroStarChartCatalog.ts`
 - 星盤／血誓／神域放置／難易度引擎：`esggo-sync-worker/src/client/heroStarChartEngine.ts`
-- 萬能精靈 360° 全盤 AI 腦：`esggo-sync-worker/src/client/omniSpriteBrain.ts`
+- 萬能精靈 360° 全盤 AI 腦：`esggo-sync-worker/src/client/omniGennieBrain.ts`
 - TCG 現實化出牌與 3×5 引擎：`esggo-sync-worker/src/client/tcgRealityEngine.ts`
 - 全站 50 枚 SVG Icon 註冊表與互動說明中心：`esggo-sync-worker/src/client/citadel/omniIconRegistry.ts`、`IconGuideModal.tsx`
 - 底層「無中生有」12 部無字天書核心：`esggo-sync-worker/src/client/omniCoreKernel.ts`

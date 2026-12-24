@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { computeLevelInfo, computeSpriteEvolution, getTodayKey, resolveWorldview, type RpgAppState } from '../rpgStore';
+import { computeLevelInfo, computeGennieEvolution, getTodayKey, resolveWorldview, type RpgAppState } from '../rpgStore';
 import { getArtifactById, getEnvCardById } from '../tcgRealityCatalog';
 import { computeDomainSync } from '../tcgRealityEngine';
 import { buildChronicleRadarPoints, computeChronicle5THash } from '../omniInnovations';
@@ -26,7 +26,7 @@ export function buildBattleReportCardSvg(state: RpgAppState, todayStr = getToday
   const wv = resolveWorldview(state);
   const form = wv.forms[state.formIdx] ?? wv.forms[0]!;
   const levelInfo = computeLevelInfo(state.xp, wv);
-  const spriteEvo = computeSpriteEvolution(state.spriteXp);
+  const gennieEvo = computeGennieEvolution(state.gennieXp);
   const domainSync = computeDomainSync(state);
   const env = getEnvCardById(state.daily_draw.environment_card_id);
   const weapon = getArtifactById(state.equipped_artifacts.weapon_id);
@@ -105,7 +105,7 @@ export function buildBattleReportCardSvg(state: RpgAppState, todayStr = getToday
   <text x="180" y="147" text-anchor="middle" font-size="30" fill="#8f6b28">${escapeXml(form.glyph)}</text>
 
   <text x="180" y="190" text-anchor="middle" font-size="14" font-family="Noto Serif TC, Georgia, serif" font-weight="700" fill="#2a241c">Lv.${levelInfo.level} ${escapeXml(levelInfo.rankTitle)}</text>
-  <text x="180" y="206" text-anchor="middle" font-size="10.5" font-family="Noto Sans TC, sans-serif" font-weight="700" fill="${accent}">【${escapeXml(state.equippedTitle)}】· 精靈 Lv.${spriteEvo.level} ${escapeXml(spriteEvo.stageName)}</text>
+  <text x="180" y="206" text-anchor="middle" font-size="10.5" font-family="Noto Sans TC, sans-serif" font-weight="700" fill="${accent}">【${escapeXml(state.equippedTitle)}】· 精靈 Lv.${gennieEvo.level} ${escapeXml(gennieEvo.stageName)}</text>
 
   <!-- 四大戰績格子 -->
   <g font-family="Noto Sans TC, sans-serif">

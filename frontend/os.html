@@ -150,7 +150,7 @@ function applyTheme(){
 
 // ---------- module seed names ----------
 const SYS_APPS = [
-  { id:"omnisprite", name:"OmniGennie RPG", cnName:"萬能精靈 RPG", emoji:"⚿" },
+  { id:"omnigennie", name:"OmniGennie RPG", cnName:"萬能精靈 RPG", emoji:"⚿" },
   { id:"dashboard", name:"Sync Workbench", cnName:"同步工作台", emoji:"📊" },
   { id:"aichat", name:"AI Chat", cnName:"AI 對話", emoji:"🤖" },
   { id:"terminal", name:"Terminal", cnName:"終端機", emoji:"💻" },
@@ -333,7 +333,7 @@ function renderAppContent(id, appId){
     return;
   }
   switch(appId){
-    case "omnisprite": body.innerHTML = `<iframe src="index.html?mode=rpg" style="width:100%;height:100%;border:none;border-radius:8px;"></iframe>`; break;
+    case "omnigennie": body.innerHTML = `<iframe src="index.html?mode=rpg" style="width:100%;height:100%;border:none;border-radius:8px;"></iframe>`; break;
     case "settings": body.innerHTML = settingsView(); break;
     case "terminal": body.innerHTML = terminalView(id); setTimeout(()=>initTerminal(id),50); break;
     case "files": body.innerHTML = filesView(); break;

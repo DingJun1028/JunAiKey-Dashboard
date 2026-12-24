@@ -227,12 +227,12 @@ export const DEVOTION_TIER_COSTS: readonly {
   readonly unlockMaxNode: number;
   readonly offerCostElementShards: number;
   readonly rewardStarShards: number;
-  readonly rewardSpriteXp: number;
+  readonly rewardGennieXp: number;
 }[] = [
-  { tier: 1, name: '初啟星座（1–5 階）', unlockMaxNode: 5, offerCostElementShards: 0, rewardStarShards: 0, rewardSpriteXp: 0 },
-  { tier: 2, name: '昇華星軌（6–10 階）', unlockMaxNode: 10, offerCostElementShards: 20, rewardStarShards: 12, rewardSpriteXp: 25 },
-  { tier: 3, name: '神域星環（11–15 階）', unlockMaxNode: 15, offerCostElementShards: 40, rewardStarShards: 20, rewardSpriteXp: 40 },
-  { tier: 4, name: '創世星穹（16–20 階全開）', unlockMaxNode: 20, offerCostElementShards: 65, rewardStarShards: 32, rewardSpriteXp: 65 },
+  { tier: 1, name: '初啟星座（1–5 階）', unlockMaxNode: 5, offerCostElementShards: 0, rewardStarShards: 0, rewardGennieXp: 0 },
+  { tier: 2, name: '昇華星軌（6–10 階）', unlockMaxNode: 10, offerCostElementShards: 20, rewardStarShards: 12, rewardGennieXp: 25 },
+  { tier: 3, name: '神域星環（11–15 階）', unlockMaxNode: 15, offerCostElementShards: 40, rewardStarShards: 20, rewardGennieXp: 40 },
+  { tier: 4, name: '創世星穹（16–20 階全開）', unlockMaxNode: 20, offerCostElementShards: 65, rewardStarShards: 32, rewardGennieXp: 65 },
 ];
 
 export const DEFAULT_UNLOCKED_HERO_STAR_NODES: readonly string[] = ['radiant-b1-n1'];

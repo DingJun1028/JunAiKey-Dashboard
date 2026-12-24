@@ -15,8 +15,8 @@ import {
   computeLevelInfo,
   createInitialRpgState,
   deliverQuest,
-  evaluateSpriteCompanion,
-  generateLocalSpriteReply,
+  evaluateGennieCompanion,
+  generateLocalGennieReply,
   migrateLegacyV3State,
   performDailyCheckin,
   pullGachaPack,
@@ -29,7 +29,7 @@ import {
   upgradeBuilding,
 } from '../rpgStore';
 
-describe('OmniSprite RPG Productivity Engine', () => {
+describe('OmniGennie RPG Productivity Engine', () => {
   it('contains all 48 canon seals across 6 categories and 3 worldviews', () => {
     const totalSeals = SEAL_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
     expect(SEAL_GROUPS).toHaveLength(6);
@@ -161,10 +161,10 @@ describe('OmniSprite RPG Productivity Engine', () => {
     expect(pomo.state.pomodoroCount).toBe(1);
   });
 
-  it('evaluates OmniSprite companion advice and computes levels across worldviews', () => {
+  it('evaluates OmniGennie companion advice and computes levels across worldviews', () => {
     const lowEnergy = { ...createInitialRpgState(), valence: -0.6 };
-    expect(evaluateSpriteCompanion(lowEnergy).modeTone).toBe('recover');
-    expect(generateLocalSpriteReply('我好累', lowEnergy)).toContain('低耗');
+    expect(evaluateGennieCompanion(lowEnergy).modeTone).toBe('recover');
+    expect(generateLocalGennieReply('我好累', lowEnergy)).toContain('低耗');
 
     const lv = computeLevelInfo(250, 'cultivation_default');
     expect(lv.level).toBe(3);
@@ -200,7 +200,7 @@ import {
   captureSpark,
   computeRpgTruthHash,
   computeRuneResonance,
-  computeSpriteEvolution,
+  computeGennieEvolution,
   createCustomWorldview,
   forgeCustomRune,
   invokeRuneIntegration,
@@ -208,7 +208,7 @@ import {
   promoteSparkToQuest,
   recordTruthLock,
   resolveWorldview,
-  runSpriteAutoOrganize,
+  runGennieAutoOrganize,
   socketRune,
   synthesizeElementCard,
   unsocketRune,
@@ -216,10 +216,10 @@ import {
 } from '../rpgStore';
 
 describe('Infinite Evolution, JunAiKey Unique Elements & Otherworld Runes', () => {
-  it('computes sprite evolution stages, weekly reports, and custom forged worldviews', () => {
-    expect(computeSpriteEvolution(0).stageName).toBe('初生微光');
-    expect(computeSpriteEvolution(450).stageName).toBe('維度使徒');
-    expect(computeSpriteEvolution(1200).stageName).toBe('創世元鑰');
+  it('computes gennie evolution stages, weekly reports, and custom forged worldviews', () => {
+    expect(computeGennieEvolution(0).stageName).toBe('初生微光');
+    expect(computeGennieEvolution(450).stageName).toBe('維度使徒');
+    expect(computeGennieEvolution(1200).stageName).toBe('創世元鑰');
 
     const base = createInitialRpgState();
     const forged = createCustomWorldview(base, {
@@ -292,7 +292,7 @@ describe('Infinite Evolution, JunAiKey Unique Elements & Otherworld Runes', () =
     const echo = pickTemporalEcho(locked, 0);
     expect(echo.text.length).toBeGreaterThan(0);
 
-    const organized = runSpriteAutoOrganize(locked, hash);
+    const organized = runGennieAutoOrganize(locked, hash);
     expect(organized.state.truthLocks.length).toBe(2);
   });
 
@@ -686,7 +686,7 @@ describe('v8.0 TCG Reality Engine & 124-Card Dimension Courier Master Codex', ()
     const base: ReturnType<typeof createInitialRpgState> = {
       ...createInitialRpgState(),
       elementalCrystals: 30,
-      spriteMana: 40,
+      gennieMana: 40,
       shards: 200,
       lastEnergyTickMs: t0,
     };
@@ -696,19 +696,19 @@ describe('v8.0 TCG Reality Engine & 124-Card Dimension Courier Master Codex', ()
     expect(off.crystalGain).toBe(10);
     expect(off.manaGain).toBe(10);
     expect(off.state.elementalCrystals).toBe(40);
-    expect(off.state.spriteMana).toBe(50);
+    expect(off.state.gennieMana).toBe(50);
 
     // Online 10 minutes (2x speed) -> +20 crystals & +20 mana
     const on = recoverDualEnergies(off.state, t0 + 20 * 60_000, true);
     expect(on.crystalGain).toBe(20);
     expect(on.manaGain).toBe(20);
     expect(on.state.elementalCrystals).toBe(60);
-    expect(on.state.spriteMana).toBe(70);
+    expect(on.state.gennieMana).toBe(70);
 
     // Overflow beyond 100 cap converts to shards (20 overflow = +1 shard)
     const full = recoverDualEnergies(on.state, t0 + 120 * 60_000, false);
     expect(full.state.elementalCrystals).toBe(CRYSTAL_MAX_CAP);
-    expect(full.state.spriteMana).toBe(MANA_MAX_CAP);
+    expect(full.state.gennieMana).toBe(MANA_MAX_CAP);
     expect(full.overflowShards).toBeGreaterThanOrEqual(3);
 
     // Difficulty curve: 25 XP -> 1 card, 50 XP -> 2 cards, 75 XP -> 3 cards, 100 XP -> 4 cards (incl. boss)
@@ -731,7 +731,7 @@ describe('v8.0 TCG Reality Engine & 124-Card Dimension Courier Master Codex', ()
     const cast = castPatronSkillInEncounter(unlocked.state, 'odin-warcry');
     expect(cast.error).toBeUndefined();
     expect(cast.manaCost).toBe(25);
-    expect(cast.state.spriteMana).toBe(75);
+    expect(cast.state.gennieMana).toBe(75);
     expect(getEncounterProgress(cast.state.active_encounter!).broken).toBe(1);
     expect(canCompleteEncounter(cast.state)).toBe(true);
 
@@ -844,7 +844,7 @@ describe('v8.3 / v9.0 / v11.3 — 5-Faction 60-Skill Star Charts, STR/VIT/INT/WI
       ...createInitialRpgState(),
       omniElementShards: 120,
       starChartShards: 80,
-      spriteMana: 80,
+      gennieMana: 80,
     };
 
     // Offer element shards to Hermes -> Tier 2 unlocks deeper Star Chart & awards star shards
@@ -854,7 +854,7 @@ describe('v8.3 / v9.0 / v11.3 — 5-Faction 60-Skill Star Charts, STR/VIT/INT/WI
     expect(off.state.deityDevotion.radiant).toBe(2);
     st = off.state;
 
-    // Forge Blood Oath with Athena (order) -> sprite incarnates as Athena & unlocks order-b1-n1
+    // Forge Blood Oath with Athena (order) -> gennie incarnates as Athena & unlocks order-b1-n1
     const oathAthena = forgeOrRaiseAllyBanner(st, 'order');
     expect(oathAthena.error).toBeUndefined();
     expect(oathAthena.isNewOath).toBe(true);
@@ -921,7 +921,7 @@ describe('v8.3 / v9.0 / v11.3 — 5-Faction 60-Skill Star Charts, STR/VIT/INT/WI
   });
 });
 
-describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Registry', () => {
+describe('OmniGennie 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Registry', () => {
   it('verifies 5 official heroes match OmniCard_TCG 2026-12-23 canon seals, shapes, hex colors, and shortNames', async () => {
     const { HERO_FACTIONS } = await import('../heroStarChartCatalog');
     expect(HERO_FACTIONS).toHaveLength(5);
@@ -952,9 +952,9 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
       analyzeOmniCard,
       buildEncounterTacticalAdvice,
       buildOmniSettlementReport,
-      computeOmniSpriteDiagnosis,
-      generateOmniscientSpriteReply,
-    } = await import('../omniSpriteBrain');
+      computeOmniGennieDiagnosis,
+      generateOmniscientGennieReply,
+    } = await import('../omniGennieBrain');
     const { engageQuestEncounter } = await import('../tcgRealityEngine');
 
     let state = createInitialRpgState();
@@ -966,7 +966,7 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     });
     state = q.state;
 
-    const diag = computeOmniSpriteDiagnosis(state);
+    const diag = computeOmniGennieDiagnosis(state);
     expect(diag.awarenessPct).toBe(100);
     expect(diag.bestStrategy.length).toBeGreaterThan(10);
     expect(diag.nextSteps.length).toBeGreaterThanOrEqual(2);
@@ -991,9 +991,9 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     expect(advice).not.toBeNull();
     expect(advice!.length).toBeGreaterThan(5);
 
-    expect(generateOmniscientSpriteReply('給我最佳策略', state)).toContain('最佳策略');
-    expect(generateOmniscientSpriteReply('提示下一步', state)).toContain('下一步');
-    expect(generateOmniscientSpriteReply('戰況結算', state)).toContain('萬能精靈全盤戰況結算');
+    expect(generateOmniscientGennieReply('給我最佳策略', state)).toContain('最佳策略');
+    expect(generateOmniscientGennieReply('提示下一步', state)).toContain('下一步');
+    expect(generateOmniscientGennieReply('戰況結算', state)).toContain('萬能精靈全盤戰況結算');
   });
 
   it('registers all 50 unified SVG icons with unique IDs and complete bilingual metadata', async () => {
@@ -1086,7 +1086,7 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     const d2 = deliverQuest(q2.state, q2.quest.id, '2026-12-23');
     expect(d2.state.omniElementShards - prevElem2).toBeGreaterThanOrEqual(15);
 
-    const st3: typeof state = { ...d2.state, difficultyMode: 'expedition', spriteMana: 20, elementalCrystals: 30 };
+    const st3: typeof state = { ...d2.state, difficultyMode: 'expedition', gennieMana: 20, elementalCrystals: 30 };
     const q3a = addQuest(st3, { title: '突發雜事 A', xp: 25, slotRow: 'q3' });
     const q3b = addQuest(q3a.state, { title: '突發雜事 B', xp: 25, slotRow: 'q3' });
     const enc3 = engageQuestEncounter(q3b.state, q3b.quest.id, 'q3_0');
@@ -1097,7 +1097,7 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     const play3 = playStrategyCardInEncounter(enc3.state, handId);
     expect(play3.crystalCost).toBe(0);
     expect(play3.manaCost).toBe(1);
-    expect(play3.state.spriteMana).toBe(19);
+    expect(play3.state.gennieMana).toBe(19);
 
     const q4 = addQuest(play3.state, { title: '無意義瑣事', xp: 25, slotRow: 'q4' });
     const prevElem4 = q4.state.omniElementShards;

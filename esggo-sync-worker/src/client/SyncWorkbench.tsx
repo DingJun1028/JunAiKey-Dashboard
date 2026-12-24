@@ -3,8 +3,8 @@ import type { User } from '@supabase/supabase-js';
 import { SyncClient } from './syncClient';
 import { useSyncByType } from './useSyncByType';
 import { usePersonalMetrics } from './usePersonalMetrics';
-import { evaluateOmniGennie } from './omniSprite';
-import { OmniGennieOrb } from './OmniSpriteOrb';
+import { evaluateOmniGennie } from './omniGennie';
+import { OmniGennieOrb } from './OmniGennieOrb';
 import { buildMerkleSnapshot, canonicalStringify, type MerkleSnapshot } from '../domain/merkle';
 import { useSupabaseRealtime, getSupabaseBrowserClient } from './useSupabaseRealtime';
 import {
@@ -16,7 +16,7 @@ import { t, setLocale, getLocale, type Locale } from './i18n';
 import { RpgPanel } from './RpgPanel';
 import {
   addQuest,
-  askSpriteCloudOrLocal,
+  askGennieCloudOrLocal,
   loadRpgState,
   readRpgBridgeSnapshot,
   saveRpgState,
@@ -207,7 +207,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   useEffect(() => () => client.dispose(), [client]);
 
   const metricsSummary = usePersonalMetrics(memories.items, tasks.items, auditLogs.items);
-  const spriteBriefing = useMemo(
+  const gennieBriefing = useMemo(
     () => evaluateOmniGennie(memories.items, tasks.items, valence),
     [memories.items, tasks.items, valence]
   );
@@ -263,8 +263,8 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     showToast,
   ]);
 
-  const handleSpriteAutoOrganize = useCallback(async () => {
-    for (const stale of spriteBriefing.staleInboxItems) {
+  const handleGennieAutoOrganize = useCallback(async () => {
+    for (const stale of gennieBriefing.staleInboxItems) {
       const preview = String(stale.meta.content ?? stale.id).slice(0, 32);
       await auditLogs.upsert(`audit-auto-${Date.now()}-${stale.id}`, {
         action: 'DELETE',
@@ -282,19 +282,19 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       targetEntityId: 'personal-workbench',
       actorId: 'omni-gennie',
       sourceOrigin: 'omnigennie-auto-organize',
-      summary: `精靈完成巡檢（模式：${spriteBriefing.suggestedAction}，清理 ${spriteBriefing.staleInboxItems.length} 筆碎片）`,
+      summary: `精靈完成巡檢（模式：${gennieBriefing.suggestedAction}，清理 ${gennieBriefing.staleInboxItems.length} 筆碎片）`,
     });
     showToast(
       locale === 'en'
-        ? `Auto-organize complete (${spriteBriefing.staleInboxItems.length} archived)`
-        : `✨ 精靈巡檢完成，已整理 ${spriteBriefing.staleInboxItems.length} 筆陳舊碎片並更新 Merkle 指紋`
+        ? `Auto-organize complete (${gennieBriefing.staleInboxItems.length} archived)`
+        : `✨ 精靈巡檢完成，已整理 ${gennieBriefing.staleInboxItems.length} 筆陳舊碎片並更新 Merkle 指紋`
     );
-  }, [spriteBriefing, auditLogs, handleVerifyMerkle, locale, showToast]);
+  }, [gennieBriefing, auditLogs, handleVerifyMerkle, locale, showToast]);
 
-  const askOmniSpriteAI = useCallback(
+  const askOmniGennieAI = useCallback(
     async (prompt: string): Promise<string> => {
       const rpgState = { ...loadRpgState(), valence };
-      const res = await askSpriteCloudOrLocal(prompt, rpgState);
+      const res = await askGennieCloudOrLocal(prompt, rpgState);
       return res.reply;
     },
     [valence]
@@ -1007,7 +1007,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
               </span>
             </div>
             <div className="text-xs text-slate-100 font-semibold tabular-nums">
-              💎 {rpgLiveState.elementalCrystals} 水晶 · 🔷 {rpgLiveState.spriteMana} 法力 · 🔥 {rpgBridge?.streak ?? 0} 天
+              💎 {rpgLiveState.elementalCrystals} 水晶 · 🔷 {rpgLiveState.gennieMana} 法力 · 🔥 {rpgBridge?.streak ?? 0} 天
             </div>
             <div className="flex items-center justify-between gap-1 pt-0.5">
               <span className="text-[10px] text-slate-300 truncate">
@@ -1029,7 +1029,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                       },
                       improvements: [
                         `RPG 7日共鳴 +${rpgBridge.weeklyEvolution.totalXp} XP`,
-                        `精靈階段：${rpgBridge.spriteStage}`,
+                        `精靈階段：${rpgBridge.gennieStage}`,
                       ],
                       entropyScore: 0,
                       delta: Number((rpgBridge.weeklyEvolution.totalXp / 500).toFixed(2)),
@@ -1086,7 +1086,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                       ['memory', 'icon-spark-capture', '捕捉靈感 (Alt+1)', '靈感'],
                       ['task', 'icon-quest-deliver', '新增任務 (Alt+2)', '任務'],
                       ['card', 'icon-spark-alchemize', '鍛造知識卡 (Alt+3)', '卡牌'],
-                      ['comm', 'icon-sprite-ask', '溝通草稿', '草稿'],
+                      ['comm', 'icon-gennie-ask', '溝通草稿', '草稿'],
                     ] as const
                   ).map(([mode, iconName, title, short]) => {
                     const active = captureMode === mode;
@@ -1142,7 +1142,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                   title={locale === 'en' ? 'Create (Enter)' : '送出建立 (Enter)'}
                   className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#0abab5] to-[#00829c] hover:brightness-110 text-slate-950 font-bold transition shrink-0 inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
                 >
-                  <OmniSvgIcon name="icon-sprite-ask" size={18} filled />
+                  <OmniSvgIcon name="icon-gennie-ask" size={18} filled />
                 </button>
               </div>
             </section>
@@ -1719,11 +1719,11 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
           <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
             {/* 1. 萬能精靈 360° 智慧幕僚卡 */}
             <OmniGennieOrb
-              briefing={spriteBriefing}
+              briefing={gennieBriefing}
               isLocked={isLocked}
               locale={locale}
-              onAutoOrganize={handleSpriteAutoOrganize}
-              onAskAI={askOmniSpriteAI}
+              onAutoOrganize={handleGennieAutoOrganize}
+              onAskAI={askOmniGennieAI}
             />
 
             {/* 2. 精力效價共振控制卡（3 鍵一鍵模式 + 微調滑桿） */}
