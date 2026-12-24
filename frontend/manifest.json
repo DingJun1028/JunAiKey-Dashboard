@@ -1,16 +1,54 @@
 {
+  "id": "./",
   "name": "萬能精靈｜JunAiKey RPG 生產力 APP",
-  "short_name": "萬能精靈 RPG",
+  "short_name": "萬能精靈",
   "description": "《萬能元鑰・始源》新藝術主堡中樞 × 萬能精靈 RPG 生產力系統",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#171511",
   "theme_color": "#171511",
   "lang": "zh-TW",
+  "categories": ["productivity", "utilities", "games"],
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "雅典娜番茄燈",
+      "short_name": "番茄燈",
+      "description": "立即開啟專注番茄鐘與白噪音",
+      "url": "./index.html?relic=lamp",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "加密特急件",
+      "short_name": "特急件",
+      "description": "檢視並推進今日焦點任務",
+      "url": "./index.html?relic=quest",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "聖典寶庫",
+      "short_name": "寶庫",
+      "description": "查看異界符文、124正典圖鑑與印記",
+      "url": "./index.html?relic=vault",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
 }

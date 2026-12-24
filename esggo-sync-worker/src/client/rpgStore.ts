@@ -20,6 +20,7 @@ import {
 import { canonicalStringify } from '../domain/merkle';
 import { getSupabaseBrowserClient } from './useSupabaseRealtime';
 import { buildCompactCloudSystemContext, generateOmniscientSpriteReply } from './omniSpriteBrain';
+import type { WeeklyRaidBoss } from './omniInnovations';
 import {
   createInitialLifeOsState,
   hydrateLifeOsState,
@@ -307,6 +308,8 @@ export interface RpgAppState {
   readonly dualFusion: DualDeityFusionState;
   readonly sideboardMode: SideboardMode;
   readonly focusVow: string;
+  readonly weeklyRaidBoss?: WeeklyRaidBoss;
+  readonly agentDispatches?: readonly string[];
   // v8.2 雙能量（💎元素水晶 / 🔷精靈法力）與四大陣營主神星盤
   readonly elementalCrystals: number; // 0-100（出牌/召喚扣水晶）
   readonly spriteMana: number; // 0-100（萬能精靈施放主神星盤技能扣法力）
@@ -2751,7 +2754,8 @@ export async function hydrateRpgFromCloud(localState: RpgAppState): Promise<RpgA
 
 export async function askSpriteCloudOrLocal(
   prompt: string,
-  state: RpgAppState
+  state: RpgAppState,
+  onStreamChunk?: (partialText: string) => void
 ): Promise<{ reply: string; source: 'workers-ai' | 'local-sprite' }> {
   const token = await getCloudToken();
   const pendingTaskCount = state.quests.filter((q) => q.status === 'active').length;
@@ -2761,8 +2765,55 @@ export async function askSpriteCloudOrLocal(
   const isStructuredReport = /^(🎯|🧭|📊|🃏|卡牌解析|解析\s|戰況結算|結算)/i.test(prompt.trim());
 
   if (token && !isStructuredReport) {
+    const enrichedPrompt = `${prompt}\n\n[全盤系統即時脈絡]\n${buildCompactCloudSystemContext(state)}`;
+    if (onStreamChunk) {
+      try {
+        const streamRes = await fetch(`${API_BASE}/api/sprite/think/stream`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            prompt: enrichedPrompt,
+            valence: state.valence,
+            pendingTaskCount,
+            staleInboxCount,
+          }),
+        });
+        if (streamRes.ok && streamRes.body) {
+          const reader = streamRes.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let fullReply = '';
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
+            for (const line of lines) {
+              if (!line.startsWith('data: ')) continue;
+              try {
+                const evt = JSON.parse(line.slice(6)) as { chunk?: string };
+                if (evt.chunk) {
+                  fullReply += evt.chunk;
+                  onStreamChunk(fullReply);
+                }
+              } catch {
+                // ignore partial SSE line
+              }
+            }
+          }
+          if (fullReply.trim()) {
+            return { reply: fullReply, source: 'workers-ai' };
+          }
+        }
+      } catch {
+        // fallback to standard /api/sprite/think below
+      }
+    }
     try {
-      const enrichedPrompt = `${prompt}\n\n[全盤系統即時脈絡]\n${buildCompactCloudSystemContext(state)}`;
       const res = await fetch(`${API_BASE}/api/sprite/think`, {
         method: 'POST',
         headers: {

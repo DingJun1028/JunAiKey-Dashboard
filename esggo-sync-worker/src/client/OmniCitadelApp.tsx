@@ -428,6 +428,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     } else if (relic?.type === 'vault') {
       setTab('seals');
     }
+    const shareParams = new URLSearchParams(window.location.search);
+    const sharedText = [shareParams.get('share_title'), shareParams.get('share_text'), shareParams.get('share_url')]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    if (sharedText) {
+      setState((prev) => captureSpark(prev, sharedText.slice(0, 140)));
+      setToast(`📥 已從系統分享擷取靈感：${sharedText.slice(0, 32)}`);
+    }
     const onSwMessage = (ev: MessageEvent) => {
       if (ev.data?.type === 'OMNI_BG_SYNC_FLUSH') {
         setToast('🔄 背景同步已喚醒，正在與雲端對齊資料');
@@ -3978,6 +3987,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         shards: prev.shards + shards,
                       }));
                       showToast(message);
+                    }}
+                    onUpdateRaidBoss={(boss) => {
+                      setState((prev) => ({ ...prev, weeklyRaidBoss: boss }));
+                    }}
+                    onRecordDispatch={(entry) => {
+                      setState((prev) => ({
+                        ...prev,
+                        agentDispatches: [entry, ...(prev.agentDispatches ?? [])].slice(0, 10),
+                      }));
                     }}
                     onShowToast={showToast}
                   />

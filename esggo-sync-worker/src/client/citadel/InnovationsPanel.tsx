@@ -17,6 +17,8 @@ interface InnovationsPanelProps {
   readonly state: RpgAppState;
   readonly onCreateQuestFromVoice: (title: string, quadrant: 'Q1' | 'Q2' | 'Q3' | 'Q4', tag: string) => void;
   readonly onGrantAlchemyReward: (xp: number, stardust: number, message: string) => void;
+  readonly onUpdateRaidBoss: (boss: WeeklyRaidBoss) => void;
+  readonly onRecordDispatch: (entry: string) => void;
   readonly onShowToast: (msg: string) => void;
 }
 
@@ -24,14 +26,16 @@ export function InnovationsPanel({
   state,
   onCreateQuestFromVoice,
   onGrantAlchemyReward,
+  onUpdateRaidBoss,
+  onRecordDispatch,
   onShowToast,
 }: InnovationsPanelProps) {
   const [open, setOpen] = useState(false);
   const [voiceInput, setVoiceInput] = useState('');
   const [listening, setListening] = useState(false);
   const [dispatchInput, setDispatchInput] = useState('');
-  const [dispatchLog, setDispatchLog] = useState<string | null>(null);
-  const [raidBoss, setRaidBoss] = useState<WeeklyRaidBoss>(() => createWeeklyRaidBoss());
+  const raidBoss = state.weeklyRaidBoss ?? createWeeklyRaidBoss();
+  const dispatchLog = state.agentDispatches?.[0] ?? null;
 
   const totalQuests = state.quests.length || 1;
   const doneQuests = state.quests.filter((q) => q.status === 'done').length;
@@ -83,7 +87,7 @@ export function InnovationsPanel({
 
   const handleRaidStrike = () => {
     const next = dealRaidDamage(raidBoss, Math.max(30, doneQuests * 15));
-    setRaidBoss(next);
+    onUpdateRaidBoss(next);
     if (next.defeated && !raidBoss.defeated) {
       onGrantAlchemyReward(120, 40, `⚔️ 擊敗週常 Boss【${next.name}】！獲得 +120 XP 與 +40 星屑`);
     } else {
@@ -93,7 +97,7 @@ export function InnovationsPanel({
 
   const handleDispatch = () => {
     const title = dispatchInput.trim() || '整理今日焦點研究';
-    setDispatchLog(`🤖 [OmniResearcher] 已完成「${title}」情報彙整：建議拆分為 3 個 15 分鐘行動步驟。`);
+    onRecordDispatch(`🤖 [OmniResearcher] 已完成「${title}」情報彙整：建議拆分為 3 個 15 分鐘行動步驟。`);
     setDispatchInput('');
     onGrantAlchemyReward(35, 10, `🛰️ 代理分身已回傳「${title}」戰利品報告 (+35 XP)`);
   };

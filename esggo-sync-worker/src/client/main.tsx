@@ -102,3 +102,12 @@ if (container) {
     </ErrorBoundary>
   );
 }
+
+// Web App (PWA) Service Worker & 安裝提示事件註冊
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // ignore registration failures in non-HTTPS/file preview environments
+    });
+  });
+}
