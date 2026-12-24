@@ -1,0 +1,22 @@
+{
+  "name": "junaikey-dashboard-workspace",
+  "version": "2.0.0",
+  "private": true,
+  "description": "JunAiKey Dashboard — Unified Workspace Orchestrator (Frontend + Cloudflare Sync Worker + JunAikey Growth Layer)",
+  "scripts": {
+    "dev": "npm --prefix esggo-sync-worker run dev",
+    "build:css": "npm --prefix esggo-sync-worker run build:css",
+    "build:react": "npm --prefix esggo-sync-worker run build:react",
+    "build": "npm run build:css && npm run build:react",
+    "typecheck": "npm --prefix esggo-sync-worker run typecheck",
+    "test": "npm --prefix esggo-sync-worker run test",
+    "verify": "npm --prefix esggo-sync-worker run verify",
+    "verify:all": "npm --prefix esggo-sync-worker run verify:all",
+    "smoke": "npm --prefix esggo-sync-worker run smoke",
+    "smoke:prod": "node -e \"process.env.WORKER_URL='https://omniesggo-sync-worker.dingjunhong1028.workers.dev'; import('./esggo-sync-worker/scripts/smoke-test.mjs')\"",
+    "test:e2e": "npm --prefix esggo-sync-worker exec playwright test -- --reporter=list",
+    "deploy": "npm --prefix esggo-sync-worker run deploy",
+    "junaikey:awaken": "\"C:/Program Files/Git/bin/bash.exe\" scripts/junaikey.sh awaken",
+    "junaikey:doctor": "\"C:/Program Files/Git/bin/bash.exe\" scripts/junaikey.sh doctor"
+  }
+}

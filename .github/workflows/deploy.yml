@@ -78,12 +78,21 @@ jobs:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Check health endpoint
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run full E2E smoke test against production Worker
+        env:
+          WORKER_URL: https://omniesggo-sync-worker.dingjunhong1028.workers.dev
         run: |
           for i in 1 2 3; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' https://omniesggo-sync-worker.dingjunhong1028.workers.dev/health)
-            echo "attempt $i: $code"
-            if [ "$code" = "200" ]; then exit 0; fi
+            echo "attempt $i..."
+            if node esggo-sync-worker/scripts/smoke-test.mjs; then exit 0; fi
             sleep 5
           done
           exit 1
