@@ -78,6 +78,11 @@ test('gennie think endpoints require auth', async ({ request }) => {
     data: { prompt: 'ping', valence: 0 },
   });
   expect(gennieStreamRes.status()).toBe(401);
+
+  const semanticRes = await request.post('/api/search/semantic', {
+    data: { query: '荷米斯星盤' },
+  });
+  expect(semanticRes.status()).toBe(401);
 });
 
 test('saas endpoints respond cleanly', async ({ request }) => {
@@ -150,20 +155,18 @@ for (const vp of [
       await expect(page.locator('.citadel-bottom-nav button')).toHaveCount(9);
       await expect(page.locator('.citadel-side-outer')).toHaveCount(0);
 
-      // Verify OmniGennie cross-module bridge bar is visible on non-gennie tabs
-      await expect(page.getByTestId('omnigennie-bridge-bar')).toBeVisible();
+      // Verify OmniGennie cross-module bridge bar is visible on non-gennie tabs and routes directly into chatroom
+      const bridgeBar = page.getByTestId('omnigennie-bridge-bar');
+      await expect(bridgeBar).toBeVisible();
+      await bridgeBar.getByRole('button').click();
 
-      // Click centered 5th OmniGennie button
-      const gennieBtn = page.locator('.citadel-bottom-nav button[aria-label="萬能精靈"]');
-      await expect(gennieBtn).toBeVisible();
-      await gennieBtn.click();
-
-      // Verify OmniGennie AI Chatroom opens in the main frame
+      // Verify OmniGennie AI Chatroom opens in the main frame and auto-submits the contextual prompt
       await expect(page.getByText('萬能精靈 AI 聊天室').first()).toBeVisible({ timeout: 8000 });
+      const chatLog = page.getByRole('log', { name: 'OmniGennie Chat Messages' });
+      await expect(chatLog.getByText('複製').last()).toBeVisible({ timeout: 8000 });
 
       // Click /junaikey chip and verify JunAikey 12-module awakening response
       await page.getByRole('button', { name: /\/junaikey/ }).first().click();
-      const chatLog = page.getByRole('log', { name: 'OmniGennie Chat Messages' });
       await expect(chatLog.getByText(/JunAikey 萬能元鑰/)).toBeVisible({ timeout: 8000 });
 
       // Click quick-prompt chip and verify reply + 4 action buttons render

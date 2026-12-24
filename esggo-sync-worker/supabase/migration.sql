@@ -267,3 +267,71 @@ CREATE POLICY "Allow service_role full access on collections_catalog"
 INSERT INTO public.world_themes (theme_id, name, core_tension, terminology_json, companion_config, color_tokens)
 VALUES ('omni_origin_default', '萬能元鑰・始源', '送達 vs 封緘', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb)
 ON CONFLICT (theme_id) DO NOTHING;
+
+-- ============================================================
+-- 8. OmniGennie 欄位平滑對齊（若存在 rpg_characters / rpg_sprite_insights）
+-- ============================================================
+DO $$
+BEGIN
+  IF to_regclass('public.rpg_characters') IS NOT NULL THEN
+    ALTER TABLE public.rpg_characters
+      ADD COLUMN IF NOT EXISTS gennie_xp bigint NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS gennie_level integer NOT NULL DEFAULT 1;
+
+    UPDATE public.rpg_characters
+    SET
+      gennie_xp = COALESCE(sprite_xp, 0),
+      gennie_level = COALESCE(sprite_level, 1)
+    WHERE gennie_xp <> COALESCE(sprite_xp, 0)
+       OR gennie_level <> COALESCE(sprite_level, 1);
+
+    CREATE OR REPLACE FUNCTION public.sync_rpg_character_gennie_columns()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = ''
+    AS $fn$
+    BEGIN
+      IF TG_OP = 'INSERT' THEN
+        IF NEW.gennie_xp IS NULL OR NEW.gennie_xp = 0 THEN
+          NEW.gennie_xp := COALESCE(NEW.sprite_xp, 0);
+        ELSE
+          NEW.sprite_xp := NEW.gennie_xp;
+        END IF;
+        IF NEW.gennie_level IS NULL OR NEW.gennie_level = 1 THEN
+          NEW.gennie_level := COALESCE(NEW.sprite_level, 1);
+        ELSE
+          NEW.sprite_level := NEW.gennie_level;
+        END IF;
+      ELSE
+        IF NEW.gennie_xp IS DISTINCT FROM OLD.gennie_xp THEN
+          NEW.sprite_xp := NEW.gennie_xp;
+        ELSIF NEW.sprite_xp IS DISTINCT FROM OLD.sprite_xp THEN
+          NEW.gennie_xp := NEW.sprite_xp;
+        END IF;
+        IF NEW.gennie_level IS DISTINCT FROM OLD.gennie_level THEN
+          NEW.sprite_level := NEW.gennie_level;
+        ELSIF NEW.sprite_level IS DISTINCT FROM OLD.sprite_level THEN
+          NEW.gennie_level := NEW.sprite_level;
+        END IF;
+      END IF;
+      RETURN NEW;
+    END;
+    $fn$;
+
+    DROP TRIGGER IF EXISTS trg_sync_rpg_character_gennie_columns ON public.rpg_characters;
+    CREATE TRIGGER trg_sync_rpg_character_gennie_columns
+      BEFORE INSERT OR UPDATE ON public.rpg_characters
+      FOR EACH ROW
+      EXECUTE FUNCTION public.sync_rpg_character_gennie_columns();
+  END IF;
+
+  IF to_regclass('public.rpg_sprite_insights') IS NOT NULL THEN
+    CREATE OR REPLACE VIEW public.rpg_gennie_insights
+      WITH (security_invoker = true) AS
+    SELECT id, user_id, insight, created_at
+    FROM public.rpg_sprite_insights;
+
+    GRANT SELECT, INSERT ON public.rpg_gennie_insights TO authenticated, service_role;
+  END IF;
+END
+$$;
