@@ -111,7 +111,7 @@
   .citadel-shell[data-playmat="true"] .citadel-frame-outer {
     border-radius: 14px;
     padding: 2px;
-    height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }
