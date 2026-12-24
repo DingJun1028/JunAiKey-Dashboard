@@ -14,6 +14,8 @@ import { createRpgAlchemyRouter } from './routes/rpgAlchemy';
 import { createSaasRouter } from './routes/saas';
 import { createTelemetryRouter } from './routes/telemetry';
 import { createWorkersSupabaseClient, clampLimit } from './services/supabase';
+import { AiService } from './aiService';
+import { SemanticSearchRequestSchema } from './shared/contracts/apiContracts';
 
 export interface Env extends AuthEnv {
   readonly REGION: string;
@@ -33,6 +35,7 @@ const SearchRequestSchema = Type.Object({
   count: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
 });
 const searchRequestChecker = TypeCompiler.Compile(SearchRequestSchema);
+const semanticSearchRequestChecker = TypeCompiler.Compile(SemanticSearchRequestSchema);
 
 const NullableString = (maxLength: number) => Type.Optional(Type.Union([Type.String({ maxLength }), Type.Null()]));
 
@@ -1046,11 +1049,67 @@ export function createWorkerApp(
     );
   });
 
+  // 文字語意檢索（Workers AI @cf/baai/bge-base-en-v1.5 + pgvector）
+  app.post('/api/search/semantic', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!semanticSearchRequestChecker.Check(body) || !body.query.trim()) {
+      return c.json(
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid semantic search payload (non-empty query required)' } },
+        400
+      );
+    }
+
+    const storage = storageFactory(c.env);
+    if (!storage.searchByEmbedding) {
+      return c.json(
+        { ok: false, error: { code: 'INTERNAL_ERROR', message: 'Search not available' } },
+        501
+      );
+    }
+
+    const ai = new AiService({ ai: c.env.AI });
+    if (!ai.isAvailable) {
+      return c.json(
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: 'Cloudflare Workers AI binding is unavailable' } },
+        503
+      );
+    }
+
+    const trimmedQuery = body.query.trim();
+    const embRes = await ai.generateEmbedding(trimmedQuery);
+    if (
+      embRes.model === 'none' ||
+      embRes.embedding.length !== 768 ||
+      embRes.embedding.some((n) => !Number.isFinite(n)) ||
+      embRes.embedding.every((n) => n === 0)
+    ) {
+      return c.json(
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: 'Failed to generate query embedding' } },
+        503
+      );
+    }
+
+    const searchRes = await storage.searchByEmbedding(embRes.embedding, {
+      entityType: body.entityType,
+      threshold: body.threshold,
+      count: body.count,
+    });
+
+    return searchRes.match(
+      (results) =>
+        c.json(
+          { ok: true, query: trimmedQuery, model: embRes.model, count: results.length, results },
+          200
+        ),
+      (error) => c.json({ ok: false, error }, 500)
+    );
+  });
+
   // ---- JunAiKey 模組與任務流端點（已模組化至 routes/junaikey.ts） ----
   app.route('/api', createJunAiKeyRouter<Env>());
 
   // ---- 萬能精靈 (OmniGennie) AI 端點（已模組化至 routes/gennie.ts） ----
-  app.route('/api', createGennieRouter<Env>());
+  app.route('/api', createGennieRouter<Env>(storageFactory));
 
   // ---- 熵減煉金術與代理分身派遣（已模組化至 routes/rpgAlchemy.ts） ----
   app.route('/api', createRpgAlchemyRouter<Env>());

@@ -1,4 +1,5 @@
 import { Type, type Static } from '@sinclair/typebox';
+import { EntityTypeSchema } from '../../domain/registry';
 
 export const SpriteThinkRequestSchema = Type.Object({
   prompt: Type.String({ minLength: 1, maxLength: 4000 }),
@@ -37,3 +38,11 @@ export const GennieHealthResponseSchema = Type.Object({
   timestamp: Type.Optional(Type.Number()),
 });
 export type GennieHealthResponse = Static<typeof GennieHealthResponseSchema>;
+
+export const SemanticSearchRequestSchema = Type.Object({
+  query: Type.String({ minLength: 1, maxLength: 2000 }),
+  entityType: Type.Optional(EntityTypeSchema),
+  threshold: Type.Optional(Type.Number({ minimum: 0, maximum: 1 })),
+  count: Type.Optional(Type.Integer({ minimum: 1, maximum: 50 })),
+});
+export type SemanticSearchRequest = Static<typeof SemanticSearchRequestSchema>;

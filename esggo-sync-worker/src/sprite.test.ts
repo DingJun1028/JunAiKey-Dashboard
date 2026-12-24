@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ok } from 'neverthrow';
 import { createWorkerApp, type Env } from './worker';
 
 const getUserMock = vi.fn();
@@ -91,5 +92,132 @@ describe('POST /api/gennie/think (Cloudflare Workers AI)', () => {
     const body = await res.json<{ ok: boolean; reply: string }>();
     expect(body.ok).toBe(true);
     expect(body.reply).toContain('最重要');
+  });
+
+  it('當 storage.searchByEmbedding 存在時，gennie/think 應先做語意記憶檢索並注入 prompt', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    const fakeVec = Array.from({ length: 768 }, (_, i) => (i === 0 ? 0.42 : 0.01));
+    aiRunMock
+      .mockResolvedValueOnce({ data: [fakeVec] })
+      .mockResolvedValueOnce({ response: '依據你的歷史知識庫，建議先處理 Q1 任務。' });
+
+    const searchByEmbedding = vi.fn().mockResolvedValue(
+      ok([
+        {
+          id: 'mem-01',
+          entity_type: 'second_brain',
+          meta: { title: 'Q1 優先法則', summary: '先完成高價值任務' },
+          similarity: 0.91,
+        },
+      ])
+    );
+
+    const app = createWorkerApp(() => ({ searchByEmbedding } as never));
+    const res = await app.request(
+      '/api/gennie/think',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-jwt' },
+        body: JSON.stringify({
+          prompt: '幫我根據過去筆記排優先級',
+          valence: 0.4,
+          pendingTaskCount: 3,
+          staleInboxCount: 1,
+        }),
+      },
+      env
+    );
+
+    expect(res.status).toBe(200);
+    expect(searchByEmbedding).toHaveBeenCalledTimes(1);
+    expect(aiRunMock).toHaveBeenCalledTimes(2);
+    const secondCallPrompt = (aiRunMock.mock.calls[1]?.[1] as { prompt?: string })?.prompt ?? '';
+    expect(secondCallPrompt).toContain('[語意記憶檢索參考]');
+    expect(secondCallPrompt).toContain('Q1 優先法則');
+  });
+});
+
+describe('POST /api/search/semantic (Workers AI + pgvector)', () => {
+  const aiRunMock = vi.fn();
+  const env: Env = {
+    REGION: 'ap-east-1',
+    NODE_ID: 'worker-test',
+    SUPABASE_URL: 'https://demo.supabase.co',
+    SUPABASE_ANON_KEY: 'anon-test',
+    AI: { run: aiRunMock } as unknown as Ai,
+  };
+
+  beforeEach(() => {
+    getUserMock.mockReset();
+    aiRunMock.mockReset();
+  });
+
+  it('空白 query 應回傳 400 VALIDATION_ERROR', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    const app = createWorkerApp(() => ({ searchByEmbedding: vi.fn() } as never));
+    const res = await app.request(
+      '/api/search/semantic',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-jwt' },
+        body: JSON.stringify({ query: '   ' }),
+      },
+      env
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('無 AI binding 時應回傳 503 AI_UNAVAILABLE', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    const app = createWorkerApp(() => ({ searchByEmbedding: vi.fn() } as never));
+    const res = await app.request(
+      '/api/search/semantic',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-jwt' },
+        body: JSON.stringify({ query: '尋找荷米斯星盤筆記' }),
+      },
+      { ...env, AI: undefined }
+    );
+    expect(res.status).toBe(503);
+  });
+
+  it('合法查詢應透過 Workers AI 產生 768 維向量並呼叫 searchByEmbedding', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    const fakeVec = Array.from({ length: 768 }, (_, i) => (i === 0 ? 0.5 : 0.02));
+    aiRunMock.mockResolvedValueOnce({ data: [fakeVec] });
+
+    const searchByEmbedding = vi.fn().mockResolvedValue(
+      ok([
+        {
+          id: 'note-1',
+          entity_type: 'second_brain',
+          meta: { title: '荷米斯星盤筆記' },
+          similarity: 0.89,
+        },
+      ])
+    );
+
+    const app = createWorkerApp(() => ({ searchByEmbedding } as never));
+    const res = await app.request(
+      '/api/search/semantic',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-jwt' },
+        body: JSON.stringify({ query: '荷米斯星盤', entityType: 'second_brain', count: 5 }),
+      },
+      env
+    );
+
+    expect(res.status).toBe(200);
+    expect(searchByEmbedding).toHaveBeenCalledWith(fakeVec, {
+      entityType: 'second_brain',
+      threshold: undefined,
+      count: 5,
+    });
+    const body = await res.json<{ ok: boolean; count: number; model: string }>();
+    expect(body.ok).toBe(true);
+    expect(body.count).toBe(1);
+    expect(body.model).toBe('@cf/baai/bge-base-en-v1.5');
   });
 });

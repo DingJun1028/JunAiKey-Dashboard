@@ -181,15 +181,16 @@ Edge API 運行於 Cloudflare Workers (`esggo-sync-worker/src/worker.ts` 掛載 
 | :--- | :--- | :--- |
 | `GET` | `/health` | 節點健康檢查與 Region / NodeId 資訊（免驗證） |
 | `POST` | `/api/sync` | 寫入或更新單筆實體（TypeBox AOT 驗證 + `Object.freeze`） |
-| `GET` | `/api/sync/:entityType` | 依 `entityType` 查詢單表集合 |
+| `GET` | `/api/sync/:entityType` | 依 `entityType` 查詢單表集合（支援 `limit` 與 `cursor` 游標分頁） |
 | `GET` | `/api/sync/export` | 匯出完整同步資料快照 |
-| `POST` | `/api/search` | 語意與結構化檢索 |
+| `POST` | `/api/search` | 768 維向量相似度檢索（pgvector `match_omniesggo_entities`） |
+| `POST` | `/api/search/semantic` | Workers AI (`@cf/baai/bge-base-en-v1.5`) 文字轉向量語意檢索 |
 
 ### 2. 萬能精靈 Workers AI 推理 (`routes/gennie.ts`)
 | Method | 端點 | 說明 |
 | :--- | :--- | :--- |
 | `GET` | `/api/gennie/health` | 檢查 `env.AI` 綁定狀態與推論模型資訊 |
-| `POST` | `/api/gennie/think` | Cloudflare Workers AI 個人化推理對話（相容 `/api/sprite/think`） |
+| `POST` | `/api/gennie/think` | Cloudflare Workers AI 個人化推理對話（自動整合 pgvector 語意記憶檢索，相容 `/api/sprite/think`） |
 | `POST` | `/api/gennie/think/stream` | Server-Sent Events (SSE) 即時串流推理（相容 `/api/sprite/think/stream`） |
 
 ### 3. OmniCitadel RPG 系統 API (`/api/rpg/*`)
@@ -244,7 +245,7 @@ npm run build
 # 4. 執行 7 道完整品質閘門 (TypeScript, Vitest, Tailwind CSS, Vite React, Schema 基線/現況/相容性)
 npm run verify:all
 
-# 5. 執行 14 項 Playwright E2E 測試 (API 守衛、3 視窗 RWD、9 分頁 AI 聊天室與折疊持久化)
+# 5. 執行 16 項 Playwright E2E 測試 (API 守衛、3 視窗 RWD、9 分頁 AI 聊天室與折疊持久化)
 npm run test:e2e
 
 # 6. 執行線上環境冒煙測試 (/health, /api/sync, /api/rpg/character, /api/gennie/think)
@@ -269,6 +270,7 @@ npm run junaikey:doctor
 - `Alt + 1` ~ `Alt + 9`：依序切換 9 大對稱主分頁（`Alt+5` 直達中央 **萬能精靈 AI 聊天室**）
 - `⌘K` / `Ctrl + K`：開啟指令面板（快速跳轉分頁、收合/展開 8 大貨幣狀態列、觸發檢視）
 - `Alt + R` / `Alt + C` / `Alt + F` / `Alt + I`：快速觸發常用視圖與四重形態切換
+- 萬能精靈聊天室斜線指令：`/junaikey`、`/junaikey doctor`、`/junaikey modules`、`/junaikey cost`、`/junaikey flow <目標>`、`/junaikey locks`（七鎖即時健檢）、`/junaikey audit`（5T 稽核快篩）
 
 ---
 
