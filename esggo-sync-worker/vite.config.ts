@@ -41,6 +41,16 @@ export default defineConfig({
           ) {
             return 'rpg-catalogs';
           }
+          if (
+            id.includes('/src/client/rpgStore') ||
+            id.includes('/src/client/tcgRealityEngine') ||
+            id.includes('/src/client/heroStarChartEngine') ||
+            id.includes('/src/client/omniSpriteBrain') ||
+            id.includes('/src/client/lifeOsEngine') ||
+            id.includes('/src/client/allianceEngine')
+          ) {
+            return 'rpg-engines';
+          }
           return undefined;
         },
       },

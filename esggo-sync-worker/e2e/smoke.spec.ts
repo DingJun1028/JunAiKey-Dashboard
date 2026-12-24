@@ -224,12 +224,24 @@ test('collapsible currency bar, card collection toggle, and Command Palette pers
     await expect(cmdDialog.getByText('收合 / 展開：8 大貨幣狀態列')).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // 4. Verify Settings tab renders CollapsibleDeckCard cleanly with zero page errors
+    // 4. Verify unlocked tabs (Star Chart, Settings) render cleanly with zero page errors
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
-    const settingsBtn = page.locator('.citadel-bottom-nav button').nth(8);
-    await settingsBtn.click();
+
+    // Star Chart (index 6)
+    await page.locator('.citadel-bottom-nav button').nth(6).click();
+    await expect(page.locator('.citadel-deck-card').getByText('四大神域英雄星盤')).toBeVisible({ timeout: 8000 });
+
+    // Settings (index 8)
+    await page.locator('.citadel-bottom-nav button').nth(8).click();
     await expect(page.locator('.citadel-deck-card').getByText('系統中心與偏好')).toBeVisible({ timeout: 8000 });
+
+    // Locked tab (Quests at Stage 1, index 1) safely opens onboarding without crashing
+    await page.locator('.citadel-bottom-nav button').nth(1).click();
+    await dismissOnboarding();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
     expect(pageErrors).toEqual([]);
   });
 });
