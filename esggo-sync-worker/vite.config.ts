@@ -32,6 +32,15 @@ export default defineConfig({
           if (id.includes('node_modules/chart.js')) {
             return 'chart-vendor';
           }
+          if (
+            id.includes('/src/client/tcgMaster124') ||
+            id.includes('/src/client/heroStarChartCatalog') ||
+            id.includes('/src/client/rpgCatalog') ||
+            id.includes('/src/client/tcgRealityCatalog') ||
+            id.includes('/src/client/omniInnovations')
+          ) {
+            return 'rpg-catalogs';
+          }
           return undefined;
         },
       },

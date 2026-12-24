@@ -898,6 +898,30 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     return () => window.clearTimeout(timer);
   }, [state.xp, state.quests.length, state.collection]);
 
+  // 網路恢復時自動重送離線 Outbox（含冪等鍵保護）
+  useEffect(() => {
+    const handleOnline = () => {
+      const token =
+        localStorage.getItem('esggo_auth_token') || localStorage.getItem('supabase_access_token');
+      if (!token) return;
+      void indexedDbAdapter.flushOutbox(async (item) => {
+        if (!item.endpoint) return true;
+        const res = await fetch(`${API_BASE}${item.endpoint}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'X-Idempotency-Key': item.id,
+          },
+          body: JSON.stringify(item.payload ?? {}),
+        });
+        return res.ok;
+      });
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
+
   // 全站卡牌長按放大由系統神具【OM01-015 全視之鏡】實時控制：裝備即啟動，拔掉即消失！
   const cardZoomUnlocked = isSystemModuleActive(state, 'card_zoom');
   const reminderModuleUnlocked = isSystemModuleActive(state, 'smart_reminder');

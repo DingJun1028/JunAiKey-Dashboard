@@ -223,5 +223,13 @@ test('collapsible currency bar, card collection toggle, and Command Palette pers
     await cmdDialog.locator('input').fill('貨幣');
     await expect(cmdDialog.getByText('收合 / 展開：8 大貨幣狀態列')).toBeVisible();
     await page.keyboard.press('Escape');
+
+    // 4. Verify Settings tab renders CollapsibleDeckCard cleanly with zero page errors
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    const settingsBtn = page.locator('.citadel-bottom-nav button').nth(8);
+    await settingsBtn.click();
+    await expect(page.locator('.citadel-deck-card').getByText('系統中心與偏好')).toBeVisible({ timeout: 8000 });
+    expect(pageErrors).toEqual([]);
   });
 });
