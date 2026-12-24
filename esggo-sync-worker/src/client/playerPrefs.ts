@@ -1,4 +1,13 @@
-export type PreferredStartTab = 'hub' | 'quests' | 'oaths' | 'chronicle' | 'seals';
+export type PreferredStartTab =
+  | 'hub'
+  | 'quests'
+  | 'oaths'
+  | 'domains'
+  | 'gennie'
+  | 'chronicle'
+  | 'starchart'
+  | 'seals'
+  | 'settings';
 
 export interface PlayerPreferences {
   readonly defaultTab: PreferredStartTab;
@@ -26,7 +35,17 @@ export function loadPlayerPrefs(): PlayerPreferences {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PLAYER_PREFS;
     const parsed = JSON.parse(raw) as Partial<PlayerPreferences>;
-    const validTabs: readonly PreferredStartTab[] = ['hub', 'quests', 'oaths', 'chronicle', 'seals'];
+    const validTabs: readonly PreferredStartTab[] = [
+      'hub',
+      'quests',
+      'oaths',
+      'domains',
+      'gennie',
+      'chronicle',
+      'starchart',
+      'seals',
+      'settings',
+    ];
     return {
       defaultTab: parsed.defaultTab && validTabs.includes(parsed.defaultTab) ? parsed.defaultTab : 'hub',
       aiStreamingEnabled: typeof parsed.aiStreamingEnabled === 'boolean' ? parsed.aiStreamingEnabled : true,

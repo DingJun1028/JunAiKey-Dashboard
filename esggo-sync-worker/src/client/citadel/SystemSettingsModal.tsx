@@ -27,8 +27,12 @@ const START_TAB_OPTIONS: readonly { readonly id: PreferredStartTab; readonly zh:
   { id: 'hub', zh: '主堡中樞', en: 'Citadel Hub' },
   { id: 'quests', zh: '特急件', en: 'Quests' },
   { id: 'oaths', zh: '奉獻契約', en: 'Oaths' },
+  { id: 'domains', zh: '神域建設', en: 'Domains' },
+  { id: 'gennie', zh: '萬能精靈', en: 'OmniGennie' },
   { id: 'chronicle', zh: '萬能智庫', en: 'OmniNote' },
+  { id: 'starchart', zh: '英雄星盤', en: 'Star Chart' },
   { id: 'seals', zh: '聖典寶庫', en: 'Vault & Runes' },
+  { id: 'settings', zh: '系統中心', en: 'System Center' },
 ];
 
 export function SystemSettingsModal({

@@ -290,14 +290,27 @@ function loadExNihiloKernel() {
 
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 
-type CitadelTab = 'hub' | 'quests' | 'oaths' | 'chronicle' | 'seals';
+type CitadelTab =
+  | 'hub'
+  | 'quests'
+  | 'oaths'
+  | 'domains'
+  | 'gennie'
+  | 'chronicle'
+  | 'starchart'
+  | 'seals'
+  | 'settings';
 
 const TAB_UNLOCK_STAGE: Readonly<Record<CitadelTab, number>> = {
   hub: 1,
   quests: 2,
   oaths: 3,
+  domains: 1,
+  gennie: 1,
   chronicle: 5,
+  starchart: 1,
   seals: 6,
+  settings: 1,
 };
 
 const ONBOARDING_COACH_META: Readonly<
@@ -389,7 +402,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [orderLampTimerMode, setOrderLampTimerMode] = useState<OrderLampTimerMode>('pomodoro');
   const [orderLampGoalId, setOrderLampGoalId] = useState<string>('');
 
-  const tabOrder: readonly CitadelTab[] = ['hub', 'quests', 'oaths', 'chronicle', 'seals'];
+  const tabOrder: readonly CitadelTab[] = [
+    'hub',
+    'quests',
+    'oaths',
+    'domains',
+    'gennie',
+    'chronicle',
+    'starchart',
+    'seals',
+    'settings',
+  ];
   const isTabUnlocked = useCallback(
     (t: CitadelTab): boolean =>
       state.onboardingCompleted || (state.onboardingStage ?? 1) >= TAB_UNLOCK_STAGE[t],
@@ -918,11 +941,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       }
       if (!e.altKey) return;
       const key = e.key.toLowerCase();
-      if (key === '1') { e.preventDefault(); setTab('hub'); }
-      else if (key === '2') { e.preventDefault(); setTab('quests'); }
-      else if (key === '3') { e.preventDefault(); setTab('oaths'); }
-      else if (key === '4') { e.preventDefault(); setTab('chronicle'); }
-      else if (key === '5') { e.preventDefault(); setTab('seals'); }
+      if (key === '1') { e.preventDefault(); trySwitchTab('hub'); }
+      else if (key === '2') { e.preventDefault(); trySwitchTab('quests'); }
+      else if (key === '3') { e.preventDefault(); trySwitchTab('oaths'); }
+      else if (key === '4') { e.preventDefault(); trySwitchTab('domains'); }
+      else if (key === '5') { e.preventDefault(); trySwitchTab('gennie'); }
+      else if (key === '6') { e.preventDefault(); trySwitchTab('chronicle'); }
+      else if (key === '7') { e.preventDefault(); trySwitchTab('starchart'); }
+      else if (key === '8') { e.preventDefault(); trySwitchTab('seals'); }
+      else if (key === '9') { e.preventDefault(); trySwitchTab('settings'); }
       else if (key === 'n') { e.preventDefault(); openChronicle('omninote'); }
       else if (key === 'r') { e.preventDefault(); openVault('runes'); }
       else if (key === 'c') { e.preventDefault(); handleDailyCheckin(); }
@@ -2134,11 +2161,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     hub: [wv.subtitle, locale === 'en' ? tc('navHub', locale) : wv.vocab.hub],
     quests: ['NEW DISPATCH', locale === 'en' ? tc('navQuests', locale) : wv.vocab.quests],
     oaths: ['DEVOTION OATHS', locale === 'en' ? tc('navOaths', locale) : wv.vocab.oaths],
+    domains: ['IDLE DOMAINS & INNOVATIONS', locale === 'en' ? 'Idle Domains' : '神域建設・創新工坊'],
+    gennie: ['OMNIGENNIE COMMAND DECK', locale === 'en' ? 'OmniGennie' : '萬能精靈指揮儀'],
     chronicle: [
       'OMNI-NOTE · SECOND BRAIN',
       locale === 'en' ? tc('navBrain', locale) : `萬能智庫・${wv.vocab.chronicle}`,
     ],
+    starchart: ['HERO STAR CHART & OATH ALTAR', locale === 'en' ? 'Star Chart' : '英雄星盤・血誓同盟'],
     seals: ['OTHERWORLD RUNES & ARCHIVE', locale === 'en' ? tc('navVault', locale) : wv.vocab.seals],
+    settings: ['SYSTEM CENTER & SAAS', locale === 'en' ? 'System Center' : '系統中心・偏好設置'],
   };
 
   const checkedInToday = state.lastCheckinDate === getTodayKey();
@@ -2712,7 +2743,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         label: locale === 'en' ? 'Go to Citadel Hub' : `前往：${wv.vocab.hub}`,
         hint: 'Alt+1',
         keywords: 'hub citadel home 主堡',
-        run: () => setTab('hub'),
+        run: () => trySwitchTab('hub'),
       },
       {
         id: 'go-quests',
@@ -2720,7 +2751,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         label: locale === 'en' ? 'Go to 3x5 Tactical Matrix & Quests' : `前往：${wv.vocab.quests}（3×5 戰術矩陣）`,
         hint: 'Alt+2',
         keywords: 'quests tasks habits battlefield 3x5 特急件 戰術 任務 習慣',
-        run: () => setTab('quests'),
+        run: () => trySwitchTab('quests'),
       },
       {
         id: 'go-oaths',
@@ -2728,15 +2759,55 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         label: locale === 'en' ? 'Go to Devotion Oaths' : `前往：${wv.vocab.oaths}`,
         hint: 'Alt+3',
         keywords: 'oaths commitments 奉獻契約 承諾',
-        run: () => setTab('oaths'),
+        run: () => trySwitchTab('oaths'),
+      },
+      {
+        id: 'go-domains',
+        glyph: '🏰',
+        label: locale === 'en' ? 'Go to Idle Domains & Innovations' : '前往：神域建設與創新工坊',
+        hint: 'Alt+4',
+        keywords: 'domains idle passive innovations 神域 建設 放置 創新',
+        run: () => trySwitchTab('domains'),
+      },
+      {
+        id: 'go-gennie',
+        glyph: '✦',
+        label: locale === 'en' ? 'Open OmniGennie Command Deck' : '前往：萬能精靈指揮儀',
+        hint: 'Alt+5',
+        keywords: 'gennie omnigennie ai companion radar 萬能精靈 指揮儀',
+        run: () => trySwitchTab('gennie'),
       },
       {
         id: 'go-omninote',
         glyph: '🧠',
         label: locale === 'en' ? 'Open OmniNote AI Compiler' : '開啟：萬能筆記 OmniNote（第二大腦）',
-        hint: 'Alt+N',
+        hint: 'Alt+6',
         keywords: 'omninote brain note tag ai 萬能筆記 智庫',
         run: () => openChronicle('omninote'),
+      },
+      {
+        id: 'go-starchart',
+        glyph: '🌌',
+        label: locale === 'en' ? 'Go to Hero Star Chart' : '前往：英雄星盤與血誓同盟',
+        hint: 'Alt+7',
+        keywords: 'starchart hero deity banner 星盤 英雄 血誓',
+        run: () => trySwitchTab('starchart'),
+      },
+      {
+        id: 'go-seals',
+        glyph: '🔮',
+        label: locale === 'en' ? 'Go to Vault & Otherworld Runes' : `前往：${wv.vocab.seals}`,
+        hint: 'Alt+8',
+        keywords: 'seals vault runes codex 聖典寶庫 符文 圖鑑',
+        run: () => trySwitchTab('seals'),
+      },
+      {
+        id: 'go-settings',
+        glyph: '⚙',
+        label: locale === 'en' ? 'Go to System Center & Preferences' : '前往：系統中心與玩家偏好',
+        hint: 'Alt+9',
+        keywords: 'settings prefs saas system 系統 設置 偏好',
+        run: () => trySwitchTab('settings'),
       },
       {
         id: 'go-runes',
@@ -2862,13 +2933,19 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     readonly key: CitadelTab;
     readonly icon: OmniIconName;
     readonly label: string;
+    readonly shortLabel: string;
     readonly shortcut: string;
+    readonly isCenter?: boolean;
   }[] = [
-    { key: 'hub', icon: 'icon-nav-hub', label: locale === 'en' ? tc('navHub', locale) : wv.vocab.hub, shortcut: 'Alt+1' },
-    { key: 'quests', icon: 'icon-nav-quests', label: locale === 'en' ? tc('navQuests', locale) : wv.vocab.quests, shortcut: 'Alt+2' },
-    { key: 'oaths', icon: 'icon-nav-oaths', label: locale === 'en' ? tc('navOaths', locale) : wv.vocab.oaths, shortcut: 'Alt+3' },
-    { key: 'chronicle', icon: 'icon-nav-brain', label: tc('navBrain', locale), shortcut: 'Alt+4' },
-    { key: 'seals', icon: 'icon-nav-vault', label: locale === 'en' ? tc('navVault', locale) : wv.vocab.seals, shortcut: 'Alt+5' },
+    { key: 'hub', icon: 'icon-nav-hub', label: locale === 'en' ? tc('navHub', locale) : wv.vocab.hub, shortLabel: locale === 'en' ? 'Hub' : '中樞', shortcut: 'Alt+1' },
+    { key: 'quests', icon: 'icon-nav-quests', label: locale === 'en' ? tc('navQuests', locale) : wv.vocab.quests, shortLabel: locale === 'en' ? 'Quest' : '特急', shortcut: 'Alt+2' },
+    { key: 'oaths', icon: 'icon-nav-oaths', label: locale === 'en' ? tc('navOaths', locale) : wv.vocab.oaths, shortLabel: locale === 'en' ? 'Oath' : '契約', shortcut: 'Alt+3' },
+    { key: 'domains', icon: 'icon-idle-domains', label: locale === 'en' ? 'Idle Domains' : '神域建設', shortLabel: locale === 'en' ? 'Realm' : '神域', shortcut: 'Alt+4' },
+    { key: 'gennie', icon: 'icon-sprite-ask', label: locale === 'en' ? 'OmniGennie' : '萬能精靈', shortLabel: locale === 'en' ? 'Gennie' : '精靈', shortcut: 'Alt+5', isCenter: true },
+    { key: 'chronicle', icon: 'icon-nav-brain', label: tc('navBrain', locale), shortLabel: locale === 'en' ? 'Note' : '智庫', shortcut: 'Alt+6' },
+    { key: 'starchart', icon: 'icon-star-chart', label: locale === 'en' ? 'Star Chart' : '英雄星盤', shortLabel: locale === 'en' ? 'Star' : '星盤', shortcut: 'Alt+7' },
+    { key: 'seals', icon: 'icon-nav-vault', label: locale === 'en' ? tc('navVault', locale) : wv.vocab.seals, shortLabel: locale === 'en' ? 'Vault' : '寶庫', shortcut: 'Alt+8' },
+    { key: 'settings', icon: 'icon-workbench', label: locale === 'en' ? 'System Center' : '系統中心', shortLabel: locale === 'en' ? 'Sys' : '系統', shortcut: 'Alt+9' },
   ];
 
   const valenceWeather = useMemo(
@@ -3262,17 +3339,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMobileDeckOpen((v) => !v)}
+                    onClick={() => trySwitchTab('gennie')}
                     className={`lg:hidden px-1.5 py-0.5 rounded-full border font-bold cursor-pointer hover:brightness-95 ${
-                      mobileDeckOpen
+                      tab === 'gennie'
                         ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                         : 'border-[var(--gold-dark)] bg-[#fffdf7] text-[var(--gold-dark)]'
                     }`}
                     title={tc('commandDeckTitle', locale)}
                     aria-label={tc('commandDeckTitle', locale)}
-                    aria-expanded={mobileDeckOpen}
+                    aria-pressed={tab === 'gennie'}
                   >
-                    ✨{locale === 'en' ? 'Deck' : '指揮儀'}
+                    ✨{locale === 'en' ? 'Gennie' : '精靈'}
                   </button>
                   <button
                     type="button"
@@ -4150,7 +4227,63 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </Suspense>
               )}
 
-              {/* 4. 萬能智庫（每日筆記＆互動月曆 + OmniNote 第二大腦 + 主堡日誌 Chronicle） */}
+              {/* 4. 神域建設與創新工坊 */}
+              {tab === 'domains' && (
+                <div className="citadel-fade space-y-2.5">
+                  <IdleDomainsCard
+                    state={state}
+                    onCollectBuffer={handleCollectIdleBuffer}
+                    onUpgradeDomain={handleUpgradeIdleDomain}
+                    onSimulateOffline={handleSimulateOffline}
+                  />
+                  <InnovationsPanel
+                    state={state}
+                    onCreateQuestFromVoice={(title, quadrant, tag) => {
+                      setState((prev) => addQuest(prev, `${title} ${tag}`.trim(), quadrant));
+                    }}
+                    onGrantAlchemyReward={(xp, shards, message) => {
+                      setState((prev) => ({
+                        ...prev,
+                        xp: prev.xp + xp,
+                        shards: prev.shards + shards,
+                      }));
+                      showToast(message);
+                    }}
+                    onUpdateRaidBoss={(boss) => {
+                      setState((prev) => ({ ...prev, weeklyRaidBoss: boss }));
+                    }}
+                    onRecordDispatch={(entry) => {
+                      setState((prev) => ({
+                        ...prev,
+                        agentDispatches: [entry, ...(prev.agentDispatches ?? [])].slice(0, 10),
+                      }));
+                    }}
+                    onShowToast={showToast}
+                  />
+                </div>
+              )}
+
+              {/* 5. 中央核心：萬能精靈 OmniGennie 指揮儀（固定第 5 格正中） */}
+              {tab === 'gennie' && (
+                <div className="citadel-fade space-y-2.5">
+                  <div className="citadel-panel flex items-center justify-between gap-2 bg-gradient-to-r from-[#e6f7fa] to-[#fffdf7] border-[var(--accent)]">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[var(--accent-dark)] truncate">
+                        ✦ {tc('commandDeckTitle', locale)} · Cloudflare Workers AI
+                      </div>
+                      <div className="text-[10px] citadel-sans text-[var(--ink-muted)] truncate">
+                        {tc('commandDeckKicker', locale)}
+                      </div>
+                    </div>
+                    <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[var(--accent)] text-white shrink-0">
+                      Lv.{spriteEvo.level}
+                    </span>
+                  </div>
+                  <CompanionPanel {...sharedCompanionProps} />
+                </div>
+              )}
+
+              {/* 6. 萬能智庫（每日筆記＆互動月曆 + OmniNote 第二大腦 + 主堡日誌 Chronicle） */}
               {tab === 'chronicle' && (
                 <Suspense fallback={tabLoadingFallback}>
                   <ChronicleTab
@@ -4216,7 +4349,57 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </Suspense>
               )}
 
-              {/* 5. 聖典寶庫（異界符文 + 124正典圖鑑與神器 + 48 印記 + 抽卡 + 建設成就） */}
+              {/* 7. 英雄星盤與血誓同盟 */}
+              {tab === 'starchart' && (
+                <div className="citadel-fade space-y-2.5">
+                  <div className="citadel-hero-plaque space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-[var(--gold-dark)]">
+                          🌌 {locale === 'en' ? 'Hero Star Chart & Blood Oath Altar' : '四大神域・五大陣營 60 技能英雄星盤'}
+                        </div>
+                        <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)] mt-0.5">
+                          {activeAllyFaction
+                            ? `${activeAllyFaction.glyph} 目前高舉同盟軍旗：${activeAllyFaction.name}`
+                            : '尚未締結血誓同盟軍旗（可點擊下方開啟完整互動星盤）'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setStarChartOpen(true)}
+                        className="citadel-btn-accent !py-1.5 !px-3 !text-xs shrink-0"
+                      >
+                        開啟完整星盤 ›
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5 pt-1">
+                      {(['str', 'vit', 'int', 'wis', 'luk'] as const).map((k) => {
+                        const m = HERO_STAT_META[k];
+                        return (
+                          <div
+                            key={k}
+                            className="rounded-lg border border-[var(--border-line)] bg-[#fffdf7] py-1.5 px-1 text-center"
+                          >
+                            <div className="text-[9px] citadel-sans font-bold" style={{ color: m.color }}>
+                              {m.glyph} {m.code}
+                            </div>
+                            <div className="text-xs font-bold text-[var(--ink)] tabular-nums mt-0.5">
+                              {state.heroStats?.[k] ?? 10}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="flex items-center justify-between text-[10.5px] citadel-sans text-[var(--ink-muted)] pt-1 border-t border-[var(--border-line)]">
+                      <span>✨ 萬能元素碎片：{state.omniElementShards}</span>
+                      <span>🌠 星盤碎片：{state.starChartShards}</span>
+                      <span>⭐ 已點亮節點：{starNodesCount}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 8. 聖典寶庫（異界符文 + 124正典圖鑑與神器 + 48 印記 + 抽卡 + 建設成就） */}
               {tab === 'seals' && (
                 <Suspense fallback={tabLoadingFallback}>
                   <VaultTab
@@ -4250,6 +4433,74 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     onShowToast={showToast}
                   />
                 </Suspense>
+              )}
+              {/* 9. 系統中心與玩家偏好 */}
+              {tab === 'settings' && (
+                <div className="citadel-fade space-y-2.5">
+                  <div className="citadel-panel space-y-2">
+                    <div className="text-xs font-bold text-[var(--gold-dark)]">
+                      ⚙ {locale === 'en' ? 'System Center & Player Preferences' : '系統中心・偏好設置・SaaS 帳號'}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSettingsOpen(true)}
+                        className="citadel-btn-accent !py-2 !text-xs"
+                      >
+                        ⚙ 系統與偏好設置
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSaasModalOpen(true)}
+                        className="citadel-btn-ghost !py-2 !text-xs border-[var(--accent)] text-[var(--accent-dark)] font-bold"
+                      >
+                        💎 SaaS 方案與帳號
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleToggleLocale}
+                        className="citadel-btn-ghost !py-2 !text-xs"
+                      >
+                        🌐 語系：{locale === 'en' ? 'English' : '繁體中文'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleToggleSound}
+                        className="citadel-btn-ghost !py-2 !text-xs"
+                      >
+                        {soundOn ? '🔊 和弦音效：開' : '🔇 靜音模式'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCycleDifficultyMode}
+                        className="citadel-btn-ghost !py-2 !text-xs"
+                      >
+                        {difficultyDef.glyph} 難度：{difficultyDef.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCloudHubOpen(true)}
+                        className="citadel-btn-ghost !py-2 !text-xs"
+                      >
+                        ☁ Supabase 雲端中樞
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleExportJson}
+                        className="citadel-btn-ghost !py-2 !text-xs"
+                      >
+                        📥 匯出 JSON 備份
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="citadel-btn-ghost !py-2 !text-xs"
+                      >
+                        📤 匯入 JSON 還原
+                      </button>
+                    </div>
+                  </div>
+                </div>
               )}
             </main>
 
@@ -4322,9 +4573,9 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               );
             })()}
 
-            {/* 底部五欄極致大空間純 Icon 導覽列（20px SVG，新手階段逐步解鎖並標示 🔒） */}
-            <nav className="citadel-bottom-nav !py-1" aria-label={tc('appBadge', locale)}>
-              {navItems.map(({ key, icon, label, shortcut }) => {
+            {/* 底部九欄對稱導覽列（4 頁 + 中央萬能精靈 + 4 頁，支援單手點擊與小螢幕零溢出） */}
+            <nav className="citadel-bottom-nav" aria-label={tc('appBadge', locale)}>
+              {navItems.map(({ key, icon, label, shortLabel, shortcut, isCenter }) => {
                 const isActive = tab === key;
                 const unlocked = isTabUnlocked(key);
                 return (
@@ -4339,15 +4590,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         ? `${label} (${shortcut})`
                         : `🔒 ${label} — 將於第 ${TAB_UNLOCK_STAGE[key]} 話實操解鎖`
                     }
-                    className={`citadel-nav-btn !py-0.5 relative ${isActive ? 'active' : ''} ${
-                      unlocked ? '' : 'opacity-45'
-                    }`}
+                    className={`citadel-nav-btn relative ${isCenter ? 'citadel-nav-center' : ''} ${
+                      isActive ? 'active' : ''
+                    } ${unlocked ? '' : 'opacity-45'}`}
                   >
-                    <div className="ico !w-9 !h-9 relative">
-                      <OmniSvgIcon name={icon} size={20} filled={isActive} />
+                    <div className="ico relative">
+                      <OmniSvgIcon name={icon} size={isCenter ? 20 : 16} filled={isActive} />
                       {!unlocked && (
                         <span
-                          className="absolute -top-1 -right-1 text-[9px] leading-none bg-[#2a241c] text-[#ebd49a] rounded-full px-1 py-0.5 border border-[#c9a14a]"
+                          className="absolute -top-1 -right-1 text-[8px] leading-none bg-[#2a241c] text-[#ebd49a] rounded-full px-0.5 py-0.5 border border-[#c9a14a]"
                           aria-hidden="true"
                         >
                           🔒
@@ -4355,11 +4606,18 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       )}
                     </div>
                     <span
-                      className={`h-1 rounded-full transition-all ${
-                        isActive ? 'w-4 bg-[var(--accent)]' : 'w-1 bg-transparent'
+                      className={`text-[9px] leading-none font-bold truncate max-w-full px-0.5 ${
+                        isActive
+                          ? isCenter
+                            ? 'text-[var(--accent-dark)]'
+                            : 'text-[var(--ink)]'
+                          : isCenter
+                            ? 'text-[var(--accent-dark)]'
+                            : 'text-[var(--ink-muted)]'
                       }`}
-                      aria-hidden="true"
-                    />
+                    >
+                      {shortLabel}
+                    </span>
                   </button>
                 );
               })}

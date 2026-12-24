@@ -636,24 +636,27 @@
 
 .citadel-bottom-nav {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  align-items: end;
   border-top: 1.5px solid var(--gold);
-  background: linear-gradient(180deg, rgba(236, 226, 204, 0.92), rgba(246, 240, 226, 0.98));
+  background: linear-gradient(180deg, rgba(236, 226, 204, 0.94), rgba(246, 240, 226, 0.99));
   backdrop-filter: blur(12px);
-  padding: 6px 3px max(8px, env(safe-area-inset-bottom));
+  padding: 4px 2px max(8px, env(safe-area-inset-bottom));
   flex-shrink: 0;
 }
 
 .citadel-nav-btn {
   background: none;
   border: none;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
   cursor: pointer;
   color: var(--ink-muted);
-  padding: 3px 1px;
+  padding: 2px 0;
   min-height: 44px;
   transition: transform 0.12s ease, color 0.16s ease;
 }
@@ -661,15 +664,15 @@
   transform: scale(0.95);
 }
 .citadel-nav-btn .ico {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1.5px solid var(--border-line);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
-  background: rgba(255, 253, 248, 0.78);
+  font-size: 14px;
+  background: rgba(255, 253, 248, 0.82);
   transition: all 0.18s ease;
 }
 .citadel-nav-btn.active {
@@ -679,6 +682,32 @@
   border-color: var(--gold-dark);
   background: linear-gradient(135deg, #fffdf7, var(--gold-light));
   box-shadow: 0 0 10px rgba(0, 168, 198, 0.3);
+}
+.citadel-nav-btn.citadel-nav-center .ico {
+  width: 36px;
+  height: 36px;
+  transform: translateY(-3px);
+  border-color: var(--accent-dark);
+  background: linear-gradient(135deg, #e0f7fb, var(--gold-light));
+  color: var(--accent-dark);
+  box-shadow: 0 4px 12px rgba(0, 168, 198, 0.28), 0 0 0 2px rgba(255, 253, 248, 0.9);
+}
+.citadel-nav-btn.citadel-nav-center.active .ico {
+  transform: translateY(-4px) scale(1.06);
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  color: #fffdf7;
+  border-color: var(--gold);
+  box-shadow: 0 4px 16px rgba(0, 168, 198, 0.45), 0 0 0 2px var(--gold-light);
+}
+@media (min-width: 640px) {
+  .citadel-nav-btn .ico {
+    width: 34px;
+    height: 34px;
+  }
+  .citadel-nav-btn.citadel-nav-center .ico {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 .citadel-shell button {
