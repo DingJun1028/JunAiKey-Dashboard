@@ -134,6 +134,7 @@ export function OmniNoteTab({
   const [lastCloneQuestion, setLastCloneQuestion] = useState('');
   const [cloneHistory, setCloneHistory] = useState<CloneTurn[]>(() => loadCloneHistory());
   const [cloneAvatar, setCloneAvatar] = useState<KnowledgeAvatarFacetId>(() => loadCloneAvatar());
+  const [secondaryAvatar, setSecondaryAvatar] = useState<KnowledgeAvatarFacetId | ''>('');
 
   // 智庫篩選與標籤狀態
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -255,7 +256,14 @@ export function OmniNoteTab({
     if (!q || cloneThinking) return;
     setCloneThinking(true);
     try {
-      const res = await askKnowledgeCloneCloudOrLocal(q, state, undefined, cloneHistory, cloneAvatar);
+      const res = await askKnowledgeCloneCloudOrLocal(
+      q,
+      state,
+      undefined,
+      cloneHistory,
+      cloneAvatar,
+      secondaryAvatar || undefined
+    );
       setCloneAnswer(res);
       setLastCloneQuestion(q);
       setCloneHistory((prev) => {
@@ -296,13 +304,23 @@ export function OmniNoteTab({
       .slice(0, 5);
     const citationTags = cloneAnswer.citations.flatMap((c) => [...c.tags]);
     const activeFacet = KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === cloneAvatar);
+    const secFacet = secondaryAvatar
+      ? KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === secondaryAvatar)
+      : undefined;
     onSaveOmniNote({
       title,
       summary: cloneAnswer.answer.slice(0, 140),
       snippets: bullets.length > 0 ? bullets : [cloneAnswer.answer.slice(0, 160)],
-      rawText: `【千面化身】${activeFacet?.name ?? '統御本尊'}\n【提問】${lastCloneQuestion || '知識分身查詢'}\n\n【回覆】\n${cloneAnswer.answer}`,
+      rawText: `【OAAK 萬代千化知身】主化身：${activeFacet?.name ?? '統御本尊'}${secFacet ? `｜副核：${secFacet.name}` : ''}\n【提問】${lastCloneQuestion || '知識分身查詢'}\n\n【回覆】\n${cloneAnswer.answer}`,
       tags: Array.from(
-        new Set(['#萬能知身', '#千面化身分身', activeFacet?.tag ?? '#統御本尊', '#第二大腦', ...citationTags])
+        new Set([
+          '#OAAK',
+          '#萬代千化知身',
+          activeFacet?.tag ?? '#統御本尊',
+          ...(secFacet ? [secFacet.tag] : []),
+          '#第二大腦',
+          ...citationTags,
+        ])
       ).slice(0, 6),
       elementId: 'omni_memory',
     });
@@ -542,10 +560,10 @@ export function OmniNoteTab({
         )}
       </div>
 
-      {/* 2. 萬能知身・千面化身分身（第二大腦 RAG 對話 × 代主通典閉環） */}
+      {/* 2. OA萬代千化知身（OAAK）代主通典（第二大腦 RAG 對話 × 副化身複核閉環） */}
       <div className="citadel-panel space-y-2 border-[var(--gold)]" data-testid="knowledge-clone-panel">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-[var(--gold-dark)]">🧬 萬能知身・千面化身（代主通典）</span>
+          <span className="text-xs font-bold text-[var(--gold-dark)]">🧬 OA萬代千化知身（OAAK）</span>
           <div className="flex items-center gap-2">
             {cloneHistory.length > 0 && (
               <button
@@ -591,6 +609,20 @@ export function OmniNoteTab({
               </button>
             );
           })}
+          <select
+            value={secondaryAvatar}
+            onChange={(e) => setSecondaryAvatar((e.target.value as KnowledgeAvatarFacetId | '') || '')}
+            aria-label="副化身複核"
+            className="text-[9.5px] citadel-sans px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--ink-muted)]"
+            data-testid="knowledge-secondary-avatar"
+          >
+            <option value="">副核：無</option>
+            {KNOWLEDGE_AVATAR_FACETS.filter((f) => f.id !== cloneAvatar).map((f) => (
+              <option key={f.id} value={f.id}>
+                副核：{f.name}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="flex gap-1.5">
           <input
@@ -635,14 +667,23 @@ export function OmniNoteTab({
           >
             <div className="flex justify-between text-[10px] citadel-sans font-bold text-[var(--accent-dark)]">
               <span>
-                🧬 萬能知身{cloneAnswer.avatarName ? ` · 【${cloneAnswer.avatarName}】` : ''}
-                {lastCloneQuestion ? ` · 關於「${lastCloneQuestion.slice(0, 16)}」` : ''}
+                🧬 OAAK{cloneAnswer.avatarName ? ` · 【${cloneAnswer.avatarName}】` : ''}
+                {cloneAnswer.reviewAvatarName ? `（副核:${cloneAnswer.reviewAvatarName}）` : ''}
+                {lastCloneQuestion ? ` · ${lastCloneQuestion.slice(0, 14)}` : ''}
               </span>
               <span>{cloneAnswer.source === 'workers-ai-rag' ? 'Workers AI + 第二大腦 RAG' : '第二大腦語意檢索'}</span>
             </div>
             <p className="text-xs citadel-sans text-[var(--ink)] whitespace-pre-line leading-relaxed">
               {cloneAnswer.answer}
             </p>
+            {cloneAnswer.reviewNote && (
+              <p
+                className="text-[10.5px] citadel-sans text-[var(--ink-muted)] bg-[rgba(255,255,255,0.55)] border border-dashed border-[var(--border-line)] rounded px-2 py-1"
+                data-testid="knowledge-clone-review-note"
+              >
+                {cloneAnswer.reviewNote}
+              </p>
+            )}
             {cloneAnswer.citations.length > 0 ? (
               <div className="pt-1 border-t border-[var(--border-line)] flex flex-wrap gap-1">
                 {cloneAnswer.citations.map((c, idx) => (
