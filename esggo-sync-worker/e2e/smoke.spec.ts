@@ -121,3 +121,48 @@ for (const vp of [
     });
   });
 }
+
+for (const vp of [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+]) {
+  test(`OmniGennie 9-tab center & AI Chatroom interactive flow on ${vp.name} (${vp.width}x${vp.height})`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await withFrontendServer(async (baseUrl) => {
+      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
+
+      // Close onboarding comic modal if open
+      const closeOnboardingBtn = page.locator('dialog [aria-label*="關閉"], [role="dialog"] button:has-text("✕")').first();
+      if (await closeOnboardingBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+        await closeOnboardingBtn.click();
+      }
+
+      // Verify 9 bottom-nav buttons exist
+      await expect(page.locator('.citadel-bottom-nav button')).toHaveCount(9);
+
+      // Click centered 5th OmniGennie button
+      const gennieBtn = page.locator('.citadel-bottom-nav button[aria-label="萬能精靈"]');
+      await expect(gennieBtn).toBeVisible();
+      await gennieBtn.click();
+
+      // Verify OmniGennie AI Chatroom opens in the main frame
+      await expect(page.getByText('萬能精靈 AI 聊天室').first()).toBeVisible({ timeout: 8000 });
+
+      // Click quick-prompt chip and verify reply + 4 action buttons render
+      await page.getByRole('button', { name: /最佳策略/ }).first().click();
+      const chatLog = page.getByRole('log', { name: 'OmniGennie Chat Messages' });
+      await expect(chatLog.getByText('複製')).toBeVisible({ timeout: 8000 });
+      await expect(chatLog.getByText('轉為特急件')).toBeVisible();
+      await expect(chatLog.getByText('存進智庫')).toBeVisible();
+      await expect(chatLog.getByText('銘刻體悟')).toBeVisible();
+
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow).toBe(false);
+      expect(pageErrors).toEqual([]);
+    });
+  });
+}
