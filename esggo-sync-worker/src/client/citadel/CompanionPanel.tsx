@@ -162,7 +162,9 @@ export const CompanionPanel = memo(function CompanionPanel({
     if (!q || thinking) return;
     setThinking(true);
     try {
-      const res = await askSpriteCloudOrLocal(q, state);
+      const res = await askSpriteCloudOrLocal(q, state, (partial) => {
+        setReply({ text: partial, source: 'workers-ai' });
+      });
       setReply({ text: res.reply, source: res.source });
       setPrompt('');
       onSpriteAsked();
@@ -286,20 +288,31 @@ export const CompanionPanel = memo(function CompanionPanel({
               />
             </div>
 
-            {/* 🧠 萬能精靈全盤戰術雷達（全盤了解度 100% · 最佳策略 / 下一步 / 結算 / 卡牌解析） */}
+            {/* 🧠 萬能精靈全盤戰術雷達（全盤了解度 100% · 最佳策略 / 下一步 / 結算 / 卡牌解析 · 優先連線 Cloudflare AI） */}
             {(() => {
               const diag = computeOmniSpriteDiagnosis(state);
-              const runQuickAi = (mode: 'strategy' | 'next' | 'settlement' | 'card') => {
-                const text =
+              const runQuickAi = async (mode: 'strategy' | 'next' | 'settlement' | 'card') => {
+                if (thinking) return;
+                const query =
                   mode === 'strategy'
-                    ? generateOmniscientSpriteReply('最佳策略', state)
+                    ? '最佳策略'
                     : mode === 'next'
-                      ? generateOmniscientSpriteReply('提示下一步', state)
+                      ? '提示下一步'
                       : mode === 'settlement'
-                        ? buildOmniSettlementReport(state)
-                        : analyzeOmniCard(prompt.trim(), state);
-                setReply({ text, source: 'local-sprite' });
-                onSpriteAsked();
+                        ? '戰況結算'
+                        : prompt.trim()
+                          ? `解析 ${prompt.trim()}`
+                          : '卡牌解析';
+                setThinking(true);
+                try {
+                  const res = await askSpriteCloudOrLocal(query, state, (partial) => {
+                    setReply({ text: partial, source: 'workers-ai' });
+                  });
+                  setReply({ text: res.reply, source: res.source });
+                  onSpriteAsked();
+                } finally {
+                  setThinking(false);
+                }
               };
               return (
                 <div className="rounded-xl border border-[var(--gold)] bg-gradient-to-br from-[#fffdf7] to-[#f4ecdb] p-2.5 space-y-1.5">
@@ -334,7 +347,8 @@ export const CompanionPanel = memo(function CompanionPanel({
                           variant="surface"
                           size={18}
                           locale={locale}
-                          onClick={() => runQuickAi(item.mode)}
+                          disabled={thinking}
+                          onClick={() => void runQuickAi(item.mode)}
                           className="!w-full !min-h-[38px]"
                         />
                         <span className="text-[9px] citadel-sans font-bold text-[#6e604b]">

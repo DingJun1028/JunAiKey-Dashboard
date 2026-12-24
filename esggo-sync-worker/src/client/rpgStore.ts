@@ -2932,11 +2932,13 @@ export async function askSpriteCloudOrLocal(
   const pendingTaskCount = state.quests.filter((q) => q.status === 'active').length;
   const staleInboxCount = state.quests.filter((q) => q.status === 'active' && q.sealCount > 0).length;
 
-  // 若使用者明確點選卡牌解析／戰況結算／下一步結構化指令，直接給出精確 100% 數值對齊的本地全盤分析（不幻覺數值）
-  const isStructuredReport = /^(🎯|🧭|📊|🃏|卡牌解析|解析\s|戰況結算|結算)/i.test(prompt.trim());
+  const isStructuredReport = /^(🎯|🧭|📊|🃏|卡牌解析|解析\s|戰況結算|結算|最佳策略|提示下一步)/i.test(prompt.trim());
+  const localBaseline = generateOmniscientSpriteReply(prompt, state);
 
-  if (token && !isStructuredReport) {
-    const enrichedPrompt = `${prompt}\n\n[全盤系統即時脈絡]\n${buildCompactCloudSystemContext(state)}`;
+  if (token) {
+    const enrichedPrompt = isStructuredReport
+      ? `${prompt}\n\n[全盤系統即時脈絡]\n${buildCompactCloudSystemContext(state)}\n\n[本地精確數據校驗]\n${localBaseline}\n\n請基於上述「本地精確數據校驗」的真實數值與卡名，以萬能精靈 (OmniGennie) 身分提供更精鍊的 Cloudflare AI 戰術建議與執行重點（勿編造數字）。`
+      : `${prompt}\n\n[全盤系統即時脈絡]\n${buildCompactCloudSystemContext(state)}`;
     if (onStreamChunk) {
       try {
         const streamRes = await fetch(`${API_BASE}/api/gennie/think/stream`, {
@@ -2976,7 +2978,7 @@ export async function askSpriteCloudOrLocal(
               }
             }
           }
-          if (fullReply.trim()) {
+          if (fullReply.trim() && !fullReply.startsWith('[AI ')) {
             return { reply: fullReply, source: 'workers-ai' };
           }
         }
@@ -3000,7 +3002,7 @@ export async function askSpriteCloudOrLocal(
       });
       if (res.ok) {
         const json = (await res.json()) as { ok?: boolean; reply?: string };
-        if (json.ok && json.reply) {
+        if (json.ok && json.reply && !json.reply.startsWith('[AI ')) {
           return { reply: json.reply, source: 'workers-ai' };
         }
       }
@@ -3010,7 +3012,7 @@ export async function askSpriteCloudOrLocal(
   }
 
   return {
-    reply: generateOmniscientSpriteReply(prompt, state),
+    reply: localBaseline,
     source: 'local-sprite',
   };
 }
@@ -3750,7 +3752,7 @@ export async function compileArticleWithAiOrLocal(
     });
     if (res.ok) {
       const json = (await res.json()) as { ok?: boolean; reply?: string };
-      if (json.ok && json.reply) {
+      if (json.ok && json.reply && !json.reply.startsWith('[AI ')) {
         return {
           ...localDraft,
           summary: json.reply.trim(),
@@ -3998,12 +4000,15 @@ export async function askKnowledgeCloneCloudOrLocal(
 ): Promise<KnowledgeCloneAnswer> {
   const local = queryKnowledgeClone(query, state);
   const token = await getCloudToken();
-  if (!token || local.citations.length === 0) return local;
+  if (!token) return local;
 
   try {
-    const contextLines = local.citations
-      .map((c, idx) => `[${idx + 1}] ${c.title} (${c.tags.join(' ')}): ${c.excerpt}`)
-      .join('\n');
+    const contextLines =
+      local.citations.length > 0
+        ? local.citations
+            .map((c, idx) => `[${idx + 1}] ${c.title} (${c.tags.join(' ')}): ${c.excerpt}`)
+            .join('\n')
+        : '（目前第二大腦無直接命中片段，請以萬能知識分身角色回答並引導補充 OmniNote）';
     const res = await fetch(`${API_BASE}/api/gennie/think`, {
       method: 'POST',
       headers: {
@@ -4019,7 +4024,7 @@ export async function askKnowledgeCloneCloudOrLocal(
     });
     if (res.ok) {
       const json = (await res.json()) as { ok?: boolean; reply?: string };
-      if (json.ok && json.reply) {
+      if (json.ok && json.reply && !json.reply.startsWith('[AI ')) {
         return {
           answer: json.reply.trim(),
           citations: local.citations,

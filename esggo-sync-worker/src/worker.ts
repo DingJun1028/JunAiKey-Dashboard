@@ -870,6 +870,20 @@ export function createWorkerApp(
     return c.json({ ok: true, flow }, 200);
   });
 
+  // ---- 萬能精靈 (OmniGennie) AI 狀態檢查 ----
+  app.get('/api/gennie/health', (c) => {
+    const ai = new AiService({ ai: c.env.AI });
+    return c.json(
+      Object.freeze({
+        ok: true,
+        aiAvailable: ai.isAvailable,
+        model: '@cf/meta/llama-3.2-3b-instruct',
+        timestamp: Date.now(),
+      }),
+      200
+    );
+  });
+
   // ---- 萬能精靈 (OmniGennie) AI 推理端點 ----
   const handleGennieThink = async (c: any) => {
     const raw = await c.req.json().catch(() => null);
@@ -881,20 +895,32 @@ export function createWorkerApp(
     }
 
     const ai = new AiService({ ai: c.env.AI });
+    if (!ai.isAvailable) {
+      return c.json(
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: 'Cloudflare Workers AI binding is unavailable' } },
+        503
+      );
+    }
     const systemPrompt = [
       '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniGennie)」。',
       '你深度掌握系統全局：玩家固定扮演光輝陣營荷米斯（本命 60 技能星盤）＋血誓同盟化身（雅典娜/機甲索爾/量子拉/天照大御神 60 技能星盤）、3×5 戰術矩陣、💎元素水晶出牌與🔷法力施法、STR/VIT/INT/WIS/LUK 任務星盤印記、以及四大神域被動放置。',
-      '請以繁體中文條理俐落地回答，優先給出：① 最佳策略、② 明確下一步、③ 必要時的戰況結算或卡牌連攜解析。',
+      '請以繁體中文條理俐落地回答，優先給出：① 最佳策略、② 明確下一步、③ 必要時的戰況結算或卡牌連攜解析。若提問內附帶「[本地精確數據校驗]」，請嚴格以該數值為準，切勿編造數字。',
       `使用者目前精力效價 (valence): ${raw.valence}（-1 疲憊 ~ 1 高能）`,
       `未完成任務數: ${raw.pendingTaskCount}，封緘／滯留任務數: ${raw.staleInboxCount}`,
     ].join('\n');
 
-    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 420 });
+    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 480 });
+    if (!result.text || result.text.startsWith('[AI error]') || result.text.startsWith('[AI unavailable]')) {
+      return c.json(
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: result.text || 'Empty Workers AI response' } },
+        503
+      );
+    }
 
     return c.json(
       Object.freeze({
         ok: true,
-        reply: result.text || '已收到你的狀態，建議先完成手邊最關鍵的一件事。',
+        reply: result.text,
         model: result.model,
         timestamp: Date.now(),
       }),
@@ -916,12 +942,25 @@ export function createWorkerApp(
     }
 
     const ai = new AiService({ ai: c.env.AI });
+    if (!ai.isAvailable) {
+      return c.json(
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: 'Cloudflare Workers AI binding is unavailable' } },
+        503
+      );
+    }
     const systemPrompt = [
       '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniGennie)」。',
+      '請以繁體中文條理俐落地回答；若提問內附帶「[本地精確數據校驗]」，請嚴格以該數值為準，切勿編造數字。',
       `使用者精力效價: ${raw.valence}｜待辦: ${raw.pendingTaskCount}｜滯留: ${raw.staleInboxCount}`,
     ].join('\n');
-    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 420 });
-    const fullText = result.text || '已收到你的狀態，建議先完成手邊最關鍵的一件事。';
+    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 480 });
+    if (!result.text || result.text.startsWith('[AI error]') || result.text.startsWith('[AI unavailable]')) {
+      return c.json(
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: result.text || 'Empty Workers AI response' } },
+        503
+      );
+    }
+    const fullText = result.text;
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
