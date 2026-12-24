@@ -11,7 +11,13 @@ import {
   type RuneIntegrationConfig,
   type SealItem,
 } from '../rpgCatalog';
-import { resolveWorldview, type RpgAppState } from '../rpgStore';
+import {
+  computeBuildingUpgradeCost,
+  computeSkillTrainCost,
+  resolveWorldview,
+  type RpgAppState,
+  type StarlightSummonResultItem,
+} from '../rpgStore';
 import { OtherworldRunesTab } from './OtherworldRunesTab';
 import { OmniSvgIcon } from './OmniIcons';
 
@@ -26,6 +32,9 @@ interface VaultTabProps {
   readonly initialSubTab?: VaultSubTab;
   readonly isLayoutLocked: boolean;
   readonly lastPulled: readonly CatalogItem[];
+  readonly lastStarlightSummoned?: readonly StarlightSummonResultItem[];
+  readonly onStarlightSummon?: (count: 1 | 3) => void;
+  readonly onTransmuteStarlight?: () => void;
   readonly onSelectSeal: (seal: SealItem) => void;
   readonly onPullGacha: () => void;
   readonly onUpgradeBuilding: (code: string) => void;
@@ -56,6 +65,9 @@ export function VaultTab({
   initialSubTab = 'runes',
   isLayoutLocked,
   lastPulled,
+  lastStarlightSummoned = [],
+  onStarlightSummon,
+  onTransmuteStarlight,
   onSelectSeal,
   onPullGacha,
   onUpgradeBuilding,
@@ -133,6 +145,9 @@ export function VaultTab({
         >
           <TcgCodex124Tab
             state={state}
+            lastStarlightSummoned={lastStarlightSummoned}
+            onStarlightSummon={onStarlightSummon}
+            onTransmuteStarlight={onTransmuteStarlight}
             onEquipArtifact={(slot, id) => onEquipArtifact?.(slot, id)}
             onUnlockAndEquipArtifact={(id) => onUnlockAndEquipArtifact?.(id)}
           />
@@ -315,7 +330,7 @@ export function VaultTab({
             <div className="space-y-1.5">
               {CITADEL_BUILDINGS.map((b) => {
                 const lv = state.buildings[b.code] ?? 0;
-                const cost = b.baseCost + lv * 40;
+                const cost = computeBuildingUpgradeCost(b.baseCost, lv);
                 return (
                   <div key={b.code} className="citadel-panel flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -339,10 +354,11 @@ export function VaultTab({
           </div>
 
           <div>
-            <div className="citadel-divider-title !my-1.5">⚡ 元鑰技能（每次鍛鍊 30 {wv.vocab.shards}）</div>
+            <div className="citadel-divider-title !my-1.5">⚡ 元鑰技能（動態碎片成長曲線）</div>
             <div className="grid grid-cols-2 gap-1.5">
               {KEY_SKILLS.map((s) => {
                 const prog = state.skills[s.code] ?? { level: 1, xp: 0 };
+                const skillCost = computeSkillTrainCost(prog.level);
                 return (
                   <div key={s.code} className="citadel-panel space-y-1">
                     <div className="flex justify-between items-center text-xs font-bold">
@@ -352,11 +368,11 @@ export function VaultTab({
                     <div className="text-[10px] citadel-sans text-[var(--ink-muted)]">{s.desc}</div>
                     <button
                       type="button"
-                      disabled={state.shards < 30 || prog.level >= 10}
+                      disabled={state.shards < skillCost || prog.level >= 10}
                       onClick={() => onTrainSkill(s.code)}
                       className="citadel-btn-ghost w-full !text-[10.5px] disabled:opacity-40"
                     >
-                      {prog.level >= 10 ? '已達滿級' : '鍛鍊 (+25 熟練)'}
+                      {prog.level >= 10 ? '已達滿級' : `鍛鍊 (${skillCost} 碎片)`}
                     </button>
                   </div>
                 );

@@ -14,6 +14,11 @@ export interface ZoomableCardPayload {
   readonly effectDesc: string;
   readonly realityPower?: string;
   readonly flavorText?: string;
+  readonly tacticalGuide?: string;
+  readonly backgroundLore?: string;
+  readonly era?: string;
+  readonly archiveCode?: string;
+  readonly keywordDetails?: readonly { keyword: string; desc: string }[];
   readonly accentColor?: string;
   readonly ownedLabel?: string;
 }
@@ -144,7 +149,12 @@ export function LongPressZoomCard({
     <div
       className={`select-none ${className}`}
       {...bindLongPress}
-      title="長按 0.4 秒（或右鍵）放大檢視 63×88 新藝術全息卡面"
+      onDoubleClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openCardZoom(card);
+      }}
+      title="點兩下或長按 0.4 秒（或右鍵）放大檢視 63×88 新藝術全息卡面"
     >
       {children}
     </div>
@@ -312,9 +322,53 @@ export function CardZoomLightbox() {
               </p>
             )}
 
+            {/* 詳細戰術解說 */}
+            {card.tacticalGuide && (
+              <div className="rounded-xl border border-cyan-600/30 bg-cyan-50/70 p-2.5 space-y-1.5">
+                <div className="text-[11px] font-bold text-[#006f85]">
+                  📖 卡牌詳細戰術解說
+                </div>
+                <p className="text-[11px] citadel-sans text-[#1e293b] leading-relaxed whitespace-pre-line">
+                  {card.tacticalGuide}
+                </p>
+                {card.keywordDetails && card.keywordDetails.length > 0 && (
+                  <div className="pt-1 border-t border-cyan-600/20 space-y-1">
+                    {card.keywordDetails.map((item) => (
+                      <div key={item.keyword} className="text-[10.5px] citadel-sans text-[#0f172a]">
+                        <span className="font-bold text-[#006f85]">【{item.keyword}】</span>
+                        {item.desc}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 背景資料與典故檔案 */}
+            {(card.backgroundLore || card.era || card.archiveCode) && (
+              <div className="rounded-xl border border-amber-700/30 bg-amber-50/70 p-2.5 space-y-1">
+                <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#7a5a1e]">
+                  <span>📜 背景資料與典故檔案</span>
+                  {card.archiveCode && (
+                    <span className="font-mono text-[9.5px] opacity-80">{card.archiveCode}</span>
+                  )}
+                </div>
+                {card.era && (
+                  <div className="text-[10px] citadel-sans font-semibold text-[#92400e]">
+                    紀元歸屬：{card.era}
+                  </div>
+                )}
+                {card.backgroundLore && (
+                  <p className="text-[10.5px] citadel-sans text-[#451a03] leading-relaxed">
+                    {card.backgroundLore}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center justify-between text-[10px] citadel-sans text-[#7a6b54] pt-1 border-t border-[var(--border-line)]">
               <span>🔍 全視之鏡 · 63×88 新藝術精裝檢視</span>
-              <span>點擊背景或 ESC 關閉</span>
+              <span>點背景或 ESC 關閉</span>
             </div>
           </div>
         </div>

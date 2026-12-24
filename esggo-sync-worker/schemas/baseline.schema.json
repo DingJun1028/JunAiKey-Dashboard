@@ -34,6 +34,18 @@
         {
           "const": "esg_audit_log",
           "type": "string"
+        },
+        {
+          "const": "omni_memory",
+          "type": "string"
+        },
+        {
+          "const": "omni_comm",
+          "type": "string"
+        },
+        {
+          "const": "omni_evolution",
+          "type": "string"
         }
       ]
     },

@@ -38,6 +38,7 @@ import {
   type AlliancePromoState,
 } from './allianceEngine';
 import { getEnvCardById, type PatronFactionId } from './tcgRealityCatalog';
+import { TCG_MASTER_124, type TcgMasterCard } from './tcgMaster124';
 import {
   createInitialDailyDraw,
   createInitialDualFusion,
@@ -1777,6 +1778,12 @@ export function deliverQuest(
     (target.xp + bonusXp) * quadDef.xpMult * (1 + starBonus.xpBonusPct / 100)
   );
   const prog = computeProgressionShardRewards(state, gainedXp);
+  const heroLv = computeLevelInfo(state.xp, state.worldviewId).level;
+  const econMult = computeShardEconomyMultiplier(state.streak, heroLv);
+  const scaledQuestShards = Math.round((target.shards + bonusShards) * econMult);
+  const starOverflow = applyCappedEnergyWithOverflow(state.starlight, 1);
+  const soulDelta = target.sealImmune || target.sealCount > 0 ? 1 : 0;
+  const soulOverflow = applyCappedEnergyWithOverflow(state.soulEnergy, soulDelta);
   const statGain = Math.max(1, Math.round(target.xp / 25));
   const dom: QuestDomain = target.domain ?? 'olympus';
 
@@ -1785,16 +1792,18 @@ export function deliverQuest(
     quests: state.quests.map((q) => (q.id === questId ? delivered : q)),
     xp: state.xp + gainedXp,
     spriteXp: state.spriteXp + 10,
-    shards: state.shards + target.shards + bonusShards,
+    shards: state.shards + scaledQuestShards + starOverflow.overflowShards + soulOverflow.overflowShards,
     omniElementShards: state.omniElementShards + prog.elementShards + quadDef.bonusElementShards,
-    starChartShards: state.starChartShards + prog.starShards + quadDef.bonusStarShards,
+    starChartShards:
+      state.starChartShards +
+      prog.starShards +
+      quadDef.bonusStarShards +
+      starOverflow.overflowStarShards +
+      soulOverflow.overflowStarShards,
     heroStats: gainHeroStat(state.heroStats, statKey, statGain),
     idleDomains: { ...state.idleDomains, energy: state.idleDomains.energy + 40 },
-    starlight: Math.min(9, state.starlight + 1),
-    soulEnergy:
-      target.sealImmune || target.sealCount > 0
-        ? Math.min(9, state.soulEnergy + 1)
-        : state.soulEnergy,
+    starlight: starOverflow.next,
+    soulEnergy: soulOverflow.next,
     domainCompletions: {
       ...state.domainCompletions,
       [dom]: (state.domainCompletions[dom] ?? 0) + 1,
@@ -2398,17 +2407,20 @@ export function addChronicle(
     lesson,
     release,
   };
+  const starOverflow = applyCappedEnergyWithOverflow(state.starlight, 1);
+  const heroLv = computeLevelInfo(state.xp, state.worldviewId).level;
+  const chrShards = Math.round(15 * computeShardEconomyMultiplier(state.streak, heroLv));
   let next: RpgAppState = {
     ...state,
     chronicles: [entry, ...state.chronicles],
     xp: state.xp + xpGain,
     spriteXp: state.spriteXp + 15,
-    shards: state.shards + 15,
+    shards: state.shards + chrShards + starOverflow.overflowShards,
     omniElementShards: state.omniElementShards + prog.elementShards,
-    starChartShards: state.starChartShards + prog.starShards,
+    starChartShards: state.starChartShards + prog.starShards + starOverflow.overflowStarShards,
     heroStats: gainHeroStat(state.heroStats, 'wis', 1),
     idleDomains: { ...state.idleDomains, energy: state.idleDomains.energy + 25 },
-    starlight: Math.min(9, state.starlight + 1),
+    starlight: starOverflow.next,
     domainCompletions: {
       ...state.domainCompletions,
       heliopolis: (state.domainCompletions.heliopolis ?? 0) + 1,
@@ -2465,6 +2477,162 @@ export function pullGachaPack(
   return { state: next, pulled, newlyUnlocked: ach.newlyUnlocked };
 }
 
+export interface StarlightSummonResultItem {
+  readonly card: TcgMasterCard;
+  readonly isNew: boolean;
+  readonly bonusShards: number;
+}
+
+/** 星輝召喚門：消耗星輝 (1 點單抽 / 3 點三連保底 SR+) 抽取 OmniCard_TCG 全 124 張正典卡池 */
+export function summonOmniCardWithStarlight(
+  state: RpgAppState,
+  drawCount: 1 | 3 = 1,
+  rng: () => number = Math.random
+): {
+  state: RpgAppState;
+  summoned: readonly StarlightSummonResultItem[];
+  totalBonusShards: number;
+  error?: string;
+  newlyUnlocked: readonly string[];
+} {
+  const starlightCost = drawCount;
+  if (state.starlight < starlightCost) {
+    return {
+      state,
+      summoned: [],
+      totalBonusShards: 0,
+      error: `星輝不足 ${starlightCost}（目前 ${state.starlight}/9），完成特急件或每日簽到可獲得星輝！`,
+      newlyUnlocked: [],
+    };
+  }
+
+  const pickByRarity = (guaranteesHigh: boolean): TcgMasterCard => {
+    const r = rng() * 100;
+    let pool: readonly TcgMasterCard[];
+    if (r < 3) {
+      pool = TCG_MASTER_124.filter((c) => c.rarity === 'SEC');
+    } else if (r < 10) {
+      pool = TCG_MASTER_124.filter((c) => c.rarity === 'UR');
+    } else if (r < 25) {
+      pool = TCG_MASTER_124.filter((c) => c.rarity === 'SSR');
+    } else if (r < 50 || guaranteesHigh) {
+      pool = TCG_MASTER_124.filter((c) => c.rarity === 'SR' || c.rarity === 'SSR' || c.rarity === 'UR');
+    } else if (r < 80) {
+      pool = TCG_MASTER_124.filter((c) => c.rarity === 'R');
+    } else {
+      pool = TCG_MASTER_124.filter((c) => c.rarity === 'C');
+    }
+    const safePool = pool.length > 0 ? pool : TCG_MASTER_124;
+    return safePool[Math.floor(rng() * safePool.length) % safePool.length]!;
+  };
+
+  const summoned: StarlightSummonResultItem[] = [];
+  const nextCollection: Record<string, number> = { ...state.collection };
+  let totalBonusShards = 0;
+
+  for (let i = 0; i < drawCount; i++) {
+    const guaranteeSrPlus =
+      drawCount === 3 &&
+      i === 2 &&
+      !summoned.some((s) => ['SR', 'SSR', 'UR', 'SEC'].includes(s.card.rarity));
+    const card = pickByRarity(guaranteeSrPlus);
+    const prevCount =
+      (nextCollection[card.id] ?? 0) +
+      (nextCollection[`courier:${card.id}`] ?? 0) +
+      (nextCollection[`item:${card.id}`] ?? 0);
+    const isNew = prevCount === 0;
+    const bonusShards = isNew ? 0 : 12;
+    totalBonusShards += bonusShards;
+    nextCollection[card.id] = (nextCollection[card.id] ?? 0) + 1;
+    summoned.push({ card, isNew, bonusShards });
+  }
+
+  let next: RpgAppState = {
+    ...state,
+    starlight: Math.max(0, state.starlight - starlightCost),
+    shards: state.shards + totalBonusShards,
+    spriteXp: state.spriteXp + 15 * drawCount,
+    collection: nextCollection,
+  };
+  const ach = checkAndUnlockAchievements(next);
+  next = ach.state;
+  return {
+    state: next,
+    summoned,
+    totalBonusShards,
+    newlyUnlocked: ach.newlyUnlocked,
+  };
+}
+
+export const SHARD_TO_STARLIGHT_COST = 60;
+
+/** 碎片產出動態經濟乘數（隨連勝與英雄等級最高 +75% 收益） */
+export function computeShardEconomyMultiplier(streak: number, heroLevel: number): number {
+  const streakBonus = Math.min(0.4, Math.floor(Math.max(0, streak) / 5) * 0.05);
+  const levelBonus = Math.min(0.35, Math.floor(Math.max(0, heroLevel - 1) / 5) * 0.05);
+  return Number((1 + streakBonus + levelBonus).toFixed(2));
+}
+
+/** 建築升級平滑曲線：Lv.0->1 維持 baseCost，Lv.1 以上採溫和複利成長 */
+export function computeBuildingUpgradeCost(baseCost: number, currentLv: number): number {
+  if (currentLv <= 0) return baseCost;
+  return Math.round(baseCost * Math.pow(1.28, currentLv) + currentLv * 15);
+}
+
+/** 技能鍛鍊費用曲線：Lv.1 維持 30 碎片，隨階級線性微幅遞增 */
+export function computeSkillTrainCost(currentLevel: number): number {
+  if (currentLevel <= 1) return 30;
+  return Math.round(30 + (currentLevel - 1) * 8);
+}
+
+/** 技能鍛鍊 XP 收益曲線（連勝加成） */
+export function computeSkillTrainXpGain(streak: number): number {
+  return 25 + Math.min(15, Math.floor(Math.max(0, streak) / 3) * 3);
+}
+
+/** 能量上限溢位轉化：星輝/魂能滿 9 後溢位自動轉化為碎片與星盤碎片，不浪費任何努力 */
+export function applyCappedEnergyWithOverflow(
+  current: number,
+  delta: number,
+  max = 9
+): { next: number; overflowShards: number; overflowStarShards: number } {
+  const raw = Math.max(0, current + delta);
+  if (raw <= max) {
+    return { next: raw, overflowShards: 0, overflowStarShards: 0 };
+  }
+  const overflow = raw - max;
+  return {
+    next: max,
+    overflowShards: overflow * 10,
+    overflowStarShards: overflow * 3,
+  };
+}
+
+/** 碎片淬鍊星輝（60 碎片 -> +1 星輝，上限 9） */
+export function transmuteShardsToStarlight(
+  state: RpgAppState,
+  amount = 1
+): { state: RpgAppState; gained: number; cost: number; error?: string } {
+  const safeAmt = Math.max(1, Math.floor(amount));
+  if (state.starlight >= 9) {
+    return { state, gained: 0, cost: 0, error: '星輝已滿 9/9，請先前往星輝召喚門抽取卡牌！' };
+  }
+  const actualGain = Math.min(safeAmt, 9 - state.starlight);
+  const cost = actualGain * SHARD_TO_STARLIGHT_COST;
+  if (state.shards < cost) {
+    return { state, gained: 0, cost, error: `碎片不足 ${cost}（每 1 點星輝需 ${SHARD_TO_STARLIGHT_COST} 碎片）` };
+  }
+  return {
+    state: {
+      ...state,
+      shards: state.shards - cost,
+      starlight: state.starlight + actualGain,
+    },
+    gained: actualGain,
+    cost,
+  };
+}
+
 export function upgradeBuilding(
   state: RpgAppState,
   code: string,
@@ -2473,7 +2641,7 @@ export function upgradeBuilding(
   const def = CITADEL_BUILDINGS.find((b) => b.code === code);
   if (!def) return { state, cost: 0, newLevel: 0, error: '找不到建築定義' };
   const currentLv = state.buildings[code] ?? 0;
-  const cost = def.baseCost + currentLv * 40;
+  const cost = computeBuildingUpgradeCost(def.baseCost, currentLv);
   if (state.shards < cost) {
     return { state, cost, newLevel: currentLv, error: `碎片不足（需要 ${cost} 碎片）` };
   }
@@ -2498,12 +2666,15 @@ export function trainSkill(
 ): { state: RpgAppState; newLevel: number; error?: string } {
   const def = KEY_SKILLS.find((s) => s.code === code);
   if (!def) return { state, newLevel: 0, error: '找不到技能定義' };
-  const cost = 30;
-  if (state.shards < cost) {
-    return { state, newLevel: state.skills[code]?.level ?? 1, error: '鍛鍊技能需要 30 碎片' };
-  }
   const cur = state.skills[code] ?? { level: 1, xp: 0 };
-  const newXp = cur.xp + 25;
+  if (cur.level >= 10) {
+    return { state, newLevel: cur.level, error: '此元鑰技能已達最高 Lv.10！' };
+  }
+  const cost = computeSkillTrainCost(cur.level);
+  if (state.shards < cost) {
+    return { state, newLevel: cur.level, error: `鍛鍊技能需要 ${cost} 碎片` };
+  }
+  const newXp = cur.xp + computeSkillTrainXpGain(state.streak);
   const newLevel = Math.min(10, Math.floor(newXp / 50) + 1);
   return {
     state: {

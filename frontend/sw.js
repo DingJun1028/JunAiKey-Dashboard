@@ -1,7 +1,8 @@
-const CACHE = "omnicitadel-v20";
+const CACHE = "omnicitadel-v21";
 const ASSETS = [
   "./",
   "./index.html",
+  "./os.html",
   "./manifest.json",
   "./icon-512.png",
 ];

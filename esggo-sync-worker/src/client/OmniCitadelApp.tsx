@@ -88,6 +88,9 @@ import {
   type OathType,
   type RpgAppState,
   type SmartReminderItem,
+  summonOmniCardWithStarlight,
+  transmuteShardsToStarlight,
+  type StarlightSummonResultItem,
 } from './rpgStore';
 import type { UnifiedScheduleConfig } from './scheduleSpec';
 import {
@@ -447,6 +450,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   }, []);
   const [cloudReady, setCloudReady] = useState(false);
   const [lastPulled, setLastPulled] = useState<readonly CatalogItem[]>([]);
+  const [lastStarlightSummoned, setLastStarlightSummoned] = useState<readonly StarlightSummonResultItem[]>([]);
   const [kernelReport, setKernelReport] = useState<ExNihiloKernelReport | null>(null);
   const prevMerkleRef = useRef<ExNihiloKernelReport['snapshot'] | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -1360,6 +1364,39 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     for (const card of res.pulled) {
       void pushRpgCloudEvent('/api/rpg/cards', { cardCode: card.id });
     }
+  };
+
+  const handleStarlightSummon = (count: 1 | 3) => {
+    const res = summonOmniCardWithStarlight(state, count);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    setState(res.state);
+    setLastStarlightSummoned(res.summoned);
+    playHarmonicChime(659, 0.2);
+    window.setTimeout(() => playHarmonicChime(987, 0.32), 110);
+    const summary = res.summoned
+      .map((s) => `[${s.card.rarity}] ${s.card.name}${s.isNew ? ' (NEW)' : ''}`)
+      .join('、');
+    showToast(
+      `🌌 星輝召喚門顯現：${summary}${res.totalBonusShards > 0 ? `（重複補償 +${res.totalBonusShards} 碎片）` : ''}`
+    );
+    announceAchievements(res.newlyUnlocked);
+    for (const item of res.summoned) {
+      void pushRpgCloudEvent('/api/rpg/cards', { cardCode: item.card.id });
+    }
+  };
+
+  const handleTransmuteStarlight = () => {
+    const res = transmuteShardsToStarlight(state, 1);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    setState(res.state);
+    playHarmonicChime(740, 0.2);
+    showToast(`✦ 已將 ${res.cost} 碎片淬鍊為 +${res.gained} 星輝（目前 ${res.state.starlight}/9）`);
   };
 
   const handleUpgradeBuilding = (code: string) => {
@@ -4156,6 +4193,9 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     initialSubTab={vaultSubTab}
                     isLayoutLocked={isLayoutLocked}
                     lastPulled={lastPulled}
+                    lastStarlightSummoned={lastStarlightSummoned}
+                    onStarlightSummon={handleStarlightSummon}
+                    onTransmuteStarlight={handleTransmuteStarlight}
                     onSelectSeal={handleSelectSeal}
                     onPullGacha={handlePullGacha}
                     onUpgradeBuilding={handleUpgradeBuilding}

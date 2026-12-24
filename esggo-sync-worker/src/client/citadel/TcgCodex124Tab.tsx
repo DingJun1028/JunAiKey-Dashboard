@@ -1,27 +1,74 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TCG_MASTER_124, type TcgMasterCard } from '../tcgMaster124';
 import { EQUIPPABLE_ARTIFACTS, type ArtifactEquipSlot } from '../tcgRealityCatalog';
-import type { RpgAppState } from '../rpgStore';
-import { LongPressZoomCard } from './CardZoomLightbox';
+import {
+  getCardArtworkUrl,
+  getCardDetailedDossier,
+  hasDedicatedWebpArt,
+  isCardOwnedInCollection,
+} from '../tcgCardArtwork';
+import type { RpgAppState, StarlightSummonResultItem } from '../rpgStore';
+import { LongPressZoomCard, openCardZoom, type ZoomableCardPayload } from './CardZoomLightbox';
+import { StarlightSummonGate } from './StarlightSummonGate';
 
 const EXPANSIONS = ['ALL', 'DC01', 'DC02', 'DC03', 'DC04', 'DC05', 'NS01', 'EG01', 'TK01', 'OM01'] as const;
 const RARITIES = ['ALL', 'SEC', 'UR', 'SSR', 'SR', 'R', 'C'] as const;
 
 interface TcgCodex124TabProps {
   readonly state: RpgAppState;
+  readonly lastStarlightSummoned?: readonly StarlightSummonResultItem[];
+  readonly onStarlightSummon?: (count: 1 | 3) => void;
+  readonly onTransmuteStarlight?: () => void;
   readonly onEquipArtifact: (slot: ArtifactEquipSlot, artifactId: string | null) => void;
   readonly onUnlockAndEquipArtifact: (artifactId: string) => void;
 }
 
 export function TcgCodex124Tab({
   state,
+  lastStarlightSummoned = [],
+  onStarlightSummon,
+  onTransmuteStarlight,
   onEquipArtifact,
   onUnlockAndEquipArtifact,
 }: TcgCodex124TabProps) {
   const [expansion, setExpansion] = useState<(typeof EXPANSIONS)[number]>('ALL');
   const [rarityFilter, setRarityFilter] = useState<(typeof RARITIES)[number]>('ALL');
+  const [viewMode, setViewMode] = useState<'album' | 'list'>('album');
+  const [ownedOnly, setOwnedOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [inspectedCard, setInspectedCard] = useState<TcgMasterCard | null>(null);
+
+  const ownedCount = useMemo(
+    () => TCG_MASTER_124.filter((c) => isCardOwnedInCollection(state.collection, c.id)).length,
+    [state.collection]
+  );
+
+  const toZoomPayload = (card: TcgMasterCard): ZoomableCardPayload => {
+    const dossier = getCardDetailedDossier(card);
+    const owned = isCardOwnedInCollection(state.collection, card.id);
+    return {
+      code: card.id,
+      name: card.name,
+      subtitle: `${dossier.expansionTitle} · ${card.cardType}·${card.subtype}`,
+      rarity: card.rarity,
+      faction: card.faction,
+      artUrl: getCardArtworkUrl(card),
+      costBadge: `費用 ${card.manaCost}`,
+      statsBadge:
+        card.attack !== null && card.health !== null
+          ? `⚔️ ${card.attack} / 🛡️ ${card.health}`
+          : undefined,
+      effectTitle: card.keywords.length > 0 ? `關鍵字：【${card.keywords.join('】【')}】` : '卡牌效果',
+      effectDesc: card.rulesText,
+      flavorText: card.flavorText,
+      tacticalGuide: dossier.tacticalGuide,
+      keywordDetails: dossier.keywordDetails,
+      era: dossier.era,
+      archiveCode: dossier.archiveCode,
+      backgroundLore: dossier.backgroundStory,
+      ownedLabel: owned ? '✓ 已收錄於收藏冊' : '尚未收錄',
+    };
+  };
 
   useEffect(() => {
     if (!inspectedCard) return;
@@ -40,20 +87,37 @@ export function TcgCodex124Tab({
     return TCG_MASTER_124.filter((c) => {
       if (expansion !== 'ALL' && c.expansion !== expansion) return false;
       if (rarityFilter !== 'ALL' && c.rarity !== rarityFilter) return false;
+      if (ownedOnly && !isCardOwnedInCollection(state.collection, c.id)) return false;
       if (!q) return true;
       return `${c.id} ${c.name} ${c.faction} ${c.cardType} ${c.keywords.join(' ')} ${c.rulesText}`
         .toLowerCase()
         .includes(q);
     });
-  }, [expansion, rarityFilter, query]);
+  }, [expansion, rarityFilter, ownedOnly, state.collection, query]);
 
   const inspectedArtifact = useMemo(
     () => (inspectedCard ? EQUIPPABLE_ARTIFACTS.find((a) => a.id === inspectedCard.id) ?? null : null),
     [inspectedCard]
   );
 
+  const inspectedDossier = useMemo(
+    () => (inspectedCard ? getCardDetailedDossier(inspectedCard) : null),
+    [inspectedCard]
+  );
+
   return (
     <div className="citadel-fade space-y-3">
+      {/* 星輝召喚門：消耗星輝抽取 OmniCard_TCG */}
+      {onStarlightSummon && (
+        <StarlightSummonGate
+          starlight={state.starlight}
+          shards={state.shards}
+          lastSummoned={lastStarlightSummoned}
+          onSummon={onStarlightSummon}
+          onTransmuteStarlight={onTransmuteStarlight}
+        />
+      )}
+
       {/* 8 件現實化專屬神器快速裝備庫 */}
       <div className="citadel-panel space-y-2 border-[var(--accent)]">
         <div className="flex items-center justify-between">
@@ -141,13 +205,65 @@ export function TcgCodex124Tab({
         </div>
       </div>
 
-      {/* 全 124 張正典圖鑑（五大賽季・稀有度篩選＋長按/點擊 63×88 卡面詳覽） */}
+      {/* 萬能卡牌收藏冊 & 全 124 張正典圖鑑 */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="citadel-divider-title !my-0">
-            🎴 正典全卡池圖鑑（{filtered.length}/{TCG_MASTER_124.length}）
+            📖 萬能卡牌收藏冊（{filtered.length}/{TCG_MASTER_124.length}）
           </div>
-          <span className="text-[10px] citadel-sans text-[var(--ink-muted)]">點擊或長按放大卡面🔍</span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('album')}
+              className={`px-2 py-1 rounded-lg text-[10px] citadel-sans font-bold cursor-pointer transition ${
+                viewMode === 'album'
+                  ? 'bg-[#2a241c] text-[#ebd49a]'
+                  : 'bg-[#fffdf7] border border-[var(--border-line)] text-[var(--ink-muted)]'
+              }`}
+            >
+              🖼️ 收藏冊縮圖
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`px-2 py-1 rounded-lg text-[10px] citadel-sans font-bold cursor-pointer transition ${
+                viewMode === 'list'
+                  ? 'bg-[#2a241c] text-[#ebd49a]'
+                  : 'bg-[#fffdf7] border border-[var(--border-line)] text-[var(--ink-muted)]'
+              }`}
+            >
+              📜 條列清單
+            </button>
+          </div>
+        </div>
+
+        {/* 收藏進度條與操作提示 */}
+        <div className="rounded-xl border border-[var(--border-line)] bg-[#fffdf7] px-2.5 py-2 space-y-1.5">
+          <div className="flex items-center justify-between text-[10.5px] citadel-sans">
+            <span className="font-bold text-[var(--ink)]">
+              已收錄 {ownedCount} / {TCG_MASTER_124.length} 張（{Math.round((ownedCount / TCG_MASTER_124.length) * 100)}%）
+            </span>
+            <button
+              type="button"
+              onClick={() => setOwnedOnly((v) => !v)}
+              className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border cursor-pointer transition ${
+                ownedOnly
+                  ? 'bg-emerald-600 text-white border-emerald-700'
+                  : 'bg-white text-[var(--ink-muted)] border-[var(--border-line)]'
+              }`}
+            >
+              {ownedOnly ? '✓ 僅顯示已收錄' : '顯示全部 124 張'}
+            </button>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#e6dcc8] overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[var(--accent)] to-[var(--gold)] transition-all duration-300"
+              style={{ width: `${Math.max(2, Math.round((ownedCount / TCG_MASTER_124.length) * 100))}%` }}
+            />
+          </div>
+          <div className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">
+            💡 提示：在縮圖上「點兩下」或長按立即放大 63×88 全息卡面；單擊開啟詳細解說與背景資料檔案。
+          </div>
         </div>
 
         <input
@@ -194,56 +310,122 @@ export function TcgCodex124Tab({
           ))}
         </div>
 
-        <div className="space-y-1.5 max-h-[380px] overflow-y-auto pr-0.5">
-          {filtered.map((card) => (
-            <LongPressZoomCard
-              key={card.id}
-              card={{
-                code: card.id,
-                name: card.name,
-                subtitle: `${card.expansion} · ${card.cardType}`,
-                rarity: card.rarity,
-                faction: card.faction,
-                costBadge: `費用 ${card.manaCost}`,
-                statsBadge:
-                  card.attack !== null && card.health !== null
-                    ? `⚔️ ${card.attack} / 🛡️ ${card.health}`
-                    : undefined,
-                effectTitle: card.keywords.length > 0 ? `關鍵字：【${card.keywords.join('】【')}】` : undefined,
-                effectDesc: card.rulesText,
-                flavorText: card.flavorText,
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setInspectedCard(card)}
-                className={`citadel-panel tcg-foil-card w-full text-left !py-2 space-y-1 border-l-4 rarity-${card.rarity} cursor-pointer`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-[var(--ink)] truncate">
-                    <span className="text-[10px] font-mono text-[var(--gold-dark)] mr-1">{card.id}</span>
-                    {card.name}
+        {viewMode === 'album' ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[430px] overflow-y-auto pr-0.5">
+            {filtered.map((card) => {
+              const owned = isCardOwnedInCollection(state.collection, card.id);
+              const hasRealArt = hasDedicatedWebpArt(card.id);
+              const zoomPayload = toZoomPayload(card);
+              return (
+                <LongPressZoomCard key={card.id} card={zoomPayload}>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setInspectedCard(card)}
+                    onDoubleClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openCardZoom(zoomPayload);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setInspectedCard(card);
+                      }
+                    }}
+                    className={`group rounded-xl border-2 overflow-hidden bg-[#fffdf7] transition cursor-pointer shadow-sm hover:shadow-md rarity-${card.rarity} ${
+                      owned ? 'border-[var(--gold)]' : 'border-[var(--border-line)] opacity-85 hover:opacity-100'
+                    }`}
+                  >
+                    <div className="relative aspect-[4/3] bg-[#1b1712] overflow-hidden">
+                      <img
+                        src={getCardArtworkUrl(card)}
+                        alt={card.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[#ebd49a] text-[9px] font-mono font-bold">
+                        {card.id}
+                      </span>
+                      <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-[#2a241c]/85 text-white text-[9px] citadel-sans font-bold">
+                        {card.rarity}
+                      </span>
+                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-cyan-200 text-[8.5px] citadel-sans font-bold">
+                        {hasRealArt ? '原畫' : '紋章'} · 費{card.manaCost}
+                      </span>
+                      {owned && (
+                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[8.5px] citadel-sans font-bold">
+                          ✓ 已收錄
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-1.5 space-y-0.5">
+                      <div className="text-[11px] font-bold text-[var(--ink)] truncate">{card.name}</div>
+                      <div className="flex items-center justify-between text-[9.5px] citadel-sans text-[var(--ink-muted)]">
+                        <span className="truncate">{card.faction}</span>
+                        {card.attack !== null && card.health !== null && (
+                          <span className="font-bold text-[var(--accent-dark)] shrink-0">
+                            {card.attack}/{card.health}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-[#f0e6d2] text-[var(--ink)] shrink-0">
-                    {card.rarity} · 費{card.manaCost}
-                    {card.attack !== null && card.health !== null ? ` · ${card.attack}/${card.health}` : ''}
-                  </span>
-                </div>
-                <div className="text-[10px] citadel-sans text-[var(--accent-dark)]">
-                  {card.faction} · {card.cardType}
-                  {card.keywords.length > 0 ? ` · 【${card.keywords.join('】【')}】` : ''}
-                </div>
-                <p className="text-[10.5px] citadel-sans text-[var(--ink)] leading-snug line-clamp-2">
-                  {card.rulesText}
-                </p>
-              </button>
-            </LongPressZoomCard>
-          ))}
-        </div>
+                </LongPressZoomCard>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="space-y-1.5 max-h-[380px] overflow-y-auto pr-0.5">
+            {filtered.map((card) => {
+              const zoomPayload = toZoomPayload(card);
+              return (
+                <LongPressZoomCard key={card.id} card={zoomPayload}>
+                  <button
+                    type="button"
+                    onClick={() => setInspectedCard(card)}
+                    onDoubleClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openCardZoom(zoomPayload);
+                    }}
+                    className={`citadel-panel tcg-foil-card w-full text-left !py-2 space-y-1 border-l-4 rarity-${card.rarity} cursor-pointer flex items-start gap-2.5`}
+                  >
+                    <img
+                      src={getCardArtworkUrl(card)}
+                      alt={card.name}
+                      loading="lazy"
+                      className="w-12 h-12 rounded-lg object-cover object-top border border-[var(--border-line)] shrink-0"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs font-bold text-[var(--ink)] truncate">
+                          <span className="text-[10px] font-mono text-[var(--gold-dark)] mr-1">{card.id}</span>
+                          {card.name}
+                        </div>
+                        <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-[#f0e6d2] text-[var(--ink)] shrink-0">
+                          {card.rarity} · 費{card.manaCost}
+                          {card.attack !== null && card.health !== null ? ` · ${card.attack}/${card.health}` : ''}
+                        </span>
+                      </div>
+                      <div className="text-[10px] citadel-sans text-[var(--accent-dark)]">
+                        {card.faction} · {card.cardType}
+                        {card.keywords.length > 0 ? ` · 【${card.keywords.join('】【')}】` : ''}
+                      </div>
+                      <p className="text-[10.5px] citadel-sans text-[var(--ink)] leading-snug line-clamp-2">
+                        {card.rulesText}
+                      </p>
+                    </div>
+                  </button>
+                </LongPressZoomCard>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* 63×88 新藝術全息卡面詳覽彈窗 */}
-      {inspectedCard && (
+      {/* 63×88 新藝術全息卡面詳覽彈窗（含原畫縮圖、詳細解說與背景資料） */}
+      {inspectedCard && inspectedDossier && (
         <div
           className="fixed inset-0 z-[136] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 citadel-fade"
           onClick={() => setInspectedCard(null)}
@@ -252,7 +434,7 @@ export function TcgCodex124Tab({
           aria-label={`卡牌詳情 ${inspectedCard.name}`}
         >
           <div
-            className={`w-full max-w-[360px] rounded-[22px] border-2 bg-gradient-to-b from-[#fbf7ec] via-[#f4ead4] to-[#e9d8b3] p-4 shadow-2xl space-y-3 rarity-${inspectedCard.rarity}`}
+            className={`w-full max-w-[380px] max-h-[88dvh] overflow-y-auto rounded-[22px] border-2 bg-gradient-to-b from-[#fbf7ec] via-[#f4ead4] to-[#e9d8b3] p-4 shadow-2xl space-y-3 rarity-${inspectedCard.rarity}`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border-line)] pb-2">
@@ -264,9 +446,17 @@ export function TcgCodex124Tab({
               </span>
             </div>
 
+            <div className="rounded-xl overflow-hidden border-2 border-[var(--gold)] bg-[#1b1712] aspect-[4/3]">
+              <img
+                src={getCardArtworkUrl(inspectedCard)}
+                alt={inspectedCard.name}
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
+
             <div className="text-center space-y-1">
               <div className="text-[11px] citadel-sans font-bold text-[var(--accent-dark)]">
-                {inspectedCard.faction} · {inspectedCard.cardType}
+                {inspectedCard.faction} · {inspectedCard.cardType}·{inspectedCard.subtype}
               </div>
               <h3 className="text-lg font-bold text-[#2a241c] leading-snug">{inspectedCard.name}</h3>
               {inspectedCard.attack !== null && inspectedCard.health !== null && (
@@ -299,6 +489,38 @@ export function TcgCodex124Tab({
               </p>
             </div>
 
+            {/* 詳細戰術解說 */}
+            <div className="rounded-xl border border-cyan-600/30 bg-cyan-50/80 p-3 space-y-1.5">
+              <div className="text-[11px] font-bold text-[#006f85]">📖 卡牌詳細戰術解說</div>
+              <p className="text-[11px] citadel-sans text-[#1e293b] leading-relaxed whitespace-pre-line">
+                {inspectedDossier.tacticalGuide}
+              </p>
+              {inspectedDossier.keywordDetails.length > 0 && (
+                <div className="pt-1 border-t border-cyan-600/20 space-y-1">
+                  {inspectedDossier.keywordDetails.map((item) => (
+                    <div key={item.keyword} className="text-[10.5px] citadel-sans text-[#0f172a]">
+                      <span className="font-bold text-[#006f85]">【{item.keyword}】</span>
+                      {item.desc}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 世界觀背景資料 */}
+            <div className="rounded-xl border border-amber-700/30 bg-amber-50/80 p-3 space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-bold text-[#7a5a1e]">
+                <span>📜 背景資料與典故檔案</span>
+                <span className="font-mono text-[9.5px] opacity-80">{inspectedDossier.archiveCode}</span>
+              </div>
+              <div className="text-[10px] citadel-sans font-semibold text-[#92400e]">
+                {inspectedDossier.era} · {inspectedDossier.expansionTitle}
+              </div>
+              <p className="text-[10.5px] citadel-sans text-[#451a03] leading-relaxed">
+                {inspectedDossier.backgroundStory}
+              </p>
+            </div>
+
             {inspectedArtifact && (
               <div className="rounded-xl border border-[var(--accent)] bg-[#e6f7fa] p-2.5 space-y-1.5">
                 <div className="text-[11px] font-bold text-[var(--accent-dark)]">
@@ -327,13 +549,26 @@ export function TcgCodex124Tab({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setInspectedCard(null)}
-              className="citadel-btn-ghost w-full !py-2 !text-xs font-bold"
-            >
-              關閉卡面詳覽 (Esc)
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const payload = toZoomPayload(inspectedCard);
+                  setInspectedCard(null);
+                  openCardZoom(payload);
+                }}
+                className="citadel-btn-accent !py-2 !text-xs font-bold"
+              >
+                🔍 63×88 全息放大
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectedCard(null)}
+                className="citadel-btn-ghost !py-2 !text-xs font-bold"
+              >
+                關閉 (Esc)
+              </button>
+            </div>
           </div>
         </div>
       )}
