@@ -3169,8 +3169,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </div>
               </div>
 
-              {/* Row 2：純圖示微資源單排條（flex-nowrap 絕不換行，最大化主內容空間） */}
-              <div className="flex items-center justify-between gap-1 flex-nowrap overflow-x-auto no-scrollbar text-[10px] citadel-sans font-bold">
+              {/* Row 2：純圖示微資源單排條（min-w-0 max-w-full 防止撐破行動端 390px 寬度） */}
+              <div className="min-w-0 max-w-full flex items-center justify-between gap-1 flex-nowrap overflow-x-auto no-scrollbar text-[10px] citadel-sans font-bold">
                 <div className="flex items-center gap-1 flex-nowrap shrink-0 tabular-nums">
                   <span
                     className="px-1.5 py-0.5 rounded-full border border-cyan-500/70 bg-cyan-50 text-cyan-900"
