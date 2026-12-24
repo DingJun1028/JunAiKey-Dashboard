@@ -325,3 +325,52 @@ for (const vp of [
     });
   });
 }
+
+test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to OmniGennie', async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
+
+    // Unlock all tabs (onboardingCompleted: true) so Chronicle/OmniNote tab is directly accessible
+    await page.evaluate(() => {
+      const raw = window.localStorage.getItem('omnikey_rpg_app_v4');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        parsed.onboardingCompleted = true;
+        parsed.onboardingStage = 6;
+        window.localStorage.setItem('omnikey_rpg_app_v4', JSON.stringify(parsed));
+      }
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
+
+    // Navigate to Chronicle / Second-Brain tab (index 5) -> OmniNote subtab
+    await page.locator('.citadel-bottom-nav button').nth(5).click();
+    await page.locator('button[title="萬能筆記 OmniNote 第二大腦"]').click();
+
+    const clonePanel = page.getByTestId('knowledge-clone-panel');
+    await expect(clonePanel).toBeVisible({ timeout: 8000 });
+
+    // Query knowledge clone and verify insight + action buttons
+    await page.getByTestId('knowledge-clone-input').fill('第二大腦與系統架構重點');
+    await page.getByTestId('knowledge-clone-submit').click();
+    await expect(page.getByTestId('knowledge-clone-answer')).toBeVisible({ timeout: 8000 });
+
+    // Save insight back into OmniNote
+    await page.getByTestId('knowledge-clone-save-note').click();
+
+    // Bridge insight directly into OmniGennie AI Chatroom
+    await page.getByTestId('knowledge-clone-to-gennie').click();
+    await expect(page.getByText('萬能精靈 AI 聊天室').first()).toBeVisible({ timeout: 8000 });
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+    expect(pageErrors).toEqual([]);
+  });
+});
