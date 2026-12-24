@@ -287,6 +287,9 @@ export interface KnowledgeCloneAnswer {
   readonly source: 'workers-ai-rag' | 'local-second-brain';
   readonly avatarId?: KnowledgeAvatarFacetId;
   readonly avatarName?: string;
+  readonly reviewAvatarId?: KnowledgeAvatarFacetId;
+  readonly reviewAvatarName?: string;
+  readonly reviewNote?: string;
 }
 
 export interface TruthLockRecord {
@@ -3940,9 +3943,14 @@ export function findRelatedOmniNotes(
 export function queryKnowledgeClone(
   query: string,
   state: RpgAppState,
-  avatarId: KnowledgeAvatarFacetId = 'sovereign'
+  avatarId: KnowledgeAvatarFacetId = 'sovereign',
+  reviewAvatarId?: KnowledgeAvatarFacetId
 ): KnowledgeCloneAnswer {
   const facet = KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === avatarId) ?? DEFAULT_AVATAR_FACET;
+  const reviewFacet =
+    reviewAvatarId && reviewAvatarId !== facet.id
+      ? KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === reviewAvatarId)
+      : undefined;
   const cleanQuery = query.trim();
   const qLower = cleanQuery.toLowerCase();
   const tokens = qLower
@@ -4051,6 +4059,13 @@ export function queryKnowledgeClone(
       source: 'local-second-brain',
       avatarId: facet.id,
       avatarName: facet.name,
+      ...(reviewFacet
+        ? {
+            reviewAvatarId: reviewFacet.id,
+            reviewAvatarName: reviewFacet.name,
+            reviewNote: `副化身複核【${reviewFacet.name}】：${reviewFacet.directive}（化身無自授權，僅供人工裁決）`,
+          }
+        : {}),
     };
   }
 
@@ -4062,6 +4077,13 @@ export function queryKnowledgeClone(
     source: 'local-second-brain',
     avatarId: facet.id,
     avatarName: facet.name,
+    ...(reviewFacet
+      ? {
+          reviewAvatarId: reviewFacet.id,
+          reviewAvatarName: reviewFacet.name,
+          reviewNote: `副化身複核【${reviewFacet.name}】：${reviewFacet.directive}（化身無自授權，僅供人工裁決）`,
+        }
+      : {}),
   };
 }
 
@@ -4124,10 +4146,15 @@ export async function askKnowledgeCloneCloudOrLocal(
   state: RpgAppState,
   tokenOverride?: string,
   history?: readonly { readonly query: string; readonly answer: string }[],
-  avatarId: KnowledgeAvatarFacetId = 'sovereign'
+  avatarId: KnowledgeAvatarFacetId = 'sovereign',
+  reviewAvatarId?: KnowledgeAvatarFacetId
 ): Promise<KnowledgeCloneAnswer> {
   const facet = KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === avatarId) ?? DEFAULT_AVATAR_FACET;
-  const local = queryKnowledgeClone(query, state, facet.id);
+  const reviewFacet =
+    reviewAvatarId && reviewAvatarId !== facet.id
+      ? KNOWLEDGE_AVATAR_FACETS.find((f) => f.id === reviewAvatarId)
+      : undefined;
+  const local = queryKnowledgeClone(query, state, facet.id, reviewFacet?.id);
   const token = tokenOverride ?? (await getCloudToken());
   if (!token) return local;
 
@@ -4200,7 +4227,7 @@ export async function askKnowledgeCloneCloudOrLocal(
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        prompt: `請以使用者的「萬能知身・千面化身【${facet.name}】」身分代主通典（${facet.directive}），根據以下智庫片段簡潔回答問題「${query}」：\n${contextLines}${historyLines}`,
+        prompt: `請以使用者的「OA萬代千化知身 (OAAK)・主化身【${facet.name}】」身分出戰（${facet.directive}${reviewFacet ? `；並由副化身【${reviewFacet.name}】依「${reviewFacet.directive}」進行風險複核` : ''}；化身無自授權，不得越權執行部署/刪除/金鑰異動），根據以下智庫片段簡潔回答問題「${query}」：\n${contextLines}${historyLines}`,
         valence: state.valence,
         pendingTaskCount: state.quests.filter((q) => q.status === 'active').length,
         staleInboxCount: state.inbox.length,
@@ -4215,6 +4242,13 @@ export async function askKnowledgeCloneCloudOrLocal(
           source: 'workers-ai-rag',
           avatarId: facet.id,
           avatarName: facet.name,
+          ...(reviewFacet
+            ? {
+                reviewAvatarId: reviewFacet.id,
+                reviewAvatarName: reviewFacet.name,
+                reviewNote: `副化身複核【${reviewFacet.name}】：${reviewFacet.directive}（化身無自授權，僅供人工裁決）`,
+              }
+            : {}),
         };
       }
     }
