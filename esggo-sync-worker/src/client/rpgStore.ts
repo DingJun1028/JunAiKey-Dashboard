@@ -4045,6 +4045,25 @@ export async function syncSecondBrainNoteToCloud(
   }
 }
 
+export async function syncAllSecondBrainNotesToCloud(
+  notes: readonly OmniNote[],
+  tokenOverride?: string
+): Promise<{ readonly total: number; readonly synced: number; readonly failed: number }> {
+  const token = tokenOverride ?? (await getCloudToken());
+  if (!token || notes.length === 0) {
+    return { total: notes.length, synced: 0, failed: 0 };
+  }
+  const batch = notes.slice(0, 20);
+  let synced = 0;
+  let failed = 0;
+  for (const note of batch) {
+    const ok = await syncSecondBrainNoteToCloud(note, token);
+    if (ok) synced += 1;
+    else failed += 1;
+  }
+  return { total: batch.length, synced, failed };
+}
+
 export async function askKnowledgeCloneCloudOrLocal(
   query: string,
   state: RpgAppState,

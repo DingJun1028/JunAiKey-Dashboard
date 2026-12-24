@@ -23,6 +23,7 @@ import {
   pullGachaPack,
   recordRealization,
   sealDelayQuest,
+  syncAllSecondBrainNotesToCloud,
   syncSecondBrainNoteToCloud,
   shareOathToCommunity,
   toggleQuestStep,
@@ -1652,6 +1653,45 @@ describe('OmniGennie 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
       expect(payload.entityType).toBe('second_brain');
       expect(payload.meta?.kind).toBe('semantic');
       expect(payload.meta?.content).toContain('知識分身同步筆記');
+    } finally {
+      Object.defineProperty(globalThis, 'fetch', { configurable: true, value: prevFetch });
+    }
+  });
+
+  it('syncAllSecondBrainNotesToCloud batch-syncs notes when authenticated and returns zero offline', async () => {
+    const prevFetch = globalThis.fetch;
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+    Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetchMock });
+
+    try {
+      const sampleNotes = [
+        {
+          id: 'b-1',
+          title: '筆記一',
+          summary: '摘要一',
+          snippets: ['p1'],
+          rawText: 'raw1',
+          tags: ['#a'],
+          elementId: 'omni_memory' as const,
+          createdAt: '2026-12-25',
+        },
+        {
+          id: 'b-2',
+          title: '筆記二',
+          summary: '摘要二',
+          snippets: ['p2'],
+          rawText: 'raw2',
+          tags: ['#b'],
+          elementId: 'omni_memory' as const,
+          createdAt: '2026-12-25',
+        },
+      ];
+      const online = await syncAllSecondBrainNotesToCloud(sampleNotes, 'test-jwt');
+      expect(online).toEqual({ total: 2, synced: 2, failed: 0 });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      const offline = await syncAllSecondBrainNotesToCloud(sampleNotes, '');
+      expect(offline).toEqual({ total: 2, synced: 0, failed: 0 });
     } finally {
       Object.defineProperty(globalThis, 'fetch', { configurable: true, value: prevFetch });
     }

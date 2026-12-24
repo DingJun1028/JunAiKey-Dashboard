@@ -6,6 +6,7 @@ import {
   findRelatedOmniNotes,
   getOmniTagStats,
   normalizeOmniTag,
+  syncAllSecondBrainNotesToCloud,
   type KnowledgeCloneAnswer,
   type OmniNoteDraft,
   type RpgAppState,
@@ -85,6 +86,22 @@ export function OmniNoteTab({
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [inlineTagInputs, setInlineTagInputs] = useState<Record<string, string>>({});
+  const [syncingVectors, setSyncingVectors] = useState(false);
+
+  const handleSyncAllVectors = async () => {
+    if (syncingVectors || state.omniNotes.length === 0) return;
+    setSyncingVectors(true);
+    try {
+      const res = await syncAllSecondBrainNotesToCloud(state.omniNotes);
+      if (res.synced === 0 && res.failed === 0) {
+        onShowToast('☁️ 目前為離線模式，請先登入雲端帳號以同步 pgvector 向量庫');
+      } else {
+        onShowToast(`☁️ 已將 ${res.synced}/${res.total} 篇萬能筆記同步至雲端向量庫`);
+      }
+    } finally {
+      setSyncingVectors(false);
+    }
+  };
 
   const tagStats = useMemo(() => getOmniTagStats(state), [state.omniNotes]);
   const totalSnippets = useMemo(
@@ -505,7 +522,7 @@ export function OmniNoteTab({
             <p className="text-xs citadel-sans text-[var(--ink)] whitespace-pre-line leading-relaxed">
               {cloneAnswer.answer}
             </p>
-            {cloneAnswer.citations.length > 0 && (
+            {cloneAnswer.citations.length > 0 ? (
               <div className="pt-1 border-t border-[var(--border-line)] flex flex-wrap gap-1">
                 {cloneAnswer.citations.map((c, idx) => (
                   <span
@@ -517,6 +534,22 @@ export function OmniNoteTab({
                     {typeof c.similarity === 'number' ? ` (${Math.round(c.similarity * 100)}%)` : ''}
                   </span>
                 ))}
+              </div>
+            ) : (
+              <div className="pt-1 border-t border-[var(--border-line)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const topic = lastCloneQuestion || '新主題知識筆記';
+                    setDraftTitle(topic.slice(0, 40));
+                    setRawArticle(`# ${topic}\n\n${cloneAnswer.answer}\n`);
+                    onShowToast('💡 已為知識缺口建立筆記草稿，補充後收入第二大腦！');
+                  }}
+                  className="text-[10px] citadel-sans px-2 py-1 rounded border border-dashed border-[var(--gold-dark)] text-[var(--gold-dark)] bg-[#fffdf7] hover:bg-[rgba(245,158,11,0.08)]"
+                  data-testid="knowledge-clone-fill-gap"
+                >
+                  💡 智庫尚無此主題筆記 — 點擊以提問建立草稿並補入大腦
+                </button>
               </div>
             )}
             <div className="pt-1.5 border-t border-[var(--border-line)] flex flex-wrap gap-1.5">
@@ -562,15 +595,28 @@ export function OmniNoteTab({
 
       {/* 3. 萬能標籤 OmniTag 雲端篩選與智庫列表 */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="citadel-divider-title !my-1">🏷️ 萬能智庫筆記（{filteredNotes.length}）</div>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜尋標題/片段/標籤..."
-            className="citadel-input !w-36 !py-1 !text-[11px]"
-          />
+          <div className="flex items-center gap-1.5">
+            {state.omniNotes.length > 0 && (
+              <button
+                type="button"
+                disabled={syncingVectors}
+                onClick={() => void handleSyncAllVectors()}
+                className="text-[10px] citadel-sans px-2 py-1 rounded border border-[var(--border-line)] bg-[#fffdf7] text-[var(--accent-dark)] hover:border-[var(--accent)] disabled:opacity-40"
+                data-testid="sync-omninotes-vector-btn"
+              >
+                {syncingVectors ? '同步中…' : '☁️ 同步向量'}
+              </button>
+            )}
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="搜尋標題/片段/標籤..."
+              className="citadel-input !w-36 !py-1 !text-[11px]"
+            />
+          </div>
         </div>
 
         {/* OmniTag 互動雲 */}
