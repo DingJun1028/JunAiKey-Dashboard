@@ -1,5 +1,6 @@
 import { createMiddleware } from 'hono/factory';
-import { createClient, type User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
+import { createWorkersSupabaseClient } from './services/supabase';
 
 export interface AuthEnv {
   readonly SUPABASE_URL: string;
@@ -47,8 +48,8 @@ export const supabaseAuthMiddleware = createMiddleware<{
     );
   }
 
-  const supabase = createClient(c.env.SUPABASE_URL, c.env.SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
+  const supabase = createWorkersSupabaseClient(c.env.SUPABASE_URL, c.env.SUPABASE_ANON_KEY, {
+    timeoutMs: 8000,
   });
 
   const { data, error } = await supabase.auth.getUser(token);

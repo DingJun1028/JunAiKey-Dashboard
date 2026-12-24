@@ -13,7 +13,7 @@ import { createJunAiKeyRouter } from './routes/junaikey';
 import { createRpgAlchemyRouter } from './routes/rpgAlchemy';
 import { createSaasRouter } from './routes/saas';
 import { createTelemetryRouter } from './routes/telemetry';
-import { createClient } from '@supabase/supabase-js';
+import { createWorkersSupabaseClient, clampLimit } from './services/supabase';
 
 export interface Env extends AuthEnv {
   readonly REGION: string;
@@ -292,9 +292,7 @@ export function createWorkerApp(
     if (!c.env.SUPABASE_URL || !c.env.SUPABASE_SERVICE_ROLE_KEY) {
       throw new Error('Missing Supabase service role configuration');
     }
-    return createClient(c.env.SUPABASE_URL, c.env.SUPABASE_SERVICE_ROLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    return createWorkersSupabaseClient(c.env.SUPABASE_URL, c.env.SUPABASE_SERVICE_ROLE_KEY);
   }
 
   // 角色資料（取得或建立）
@@ -410,7 +408,7 @@ export function createWorkerApp(
   app.get('/api/rpg/tasks', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    const { data, error } = await sb.from('rpg_tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(200);
     if (error) return dbError(c, 'get_tasks', error);
     return c.json({ ok: true, tasks: data ?? [] }, 200);
   });
@@ -463,7 +461,7 @@ export function createWorkerApp(
   app.get('/api/rpg/habits', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_habits').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    const { data, error } = await sb.from('rpg_habits').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
     if (error) return dbError(c, 'get_habits', error);
     return c.json({ ok: true, habits: data ?? [] }, 200);
   });
@@ -529,7 +527,7 @@ export function createWorkerApp(
   app.get('/api/rpg/memories', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_memories').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    const { data, error } = await sb.from('rpg_memories').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(200);
     if (error) return dbError(c, 'get_memories', error);
     return c.json({ ok: true, memories: data ?? [] }, 200);
   });
@@ -554,7 +552,7 @@ export function createWorkerApp(
   app.get('/api/rpg/achievements', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_achievements').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_achievements').select('*').eq('user_id', userId).limit(200);
     if (error) return dbError(c, 'get_achievements', error);
     return c.json({ ok: true, achievements: data ?? [] }, 200);
   });
@@ -574,7 +572,7 @@ export function createWorkerApp(
   app.get('/api/rpg/items', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_items').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_items').select('*').eq('user_id', userId).limit(200);
     if (error) return dbError(c, 'get_items', error);
     return c.json({ ok: true, items: data ?? [] }, 200);
   });
@@ -603,7 +601,7 @@ export function createWorkerApp(
   app.get('/api/rpg/cards', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_cards').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_cards').select('*').eq('user_id', userId).limit(200);
     if (error) return dbError(c, 'get_cards', error);
     return c.json({ ok: true, cards: data ?? [] }, 200);
   });
@@ -631,7 +629,7 @@ export function createWorkerApp(
   app.get('/api/rpg/fragments', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_fragments').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_fragments').select('*').eq('user_id', userId).limit(100);
     if (error) return dbError(c, 'get_fragments', error);
     return c.json({ ok: true, fragments: data ?? [] }, 200);
   });
@@ -661,7 +659,7 @@ export function createWorkerApp(
   app.get('/api/rpg/skills', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_skills').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_skills').select('*').eq('user_id', userId).limit(100);
     if (error) return dbError(c, 'get_skills', error);
     return c.json({ ok: true, skills: data ?? [] }, 200);
   });
@@ -691,7 +689,7 @@ export function createWorkerApp(
   app.get('/api/rpg/buildings', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_buildings').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_buildings').select('*').eq('user_id', userId).limit(100);
     if (error) return dbError(c, 'get_buildings', error);
     return c.json({ ok: true, buildings: data ?? [] }, 200);
   });
@@ -719,7 +717,7 @@ export function createWorkerApp(
   app.get('/api/rpg/badges', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_badges').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_badges').select('*').eq('user_id', userId).limit(100);
     if (error) return dbError(c, 'get_badges', error);
     return c.json({ ok: true, badges: data ?? [] }, 200);
   });
@@ -739,7 +737,7 @@ export function createWorkerApp(
   app.get('/api/rpg/titles', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_titles').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_titles').select('*').eq('user_id', userId).limit(100);
     if (error) return dbError(c, 'get_titles', error);
     return c.json({ ok: true, titles: data ?? [] }, 200);
   });
@@ -751,7 +749,7 @@ export function createWorkerApp(
     }
     const sb = makeRpgClient(c);
     if (body.equip) {
-      const { error: eqErr } = await sb.from('rpg_titles').update({ equipped: false }).eq('user_id', userId);
+      const { error: eqErr } = await sb.from('rpg_titles').update({ equipped: false }).eq('user_id', userId).eq('equipped', true);
       if (eqErr) return dbError(c, 'unequip_titles', eqErr);
     }
     const { data, error } = await sb.from('rpg_titles').upsert({ user_id: userId, title_code: body.titleCode.trim(), equipped: body.equip ?? false }, { onConflict: 'user_id,title_code' }).select().single();
@@ -763,7 +761,7 @@ export function createWorkerApp(
   app.get('/api/rpg/milestones', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_milestones').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_milestones').select('*').eq('user_id', userId).limit(100);
     if (error) return dbError(c, 'get_milestones', error);
     return c.json({ ok: true, milestones: data ?? [] }, 200);
   });
@@ -789,7 +787,7 @@ export function createWorkerApp(
   app.get('/api/rpg/commitments', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_commitments').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    const { data, error } = await sb.from('rpg_commitments').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
     if (error) return dbError(c, 'get_commitments', error);
     return c.json({ ok: true, commitments: data ?? [] }, 200);
   });
@@ -850,7 +848,7 @@ export function createWorkerApp(
   app.get('/api/rpg/worldviews', async (c) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_worldviews').select('*').eq('user_id', userId);
+    const { data, error } = await sb.from('rpg_worldviews').select('*').eq('user_id', userId).limit(50);
     if (error) return dbError(c, 'get_worldviews', error);
     return c.json({ ok: true, worldviews: data ?? [] }, 200);
   });
@@ -887,7 +885,7 @@ export function createWorkerApp(
   const handleGetGennieInsights = async (c: any) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_sprite_insights').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    const { data, error } = await sb.from('rpg_sprite_insights').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
     if (error) return dbError(c, 'get_gennie_insights', error);
     return c.json({ ok: true, insights: data ?? [] }, 200);
   };
@@ -925,7 +923,7 @@ export function createWorkerApp(
   app.get('/api/rpg/catalog', async (c) => {
     const theme = (c.req.query('theme') ?? 'omni_origin_default').slice(0, 64);
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('collections_catalog').select('*').eq('theme_id', theme);
+    const { data, error } = await sb.from('collections_catalog').select('*').eq('theme_id', theme).limit(200);
     if (error) return dbError(c, 'get_catalog', error);
     return c.json({ ok: true, items: data ?? [] }, 200);
   });
@@ -944,9 +942,11 @@ export function createWorkerApp(
       'quest_dispatch', 'economy_pulse', 'citadel_layout', 'omnicard_tcg',
       'karma_truth_log', 'second_brain', 'rune_gennie_signal', 'entropy_evolution',
     ];
+    const entries = await Promise.all(
+      allTypes.map(async (type) => [type, await service.queryByType(type)] as const)
+    );
     const result: Record<string, unknown> = {};
-    for (const type of allTypes) {
-      const r = await service.queryByType(type);
+    for (const [type, r] of entries) {
       if (r.isErr()) {
         return c.json({ ok: false, error: r.error }, 500);
       }
@@ -995,8 +995,17 @@ export function createWorkerApp(
       );
     }
 
+    const rawLimit = c.req.query('limit');
+    const rawCursor = c.req.query('cursor');
+    const limit = rawLimit !== undefined ? clampLimit(rawLimit, 500, 1000) : undefined;
+    const cursorNum = rawCursor !== undefined ? Number(rawCursor) : undefined;
+    const cursorTimestamp = cursorNum !== undefined && Number.isFinite(cursorNum) ? cursorNum : undefined;
+
     const service = new SyncService(storageFactory(c.env));
-    const listRes = await service.queryByType(entityType as EntityType);
+    const listRes = await service.queryByType(
+      entityType as EntityType,
+      limit !== undefined || cursorTimestamp !== undefined ? { limit, cursorTimestamp } : undefined
+    );
 
     return listRes.match(
       (items) => {

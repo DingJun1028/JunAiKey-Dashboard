@@ -14,9 +14,17 @@ export interface VectorMatch {
   readonly similarity: number;
 }
 
+export interface ListByTypeOptions {
+  readonly limit?: number;
+  readonly cursorTimestamp?: number;
+}
+
 export interface SyncStorage {
   put<K extends EntityType>(record: Immutable<EntityEnvelopeMap[K]>): Promise<Result<void, DomainError>>;
-  listByType<K extends EntityType>(entityType: K): Promise<Result<readonly Immutable<EntityEnvelopeMap[K]>[], DomainError>>;
+  listByType<K extends EntityType>(
+    entityType: K,
+    options?: ListByTypeOptions
+  ): Promise<Result<readonly Immutable<EntityEnvelopeMap[K]>[], DomainError>>;
   searchByEmbedding?(
     embedding: readonly number[],
     options?: { entityType?: EntityType; threshold?: number; count?: number }
@@ -51,8 +59,9 @@ export class SyncService {
    * 依 entityType 讀取單表多實體集合（編譯期自動收窄型別）
    */
   async queryByType<K extends EntityType>(
-    entityType: K
+    entityType: K,
+    options?: ListByTypeOptions
   ): Promise<Result<readonly Immutable<EntityEnvelopeMap[K]>[], DomainError>> {
-    return this.storage.listByType(entityType);
+    return this.storage.listByType(entityType, options);
   }
 }

@@ -1,13 +1,12 @@
-import { createClient } from '@supabase/supabase-js';
 import { ok, err, type Result } from 'neverthrow';
-import type { SyncStorage } from './syncService';
+import { createWorkersSupabaseClient, clampLimit } from './services/supabase';
+import type { ListByTypeOptions, SyncStorage, VectorMatch } from './syncService';
 import type {
   EntityType,
   EntityEnvelopeMap,
   Immutable,
   DomainError,
 } from './domain/registry';
-import type { VectorMatch } from './syncService';
 
 export interface SupabaseStorageConfig {
   readonly url: string;
@@ -32,9 +31,7 @@ export function createSupabaseStorage(
   injectedClient?: any
 ): SyncStorage {
   const table = config.tableName ?? 'omniesggo_master';
-  const supabase = injectedClient ?? createClient(config.url, config.serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const supabase = injectedClient ?? createWorkersSupabaseClient(config.url, config.serviceRoleKey);
 
   return {
     async put<K extends EntityType>(
@@ -113,14 +110,23 @@ export function createSupabaseStorage(
     },
 
     async listByType<K extends EntityType>(
-      entityType: K
+      entityType: K,
+      options?: ListByTypeOptions
     ): Promise<Result<readonly Immutable<EntityEnvelopeMap[K]>[], DomainError>> {
       try {
-        const { data, error } = await supabase
+        const limit = clampLimit(options?.limit, 500, 1000);
+        let query = supabase
           .from(table)
           .select('id, entity_type, origin, timestamp, meta')
-          .eq('entity_type', entityType)
-          .order('timestamp', { ascending: false });
+          .eq('entity_type', entityType);
+
+        if (typeof options?.cursorTimestamp === 'number' && Number.isFinite(options.cursorTimestamp)) {
+          query = query.lt('timestamp', options.cursorTimestamp);
+        }
+
+        const { data, error } = await query
+          .order('timestamp', { ascending: false })
+          .limit(limit);
 
         if (error) {
           return err({

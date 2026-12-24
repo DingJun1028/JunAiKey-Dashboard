@@ -1,7 +1,8 @@
 import { Result, ok, err } from 'neverthrow';
 import type { DomainError } from './domain/registry';
 import { AiService } from './aiService';
-import { createClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createWorkersSupabaseClient } from './services/supabase';
 import {
   type ModuleId,
   type ModuleHealth,
@@ -23,16 +24,14 @@ export class JunAiKeyService {
   private moduleHealth: Map<ModuleId, ModuleHealth> = new Map();
   private taskFlows: Map<string, TaskFlow> = new Map();
   private readonly ai: AiService;
-  private readonly supabase: ReturnType<typeof createClient> | null;
+  private readonly supabase: SupabaseClient | null;
 
     private healthLoaded = false;
 
   constructor(aiService?: AiService, supabaseUrl?: string, supabaseKey?: string) {
     this.ai = aiService ?? new AiService({});
     if (supabaseUrl && supabaseKey) {
-      this.supabase = createClient(supabaseUrl, supabaseKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
+      this.supabase = createWorkersSupabaseClient(supabaseUrl, supabaseKey);
     } else {
       this.supabase = null;
     }
@@ -64,7 +63,8 @@ export class JunAiKeyService {
       const { data, error } = await (this.supabase as any)
         .from('omniesggo_master')
         .select('id, meta')
-        .eq('entity_type', 'module_health');
+        .eq('entity_type', 'module_health')
+        .limit(50);
       if (error || !data) return;
       for (const row of data as Array<{ id: string; meta: Record<string, unknown> }>) {
         const meta = row.meta;
@@ -384,7 +384,8 @@ export class JunAiKeyService {
         if (data.memoryTypes && data.memoryTypes.length > 0) {
           // Supabase 不支援 array contains 直接過濾，先載入再過濾
         }
-        const { data: rows, error } = await query.order('timestamp', { ascending: false }).limit(50);
+        const fetchLimit = Math.min(Math.max(limit * 3, 20), 100);
+        const { data: rows, error } = await query.order('timestamp', { ascending: false }).limit(fetchLimit);
         if (!error && rows) {
           const typedRows = rows as Array<{ id: string; meta: Record<string, unknown>; timestamp: number }>;
           for (const row of typedRows) {
