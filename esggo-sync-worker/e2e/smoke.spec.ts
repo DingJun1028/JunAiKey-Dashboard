@@ -362,6 +362,10 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
     await page.getByTestId('knowledge-clone-submit').click();
     await expect(page.getByTestId('knowledge-clone-answer')).toBeVisible({ timeout: 8000 });
 
+    // Exercise follow-up chip to verify multi-turn context increments to 2 turns
+    await page.getByRole('button', { name: /拆解成 3 個可執行步驟/ }).click();
+    await expect(page.getByText(/清除脈絡（2 輪）/)).toBeVisible({ timeout: 8000 });
+
     // Save insight back into OmniNote
     await page.getByTestId('knowledge-clone-save-note').click();
 
@@ -375,7 +379,7 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
     // Switch back to OmniNote and verify multi-turn memory persisted across tab switches
     await page.locator('.citadel-bottom-nav button').nth(5).click();
     await page.locator('button[title="萬能筆記 OmniNote 第二大腦"]').click();
-    await expect(page.getByText(/清除脈絡（1 輪）/)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/清除脈絡（2 輪）/)).toBeVisible({ timeout: 5000 });
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);

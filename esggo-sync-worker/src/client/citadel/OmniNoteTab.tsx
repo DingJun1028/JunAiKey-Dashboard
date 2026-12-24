@@ -233,8 +233,8 @@ export function OmniNoteTab({
     setDraftTags([]);
   };
 
-  const handleAskClone = async () => {
-    const q = cloneQuery.trim();
+  const handleAskClone = async (overrideQuery?: string) => {
+    const q = (overrideQuery ?? cloneQuery).trim();
     if (!q || cloneThinking) return;
     setCloneThinking(true);
     try {
@@ -246,12 +246,26 @@ export function OmniNoteTab({
         saveCloneHistory(next);
         return next;
       });
-      setCloneQuery('');
+      if (!overrideQuery) setCloneQuery('');
       onCloneQueried();
     } finally {
       setCloneThinking(false);
     }
   };
+
+  const cloneQuickPrompts = useMemo(() => {
+    const prompts: string[] = [];
+    const topTag = tagStats[0]?.tag;
+    const latestNote = state.omniNotes[0];
+    if (topTag) {
+      prompts.push(`總結我智庫中 ${topTag} 的核心原則`);
+    }
+    if (latestNote) {
+      prompts.push(`根據「${latestNote.title.slice(0, 14)}」規劃今日行動`);
+    }
+    prompts.push('找出我目前第二大腦的知識複利關聯');
+    return prompts.slice(0, 3);
+  }, [tagStats, state.omniNotes]);
 
   const handleSaveCloneInsightAsNote = () => {
     if (!cloneAnswer) return;
@@ -551,6 +565,21 @@ export function OmniNoteTab({
           </button>
         </div>
 
+        <div className="flex flex-wrap gap-1" data-testid="knowledge-clone-quick-prompts">
+          {cloneQuickPrompts.map((qp, idx) => (
+            <button
+              key={qp}
+              type="button"
+              disabled={cloneThinking}
+              onClick={() => void handleAskClone(qp)}
+              className="text-[9.5px] citadel-sans px-2 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--ink-muted)] hover:border-[var(--gold-dark)] hover:text-[var(--gold-dark)] disabled:opacity-40"
+              data-testid={`knowledge-clone-chip-${idx}`}
+            >
+              💡 {qp}
+            </button>
+          ))}
+        </div>
+
         {cloneAnswer && (
           <div
             className="rounded-lg bg-[rgba(236,226,204,0.5)] border border-[var(--gold)] p-2.5 space-y-2"
@@ -629,6 +658,20 @@ export function OmniNoteTab({
                   ✨ 交給 OmniGennie 深化
                 </button>
               )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1 pt-1">
+              <span className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">追問：</span>
+              {['拆解成 3 個可執行步驟', '還有哪些盲點或風險？'].map((followUp) => (
+                <button
+                  key={followUp}
+                  type="button"
+                  disabled={cloneThinking}
+                  onClick={() => void handleAskClone(followUp)}
+                  className="text-[9.5px] citadel-sans px-1.5 py-0.5 rounded border border-[var(--border-line)] bg-[#fffdf7] text-[var(--accent-dark)] hover:border-[var(--accent)] disabled:opacity-40"
+                >
+                  ↪ {followUp}
+                </button>
+              ))}
             </div>
           </div>
         )}
