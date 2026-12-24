@@ -50,8 +50,9 @@
 - **10 大獨創機制 (`omniInnovations.ts` / `InnovationsPanel.tsx`)**：熵減煉金爐、效價天氣、跨分頁/跨裝置接力、語音轉 TCG 卡牌、業力時間軸、非同步協力週 Boss、AI 代理分派、生理節律難度調諧器、實體聖物深層連結 (`?relic=`)、SVG 五維戰報卡 (`5T-XXXXXXXX` 浮水印)。
 
 ### 4. 九欄對稱導覽、萬能精靈聊天室與 `CollapsibleDeckCard` 介面系統
-- **九欄對稱導覽 (`OmniCitadelApp.tsx`)**：將原本側欄＋5 分頁重構為「4 頁 + 中央『萬能精靈』主鍵 + 4 頁」的單頁聚焦導覽（`Alt+1`–`Alt+9`），移除重複側邊欄 (`.citadel-side-outer`)。
+- **九欄對稱導覽 (`OmniCitadelApp.tsx`)**：將原本側欄＋5 分頁重構為「4 頁 + 中央『萬能精靈』主鍵 + 4 頁」的單頁聚焦導覽（`Alt+1`–`Alt+9`），移除重複側邊欄 (`.citadel-side-outer`)，並在各分頁頂部提供 `omnigennie-bridge-bar` 直達萬能精靈對話。
 - **萬能精靈 AI 聊天室 (`gennie`, `Alt+5`)**：整合全盤戰術雷達 4 顆快捷晶片、Workers AI SSE 串流回覆（自動串接 Workers AI `@cf/baai/bge-base-en-v1.5` + pgvector 語意記憶檢索），支援 `/junaikey locks`（七鎖健檢）與 `/junaikey audit`（5T 稽核快篩），每則回覆附帶「複製 / 轉任務 / 存智庫 / 銘刻」4 鍵操作。
+- **全自動萬能知識分身 (`OmniNoteTab.tsx` + `rpgStore.ts` + `index.ts`)**：支援單筆與批次 (`syncAllSecondBrainNotesToCloud`) 同步觸發 `POST /api/sync` 自動 768 維向量化、`POST /api/search/semantic` 與 `POST /api/search/backfill`、`cloneHistory` 多輪脈絡與相似度引述、一鍵「沉澱為新 OmniNote / 轉為 Quest / 交給 OmniGennie 深化」，以及 Workers Cron (`0 16 * * *`) `runScheduledEntropyAlchemy` 自動蒸餾 `entropy_evolution`。
 - **摺疊卡片集合 UI (`citadel/CollapsibleDeckCard.tsx`)**：所有工作區卡片支援單卡收合/展開與頂部「全部收合 / 全部展開」，搭配「8 大貨幣狀態列」收合持久化與 `Ctrl+K` 指令面板整合。
 
 ---
@@ -61,7 +62,7 @@
 1. **強型別單一真理來源與共享契約**：`src/shared/contracts/apiContracts.ts` 與 `src/domain/registry.ts` 同時驅動前後端 TypeBox 驗證與 JSON Schema 相容性閘門。
 2. **模組化 Edge 路由 (`src/routes/*`)**：將原本單體 `worker.ts` 拆分為 `gennie.ts`、`junaikey.ts`、`rpgAlchemy.ts`、`saas.ts` 與 `telemetry.ts` 五個高內聚 Hono 子路由。
 3. **7 道自動化品質閘門 (`verify-all.mjs`)**：每次建置必檢全域 `.ts/.tsx` TypeScript 嚴格型別、Vitest 5 單元與邊界測試、Tailwind CSS、Vite 7 React、Schema 基線/現況/相容性。
-4. **16 項 Playwright E2E 與 RWD 防線 (`e2e/smoke.spec.ts`)**：涵蓋 API 401/SaaS 守衛、`os.html` 與 `index.html` 在 `mobile (390x844)` / `tablet (768x1024)` / `desktop (1280x800)` 的零水平溢出檢查、9 分頁中央 OmniGennie AI 聊天室（含 `/junaikey locks` 與 `/junaikey audit`）互動流程，以及貨幣列/`CollapsibleDeckCard` 收合持久化與指令面板測試。
+4. **17 項 Playwright E2E 與 RWD 防線 (`e2e/smoke.spec.ts`)**：涵蓋 API 401/SaaS 守衛、`os.html` 與 `index.html` 在 `mobile (390x844)` / `tablet (768x1024)` / `desktop (1280x800)` 的零水平溢出檢查、9 分頁中央 OmniGennie AI 聊天室（含 `/junaikey locks` 與 `/junaikey audit`）互動流程、貨幣列/`CollapsibleDeckCard` 收合持久化、戰報卡匯出，以及 `OmniNote` 知識分身多輪反芻與 `OmniGennie` 串聯測試。
 5. **邊緣安全防禦與可觀測性**：CORS 白名單、JWT 驗票、Durable Objects 限流、128KB Payload 限制、全域安全 HTTP 標頭、`wrangler.toml` `[observability]` 結構化日誌與追蹤、`supabase.ts` Workers 專用 Client（`AbortSignal.timeout` + 安全重試）、Supabase `migration.sql` 複合/GIN 索引與 `SET search_path` 強化，以及生產/開發依賴零漏洞。
 6. **PWA 離線優先與跨平台 CI/CD**：`sw.js` Network-first 程式碼更新與 Background Sync，搭配 GitHub Actions 自動建置部署至 GitHub Pages 與 Cloudflare Workers。
 7. **完整文件化**：[README.md](../README.md)、[冒險者手冊](./ADVENTURER_MANUAL.md)、[API 文件](./API.md) 與 [開發者指南](./DEVELOPER_GUIDE.md) 同步對齊現行程式碼庫。
