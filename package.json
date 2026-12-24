@@ -18,6 +18,8 @@
     "deploy": "npm --prefix esggo-sync-worker run deploy",
     "junaikey:awaken": "call \"C:\\Program Files\\Git\\bin\\bash.exe\" scripts/junaikey.sh awaken",
     "junaikey:doctor": "call \"C:\\Program Files\\Git\\bin\\bash.exe\" scripts/junaikey.sh doctor",
+    "junaikey:e2e": "npm run test:e2e",
+    "junaikey:loop": "node scripts/junaikey-loop.mjs",
     "env:sync": "node scripts/sync-env.mjs"
   }
 }
