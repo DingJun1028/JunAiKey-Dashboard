@@ -21,4 +21,7 @@ export default {
       message.ack();
     }
   },
+  async scheduled(event: ScheduledEvent, _env: Env, _ctx: ExecutionContext): Promise<void> {
+    console.log(JSON.stringify({ level: 'info', event: 'entropy_alchemy_cron', cron: event.cron, scheduledTime: event.scheduledTime }));
+  },
 };

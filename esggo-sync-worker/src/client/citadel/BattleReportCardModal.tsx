@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { computeLevelInfo, computeSpriteEvolution, getTodayKey, resolveWorldview, type RpgAppState } from '../rpgStore';
 import { getArtifactById, getEnvCardById } from '../tcgRealityCatalog';
 import { computeDomainSync } from '../tcgRealityEngine';
+import { buildChronicleRadarPoints, computeChronicle5THash } from '../omniInnovations';
 import type { CitadelLocale } from '../citadelI18n';
 
 interface BattleReportCardModalProps {
@@ -54,6 +55,20 @@ export function buildBattleReportCardSvg(state: RpgAppState, todayStr = getToday
       </g>`;
     })
     .join('');
+
+  const radarPts = buildChronicleRadarPoints(
+    {
+      str: 10 + delivered * 2,
+      vit: 10 + state.pomodoroCount * 2,
+      int: 10 + state.omniNotes.length * 2,
+      wis: 10 + state.streak * 3,
+      luk: 10 + state.shards,
+    },
+    286,
+    126,
+    26
+  );
+  const hashWatermark = computeChronicle5THash(`${todayStr}|${state.xp}|${delivered}|${state.streak}`);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 504" width="360" height="504">
   <defs>
@@ -122,10 +137,18 @@ export function buildBattleReportCardSvg(state: RpgAppState, todayStr = getToday
   <text x="46" y="416" font-size="10" font-family="Noto Sans TC, sans-serif" fill="#2a241c">寶具槽：${escapeXml(relic ? `${relic.glyph} ${relic.name}` : '未裝備')}</text>
   <text x="46" y="433" font-size="9.5" font-family="Noto Sans TC, sans-serif" fill="#6e604b">番茄遠征 ${state.pomodoroCount} 趟 · 萬能筆記 ${state.omniNotes.length} 篇 · 魂能 ${state.soulEnergy}/9</text>
 
-  <!-- 底部母牌序號 -->
+  <!-- 五維屬性微型雷達圖 -->
+  <g>
+    <circle cx="286" cy="126" r="26" fill="none" stroke="#c9a14a" stroke-width="0.7" opacity="0.45"/>
+    <circle cx="286" cy="126" r="14" fill="none" stroke="#c9a14a" stroke-width="0.5" opacity="0.35"/>
+    <polygon points="${radarPts}" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="1.4"/>
+    <text x="286" y="160" text-anchor="middle" font-size="7.5" font-family="monospace" fill="#6e604b">5-STAT RADAR</text>
+  </g>
+
+  <!-- 底部母牌序號與 5T 雜湊水印 -->
   <line x1="44" y1="456" x2="316" y2="456" stroke="#c9a14a" stroke-width="1" opacity="0.65"/>
-  <text x="46" y="470" font-size="9" font-family="monospace" font-weight="700" fill="#8f6b28">OMNI-CORE-01 · v8.0</text>
-  <text x="314" y="470" text-anchor="end" font-size="9" font-family="Noto Sans TC, sans-serif" font-weight="700" fill="#6e604b">63×88 ART NOUVEAU EDITION</text>
+  <text x="46" y="470" font-size="8.5" font-family="monospace" font-weight="700" fill="#8f6b28">OMNI-CORE-01 · ${hashWatermark}</text>
+  <text x="314" y="470" text-anchor="end" font-size="8.5" font-family="Noto Sans TC, sans-serif" font-weight="700" fill="#6e604b">5T VERIFIED</text>
 </svg>`;
 }
 

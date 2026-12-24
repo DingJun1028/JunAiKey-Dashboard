@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { InnovationsPanel } from './citadel/InnovationsPanel';
+import { computeValenceWeather, parseRelicDeepLink } from './omniInnovations';
 import {
   ACHIEVEMENT_DEFS,
   type CatalogItem,
@@ -413,6 +415,27 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [rewardBurst, setRewardBurst] = useState<string | null>(null);
   const [isLayoutLocked, setIsLayoutLocked] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // NFC/QR 實體聖物深層連結 + Service Worker Background Sync 監聽
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const relic = parseRelicDeepLink(window.location.search);
+    if (relic?.type === 'lamp') {
+      setOrderLampTimerMode('pomodoro');
+      setOrderLampOpen(true);
+    } else if (relic?.type === 'quest') {
+      setTab('quests');
+    } else if (relic?.type === 'vault') {
+      setTab('seals');
+    }
+    const onSwMessage = (ev: MessageEvent) => {
+      if (ev.data?.type === 'OMNI_BG_SYNC_FLUSH') {
+        setToast('🔄 背景同步已喚醒，正在與雲端對齊資料');
+      }
+    };
+    navigator.serviceWorker?.addEventListener?.('message', onSwMessage);
+    return () => navigator.serviceWorker?.removeEventListener?.('message', onSwMessage);
+  }, []);
   const [cloudReady, setCloudReady] = useState(false);
   const [lastPulled, setLastPulled] = useState<readonly CatalogItem[]>([]);
   const [kernelReport, setKernelReport] = useState<ExNihiloKernelReport | null>(null);
@@ -2782,11 +2805,21 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     { key: 'seals', icon: 'icon-nav-vault', label: locale === 'en' ? tc('navVault', locale) : wv.vocab.seals, shortcut: 'Alt+5' },
   ];
 
+  const valenceWeather = useMemo(
+    () =>
+      computeValenceWeather(
+        state.valence ?? 0.2,
+        state.quests.filter((q) => q.status === 'done').length / Math.max(1, state.quests.length)
+      ),
+    [state.valence, state.quests]
+  );
+
   return (
     <div
       className="citadel-shell px-1.5 sm:px-3 pt-1.5 pb-2"
       data-form={currentForm.id}
       data-playmat={playmatView ? 'true' : 'false'}
+      data-weather={valenceWeather.mode}
     >
       {/* 頂部全域單排極簡快捷列（嚴格單排 flex-nowrap，次要設定收納於 ⋯ 彈層，確保桌機與手機皆永不換行） */}
       <div className="citadel-stage mx-auto mb-1.5 flex items-center justify-between gap-2 px-0.5 flex-nowrap relative z-30">
@@ -3931,6 +3964,23 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       {tc('cardsLabel', locale)} • {runeResonance.socketedCount} {tc('runesLabel', locale)}
                     </div>
                   </div>
+
+                  {/* 萬能創新工坊（10 項原創系統引擎整合） */}
+                  <InnovationsPanel
+                    state={state}
+                    onCreateQuestFromVoice={(title, quadrant, tag) => {
+                      setState((prev) => addQuest(prev, `${title} ${tag}`.trim(), quadrant));
+                    }}
+                    onGrantAlchemyReward={(xp, shards, message) => {
+                      setState((prev) => ({
+                        ...prev,
+                        xp: prev.xp + xp,
+                        shards: prev.shards + shards,
+                      }));
+                      showToast(message);
+                    }}
+                    onShowToast={showToast}
+                  />
                   </>
                   )}
 

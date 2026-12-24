@@ -66,6 +66,8 @@
   .conn { display:flex; align-items:center; gap:4px; font-size:11px; }
   .conn .dot { width:8px; height:8px; border-radius:50%; background:#ef4444; }
   .conn.on .dot { background:#22c55e; }
+  /* Offline fallback utility classes when Tailwind CDN is unreachable */
+  #icons { display:flex; flex-wrap:wrap; gap:8px; padding:16px; align-content:flex-start; }
   @media (max-width:768px) {
     .start-menu { width:calc(100vw - 16px); bottom:calc(54px + env(safe-area-inset-bottom)); }
     .app-grid { grid-template-columns:repeat(3,1fr); }

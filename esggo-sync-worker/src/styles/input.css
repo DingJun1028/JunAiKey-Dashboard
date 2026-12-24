@@ -95,13 +95,25 @@
   max-width: 840px;
 }
 
-@media (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
+  .citadel-frame-outer,
+  .citadel-shell[data-playmat="true"] .citadel-frame-outer {
+    max-width: 740px;
+    margin: 0 auto;
+    border-radius: 18px 18px 14px 14px;
+    padding: 4px;
+    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    min-height: 0;
+  }
+}
+
+@media (max-width: 767px) {
   .citadel-frame-outer,
   .citadel-shell[data-playmat="true"] .citadel-frame-outer {
     max-width: 100%;
     border-radius: 16px 16px 12px 12px;
     padding: 3px;
-    height: calc(100dvh - 52px);
+    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }

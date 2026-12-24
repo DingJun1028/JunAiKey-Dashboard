@@ -886,6 +886,96 @@ export function createWorkerApp(
     );
   });
 
+  // ---- 萬能精靈 (OmniSprite) SSE 串流端點 ----
+  app.post('/api/sprite/think/stream', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    if (!validateSpriteThink.Check(raw)) {
+      return c.json(
+        { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid sprite prompt payload' } },
+        400
+      );
+    }
+
+    const ai = new AiService({ ai: c.env.AI });
+    const systemPrompt = [
+      '你是 JunAiKey《萬能元鑰・始源》RPG 生產力系統的全盤戰術 AI「萬能精靈 (OmniSprite)」。',
+      `使用者精力效價: ${raw.valence}｜待辦: ${raw.pendingTaskCount}｜滯留: ${raw.staleInboxCount}`,
+    ].join('\n');
+    const result = await ai.generateText(`${systemPrompt}\n\n使用者提問：${raw.prompt}`, { maxTokens: 420 });
+    const fullText = result.text || '已收到你的狀態，建議先完成手邊最關鍵的一件事。';
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        const chunks = fullText.match(/.{1,12}/gs) ?? [fullText];
+        for (const chunk of chunks) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ chunk })}\n\n`));
+        }
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ done: true, model: result.model, timestamp: Date.now() })}\n\n`)
+        );
+        controller.close();
+      },
+    });
+
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      },
+    });
+  });
+
+  // ---- 熵減煉金術 (Entropy Alchemy) ----
+  app.post('/api/rpg/entropy-alchemy', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const staleCount = typeof body?.staleCount === 'number' ? Math.max(0, Math.floor(body.staleCount)) : 0;
+    const action = body?.action === 'split_micro' ? 'split_micro' : 'transmute_dust';
+    const dustReward = action === 'transmute_dust' ? Math.max(10, staleCount * 8) : Math.max(5, staleCount * 4);
+    const xpReward = Math.max(15, staleCount * 12);
+    return c.json(
+      Object.freeze({
+        ok: true,
+        action,
+        staleCount,
+        dustReward,
+        xpReward,
+        alchemyId: `alc-${Date.now()}`,
+        timestamp: Date.now(),
+      }),
+      200
+    );
+  });
+
+  // ---- JunAiKey 代理分身派遣 (Agent Dispatch) ----
+  app.post('/api/rpg/agent-dispatch', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const missionTitle = typeof body?.missionTitle === 'string' ? body.missionTitle.trim() : '';
+    const targetAgent = typeof body?.targetAgent === 'string' ? body.targetAgent.trim() : 'OmniResearcher';
+    if (!missionTitle) {
+      return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing missionTitle' } }, 400);
+    }
+    const ai = new AiService({ ai: c.env.AI });
+    const result = await ai.generateText(
+      `你是 ${targetAgent}，請針對任務「${missionTitle}」產出 3 點精簡可執行的戰利品摘要報告（繁體中文）。`,
+      { maxTokens: 260 }
+    );
+    return c.json(
+      Object.freeze({
+        ok: true,
+        missionId: `msn-${Date.now()}`,
+        targetAgent,
+        missionTitle,
+        reportSummary: result.text || `已完成「${missionTitle}」初步情報彙整，建議拆分為 3 個行動步驟。`,
+        xpReward: 35,
+        timestamp: Date.now(),
+      }),
+      200
+    );
+  });
+
   // 查詢任務流程結果
   app.get('/api/junaikey/flow/:requestId', async (c) => {
     const requestId = c.req.param('requestId');

@@ -61,3 +61,16 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+// Background Sync API: flush pending HLC-CRDT IndexedDB queue when online
+self.addEventListener("sync", (event) => {
+  if (event.tag === "omnicitadel-hlc-sync") {
+    event.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+        for (const client of clients) {
+          client.postMessage({ type: "OMNI_BG_SYNC_FLUSH", ts: Date.now() });
+        }
+      })
+    );
+  }
+});

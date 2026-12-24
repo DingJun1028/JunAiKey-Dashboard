@@ -1,6 +1,6 @@
 name = "omniesggo-sync-worker"
 main = "src/index.ts"
-compatibility_date = "2026-12-01"
+compatibility_date = "2025-07-18"
 
 [vars]
 REGION = "ap-east-1"
@@ -28,3 +28,6 @@ class_name = "RateLimiterDO"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RateLimiterDO"]
+
+[triggers]
+crons = ["0 16 * * *"]

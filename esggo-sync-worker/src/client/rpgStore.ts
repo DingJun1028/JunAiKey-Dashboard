@@ -18,6 +18,8 @@ import {
   type WorldviewId,
 } from './rpgCatalog';
 import { canonicalStringify } from '../domain/merkle';
+import { getSupabaseBrowserClient } from './useSupabaseRealtime';
+import { buildCompactCloudSystemContext, generateOmniscientSpriteReply } from './omniSpriteBrain';
 import {
   createInitialLifeOsState,
   hydrateLifeOsState,
@@ -2597,7 +2599,6 @@ async function getCloudToken(): Promise<string | null> {
   const cfg = (window as unknown as { __ESGGO_CONFIG__?: { supabaseAnonKey?: string } }).__ESGGO_CONFIG__;
   if (!cfg?.supabaseAnonKey) return null;
   try {
-    const { getSupabaseBrowserClient } = await import('./useSupabaseRealtime');
     const client = getSupabaseBrowserClient();
     if (!client) return null;
     const { data } = await client.auth.getSession();
@@ -2723,9 +2724,6 @@ export async function askSpriteCloudOrLocal(
   prompt: string,
   state: RpgAppState
 ): Promise<{ reply: string; source: 'workers-ai' | 'local-sprite' }> {
-  const { buildCompactCloudSystemContext, generateOmniscientSpriteReply } = await import(
-    './omniSpriteBrain'
-  );
   const token = await getCloudToken();
   const pendingTaskCount = state.quests.filter((q) => q.status === 'active').length;
   const staleInboxCount = state.quests.filter((q) => q.status === 'active' && q.sealCount > 0).length;
