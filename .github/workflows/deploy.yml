@@ -32,7 +32,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Run TypeScript typecheck
         working-directory: esggo-sync-worker
@@ -63,7 +63,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Deploy Worker via Wrangler
         uses: cloudflare/wrangler-action@v3

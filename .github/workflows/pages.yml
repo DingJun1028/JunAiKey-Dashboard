@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: esggo-sync-worker/package-lock.json
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build Tailwind CSS
         working-directory: esggo-sync-worker
         run: npm run build:css
