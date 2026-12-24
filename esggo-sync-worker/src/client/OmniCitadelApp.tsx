@@ -496,7 +496,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       .join(' ')
       .trim();
     if (sharedText) {
-      setState((prev) => captureSpark(prev, sharedText.slice(0, 140)));
+      setState((prev) => captureSpark(prev, sharedText.slice(0, 140)).state);
       setToast(`📥 已從系統分享擷取靈感：${sharedText.slice(0, 32)}`);
     }
     const onSwMessage = (ev: MessageEvent) => {
@@ -864,9 +864,14 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       const token =
         localStorage.getItem('esggo_auth_token') || localStorage.getItem('supabase_access_token');
       if (!token) return;
+      const apiBase =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+          ? ''
+          : 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
       void indexedDbAdapter.flushOutbox(async (item) => {
         if (!item.endpoint) return true;
-        const res = await fetch(`${API_BASE}${item.endpoint}`, {
+        const res = await fetch(`${apiBase}${item.endpoint}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1820,10 +1825,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const handlePromoteIdeaToQuest = useCallback(
     (title: string, detail: string) => {
       const fullTitle = detail ? `${title} — ${detail.slice(0, 32)}` : title;
-      setState((prev) => {
-        const res = addQuest(prev, fullTitle, 'B', 'q2');
-        return res.state;
-      });
+      setState((prev) => addQuest(prev, { title: fullTitle, xp: 60, slotRow: 'back' }).state);
       playHarmonicChime(740, 0.2);
       showToast(`⚔️ 已將奇思妙想【${title}】化為 2×2 藍圖任務（Q2）！`);
     },
@@ -2919,7 +2921,21 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         label: locale === 'en' ? 'Expand All Feature Cards' : '一鍵展開：全部功能卡片',
         hint: 'Cards',
         keywords: 'expand cards open all 展開 卡片',
-        run: () => setAllCardsCollapsed(false),
+        run: () =>
+          setAllCardsCollapsed(false, [
+            'hub_hero',
+            'hub_domains_sync',
+            'hub_hand',
+            'hub_artifacts',
+            'hub_idle',
+            'hub_fusion',
+            'hub_tactical',
+            'dom_idle',
+            'dom_innov',
+            'starchart_main',
+            'settings_main',
+            'settings_junaikey',
+          ]),
       },
       {
         id: 'collapse-all-cards',
@@ -2927,7 +2943,21 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         label: locale === 'en' ? 'Collapse All Feature Cards' : '一鍵收合：全部功能卡片',
         hint: 'Cards',
         keywords: 'collapse cards fold all 收合 卡片',
-        run: () => setAllCardsCollapsed(true),
+        run: () =>
+          setAllCardsCollapsed(true, [
+            'hub_hero',
+            'hub_domains_sync',
+            'hub_hand',
+            'hub_artifacts',
+            'hub_idle',
+            'hub_fusion',
+            'hub_tactical',
+            'dom_idle',
+            'dom_innov',
+            'starchart_main',
+            'settings_main',
+            'settings_junaikey',
+          ]),
       },
       {
         id: 'truth-lock',
@@ -3686,7 +3716,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         glyph: envCard.glyph,
                         effectTitle: '✦ 戰場增益',
                         effectDesc: `${envCard.buffNote}\n\n◈ 難度規則：${envCard.difficultyNote}`,
-                        realityPower: envCard.strategyAdvice,
+                        realityPower: envCard.advice,
                       }}
                     >
                       <div className="text-[10.5px] citadel-sans text-[var(--ink)] bg-[rgba(0,168,198,0.07)] rounded-lg px-2 py-1.5 leading-snug cursor-pointer">
@@ -4248,7 +4278,13 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   <InnovationsPanel
                     state={state}
                     onCreateQuestFromVoice={(title, quadrant, tag) => {
-                      setState((prev) => addQuest(prev, `${title} ${tag}`.trim(), quadrant));
+                      setState((prev) =>
+                        addQuest(prev, {
+                          title: `${title} ${tag}`.trim(),
+                          xp: quadrant === 'Q1' ? 100 : 60,
+                          slotRow: quadrant === 'Q1' || quadrant === 'Q2' ? 'front' : 'back',
+                        }).state
+                      );
                     }}
                     onGrantAlchemyReward={(xp, shards, message) => {
                       setState((prev) => ({
@@ -4381,7 +4417,13 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     <InnovationsPanel
                       state={state}
                       onCreateQuestFromVoice={(title, quadrant, tag) => {
-                        setState((prev) => addQuest(prev, `${title} ${tag}`.trim(), quadrant));
+                        setState((prev) =>
+                          addQuest(prev, {
+                            title: `${title} ${tag}`.trim(),
+                            xp: quadrant === 'Q1' ? 100 : 60,
+                            slotRow: quadrant === 'Q1' || quadrant === 'Q2' ? 'front' : 'back',
+                          }).state
+                        );
                       }}
                       onGrantAlchemyReward={(xp, shards, message) => {
                         setState((prev) => ({
@@ -4963,7 +5005,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             cloudEmail={cloudUser?.email ?? null}
             onClose={() => setSaasModalOpen(false)}
             onOpenCloudHub={() => setCloudHubOpen(true)}
-            onExportSave={handleExportSave}
+            onExportSave={handleExportJson}
           />
         </Suspense>
       )}
@@ -4991,7 +5033,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               setPrefs(resetPlayerPrefs());
               showToast(locale === 'en' ? 'Preferences reset to defaults' : '↺ 已恢復預設偏好設定');
             }}
-            onExportSave={handleExportSave}
+            onExportSave={handleExportJson}
             onOpenSaas={() => setSaasModalOpen(true)}
           />
         </Suspense>

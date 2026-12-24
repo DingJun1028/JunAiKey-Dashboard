@@ -45,20 +45,20 @@ function buildRagContextSlice(prompt: string, state: RpgAppState): string {
     .toLowerCase()
     .split(/[\s,，。！？、]+/)
     .filter((t) => t.length >= 2);
-  const activeQuests = state.quests.filter((q) => !q.done);
+  const activeQuests = state.quests.filter((q) => q.status === 'active');
   const scoredQuests = activeQuests
     .map((q) => {
       const hay = `${q.title} ${q.description ?? ''}`.toLowerCase();
-      const score = tokens.reduce((acc, tok) => acc + (hay.includes(tok) ? 2 : 0), q.quadrant === 'Q1' ? 1 : 0);
+      const score = tokens.reduce((acc, tok) => acc + (hay.includes(tok) ? 2 : 0), q.slotRow !== 'back' ? 1 : 0);
       return { q, score };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
-    .map(({ q }) => `- [${q.quadrant}] ${q.title}`);
+    .map(({ q }) => `- [${q.slotRow === 'back' ? '後排' : '前排'}] ${q.title}`);
 
   const recentNotes = (state.omniNotes ?? [])
     .slice(0, 3)
-    .map((n) => `- ${n.title}: ${n.content.slice(0, 60)}`);
+    .map((n) => `- ${n.title}: ${(n.summary || n.rawText || '').slice(0, 60)}`);
 
   const parts: string[] = [];
   if (scoredQuests.length > 0) parts.push(`待辦任務:\n${scoredQuests.join('\n')}`);

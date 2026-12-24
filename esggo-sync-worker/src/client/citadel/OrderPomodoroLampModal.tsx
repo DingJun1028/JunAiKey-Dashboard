@@ -106,7 +106,7 @@ export function OrderPomodoroLampModal({
 }: OrderPomodoroLampModalProps) {
   const lampUnlocked = isSystemModuleActive(state, 'order_pomodoro_lamp');
   const envCard = getEnvCardById(state.daily_draw.environment_card_id);
-  const standardMinutes = envCard.focusMinutes ?? 25;
+  const standardMinutes = envCard.focusMinutesOverride ?? 25;
 
   const [timerMode, setTimerMode] = useState<OrderLampTimerMode>(initialTimerMode);
   const [preset, setPreset] = useState<LampPresetId>('order25');

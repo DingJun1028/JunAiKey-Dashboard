@@ -195,7 +195,7 @@ export function LifeTrackerTab({
       if (diff <= statsRangeDays) {
         activeDays += 1;
         rangeXp += d.xp ?? 0;
-        rangeDone += d.questsDone ?? 0;
+        rangeDone += d.quests ?? 0;
         rangePomo += d.pomodoros ?? 0;
       }
     }
