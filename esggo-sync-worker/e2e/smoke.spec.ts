@@ -167,3 +167,61 @@ for (const vp of [
     });
   });
 }
+
+test('collapsible currency bar, card collection toggle, and Command Palette persist cleanly', async ({
+  page,
+}) => {
+  const dismissOnboarding = async () => {
+    const onboardingDialog = page.getByRole('dialog', { name: '萬能元鑰・新藝術漫畫新手啟程導覽' });
+    const appeared = await onboardingDialog
+      .waitFor({ state: 'visible', timeout: 2500 })
+      .then(() => true)
+      .catch(() => false);
+    if (appeared) {
+      const laterBtn = onboardingDialog.getByRole('button', { name: /稍後再讀|關閉|跳過/ }).first();
+      if (await laterBtn.isVisible().catch(() => false)) {
+        await laterBtn.click();
+      } else {
+        await page.keyboard.press('Escape');
+      }
+      await expect(onboardingDialog).toBeHidden({ timeout: 5000 });
+    }
+  };
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.citadel-shell')).toBeVisible({ timeout: 15000 });
+    await dismissOnboarding();
+
+    // 1. Toggle currency bar collapse and verify reload persistence
+    const collapseCurrencyBtn = page.getByRole('button', { name: '收合 8 大貨幣' });
+    await expect(collapseCurrencyBtn).toBeVisible();
+    await collapseCurrencyBtn.click();
+    await expect(page.getByRole('button', { name: '展開 8 大貨幣' })).toBeVisible();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.citadel-shell')).toBeVisible({ timeout: 15000 });
+    await dismissOnboarding();
+    await expect(page.getByRole('button', { name: '展開 8 大貨幣' })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: '展開 8 大貨幣' }).click();
+    await expect(page.getByRole('button', { name: '收合 8 大貨幣' })).toBeVisible();
+
+    // 2. Collapse all feature cards & expand all feature cards
+    const collapseAllBtn = page.getByRole('button', { name: '全部收合' });
+    await expect(collapseAllBtn).toBeVisible();
+    await collapseAllBtn.click();
+    await expect(page.locator('.citadel-deck-card button[aria-expanded="false"]').first()).toBeVisible();
+
+    await page.getByRole('button', { name: '全部展開' }).click();
+    await expect(page.locator('.citadel-deck-card button[aria-expanded="true"]').first()).toBeVisible();
+
+    // 3. Open Command Palette with Ctrl+K and filter currency command
+    await page.keyboard.press('Control+k');
+    const cmdDialog = page.getByRole('dialog');
+    await expect(cmdDialog).toBeVisible({ timeout: 5000 });
+    await cmdDialog.locator('input').fill('貨幣');
+    await expect(cmdDialog.getByText('收合 / 展開：8 大貨幣狀態列')).toBeVisible();
+    await page.keyboard.press('Escape');
+  });
+});

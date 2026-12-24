@@ -1,4 +1,6 @@
-export type ErrorLogLevel = 'error' | 'warn';
+import type { ErrorLogReport } from '../shared/contracts/apiContracts';
+
+export type ErrorLogLevel = ErrorLogReport['level'];
 export type ErrorLogSource =
   | 'react-boundary'
   | 'window-error'

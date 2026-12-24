@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CitadelLocale } from '../citadelI18n';
 import { computeOmniSpriteDiagnosis } from '../omniSpriteBrain';
+import { markPerfEnd, markPerfStart } from '../perfTelemetry';
 import {
   API_BASE,
   askSpriteCloudOrLocal,
@@ -36,6 +37,46 @@ const MAX_CHAT_MESSAGES = 40;
 
 function formatTimeHHMM(d = new Date()): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function buildRagContextSlice(prompt: string, state: RpgAppState): string {
+  const tokens = prompt
+    .toLowerCase()
+    .split(/[\s,，。！？、]+/)
+    .filter((t) => t.length >= 2);
+  const activeQuests = state.quests.filter((q) => !q.done);
+  const scoredQuests = activeQuests
+    .map((q) => {
+      const hay = `${q.title} ${q.description ?? ''}`.toLowerCase();
+      const score = tokens.reduce((acc, tok) => acc + (hay.includes(tok) ? 2 : 0), q.quadrant === 'Q1' ? 1 : 0);
+      return { q, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map(({ q }) => `- [${q.quadrant}] ${q.title}`);
+
+  const recentNotes = (state.omniNotes ?? [])
+    .slice(0, 3)
+    .map((n) => `- ${n.title}: ${n.content.slice(0, 60)}`);
+
+  const parts: string[] = [];
+  if (scoredQuests.length > 0) parts.push(`待辦任務:\n${scoredQuests.join('\n')}`);
+  if (recentNotes.length > 0) parts.push(`近期智庫:\n${recentNotes.join('\n')}`);
+  return parts.join('\n');
+}
+
+function extractProposalLine(text: string): string | null {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  for (const line of lines) {
+    const m = line.match(/^(?:1\.|[-*]\s*\[?\s?\]?|建議(?:優先)?[:：])\s*(.+)$/);
+    if (m && m[1] && m[1].length >= 4) {
+      return m[1].replace(/[*`]/g, '').slice(0, 44);
+    }
+  }
+  return null;
 }
 
 function loadChatHistory(): ChatMessageItem[] {
@@ -150,14 +191,23 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
       setThinking(true);
 
       const isQuickCmd = /^(最佳策略|提示下一步|戰況結算|卡牌解析|解析\s)/i.test(trimmed);
+      const ragSlice = isQuickCmd ? '' : buildRagContextSlice(trimmed, state);
       let finalPrompt = trimmed;
-      if (!isQuickCmd && includeHistory && prevHistory.length > 0) {
-        const historyBlock = prevHistory
-          .map((m) => `${m.role === 'user' ? '玩家' : '萬能精靈'}: ${m.text.slice(0, 240)}`)
-          .join('\n');
-        finalPrompt = `[近期對話紀錄]\n${historyBlock}\n\n[本次提問]\n${trimmed}`.slice(0, 3200);
+      if (!isQuickCmd) {
+        const blocks: string[] = [];
+        if (ragSlice) blocks.push(`[實時玩家脈絡 RAG]\n${ragSlice}`);
+        if (includeHistory && prevHistory.length > 0) {
+          const historyBlock = prevHistory
+            .map((m) => `${m.role === 'user' ? '玩家' : '萬能精靈'}: ${m.text.slice(0, 240)}`)
+            .join('\n');
+          blocks.push(`[近期對話紀錄]\n${historyBlock}`);
+        }
+        if (blocks.length > 0) {
+          finalPrompt = `${blocks.join('\n\n')}\n\n[本次提問]\n${trimmed}`.slice(0, 3400);
+        }
       }
 
+      markPerfStart('gennie_think');
       try {
         const res = await askSpriteCloudOrLocal(finalPrompt, state, (partial) => {
           setMessages((prev) =>
@@ -198,6 +248,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
           )
         );
       } finally {
+        markPerfEnd('gennie_think', 6000);
         setThinking(false);
       }
     },
@@ -398,8 +449,22 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
                     <div className="whitespace-pre-wrap break-words">{msg.text}</div>
                   )}
 
-                  {!isUser && !msg.streaming && msg.text && (
+                  {!isUser && !msg.streaming && msg.text && (() => {
+                    const proposal = extractProposalLine(msg.text);
+                    return (
                     <div className="flex items-center flex-nowrap gap-1 mt-2 pt-1.5 border-t border-[var(--border-line)]/70 overflow-x-auto no-scrollbar">
+                      {proposal && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onCreateQuestFromReply(proposal, msg.text.slice(0, 400));
+                            onShowToast(locale === 'en' ? 'Proposal accepted as quest' : `⚡ 已採納提案：${proposal}`);
+                          }}
+                          className="px-2 py-0.5 rounded-md border border-[var(--accent-dark)] bg-[var(--accent)]/15 hover:bg-[var(--accent)]/25 text-[10px] font-bold text-[var(--accent-dark)] whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          ⚡ 採納提案
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -436,7 +501,8 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
                         ✧ 銘刻
                       </button>
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
             );

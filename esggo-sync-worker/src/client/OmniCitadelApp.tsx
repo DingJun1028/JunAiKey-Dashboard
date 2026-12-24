@@ -170,6 +170,9 @@ import {
   type CitadelLocale,
 } from './citadelI18n';
 import { CompanionPanel, type DeckLens } from './citadel/CompanionPanel';
+import { CollapsibleDeckCard } from './citadel/CollapsibleDeckCard';
+import { indexedDbAdapter } from './indexedDbAdapter';
+import { markPerfEnd, markPerfStart } from './perfTelemetry';
 import { IdleDomainsCard } from './citadel/IdleDomainsCard';
 import {
   OmniIconButton,
@@ -384,6 +387,56 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [oathsSection, setOathsSection] = useState<OathsHubSection>('habits');
   const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
   const [gennieView, setGennieView] = useState<'chat' | 'deck'>('chat');
+  const [currencyCollapsed, setCurrencyCollapsed] = useState<boolean>(() => {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('omnicitadel_currency_collapsed_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [collapsedCards, setCollapsedCards] = useState<Record<string, boolean>>(() => {
+    try {
+      if (typeof localStorage === 'undefined') return {};
+      const raw = localStorage.getItem('omnicitadel_card_collapse_v1');
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const toggleCurrencyCollapsed = useCallback(() => {
+    setCurrencyCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('omnicitadel_currency_collapsed_v1', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+  const toggleCardCollapse = useCallback((cardId: string) => {
+    setCollapsedCards((prev) => {
+      const next = { ...prev, [cardId]: !prev[cardId] };
+      try {
+        localStorage.setItem('omnicitadel_card_collapse_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+  const setAllCardsCollapsed = useCallback((collapsed: boolean, ids: readonly string[]) => {
+    setCollapsedCards((prev) => {
+      const next = { ...prev };
+      for (const id of ids) next[id] = collapsed;
+      try {
+        localStorage.setItem('omnicitadel_card_collapse_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [saasModalOpen, setSaasModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -825,10 +878,25 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         setOnboardingOpen(true);
         return;
       }
+      markPerfStart(`tab_${target}`);
       setTab(target);
+      window.requestAnimationFrame(() => markPerfEnd(`tab_${target}`, 600));
     },
     [isTabUnlocked, showToast, state.onboardingStage]
   );
+
+  // 非阻塞背景 IndexedDB 快照備份（降低主執行緒 localStorage 風險）
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void indexedDbAdapter.saveSnapshot('omnikey_rpg_app_v4_mirror', {
+        savedAt: Date.now(),
+        xp: state.xp,
+        questCount: state.quests.length,
+        collectionCount: Object.keys(state.collection ?? {}).length,
+      });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [state.xp, state.quests.length, state.collection]);
 
   // 全站卡牌長按放大由系統神具【OM01-015 全視之鏡】實時控制：裝備即啟動，拔掉即消失！
   const cardZoomUnlocked = isSystemModuleActive(state, 'card_zoom');
@@ -2856,6 +2924,30 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         run: handleAutoOrganize,
       },
       {
+        id: 'toggle-currency-bar',
+        glyph: '🪙',
+        label: locale === 'en' ? 'Toggle 8-Currency Status Bar' : '收合 / 展開：8 大貨幣狀態列',
+        hint: 'UI',
+        keywords: 'currency bar collapse expand 貨幣 收合 展開',
+        run: toggleCurrencyCollapsed,
+      },
+      {
+        id: 'expand-all-cards',
+        glyph: '⊞',
+        label: locale === 'en' ? 'Expand All Feature Cards' : '一鍵展開：全部功能卡片',
+        hint: 'Cards',
+        keywords: 'expand cards open all 展開 卡片',
+        run: () => setAllCardsCollapsed(false),
+      },
+      {
+        id: 'collapse-all-cards',
+        glyph: '⊟',
+        label: locale === 'en' ? 'Collapse All Feature Cards' : '一鍵收合：全部功能卡片',
+        hint: 'Cards',
+        keywords: 'collapse cards fold all 收合 卡片',
+        run: () => setAllCardsCollapsed(true),
+      },
+      {
         id: 'truth-lock',
         glyph: '🔐',
         label: locale === 'en' ? 'Seal SHA-256 Merkle Truth Lock' : '執行：Merkle 真相鎖封印',
@@ -3249,59 +3341,82 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </div>
               </div>
 
-              {/* Row 2：極簡 8 貨幣狀態列（僅顯示 8 種核心貨幣） */}
+              {/* Row 2：左靠攏可收合 8 貨幣狀態列 */}
               <div
-                className="min-w-0 max-w-full grid grid-cols-8 gap-1 text-[10px] citadel-sans font-bold tabular-nums"
+                className="min-w-0 max-w-full flex items-center justify-start gap-1 flex-wrap text-[10px] citadel-sans font-bold tabular-nums"
                 aria-label="8 大核心貨幣狀態列"
               >
-                <span
-                  className="px-1 py-0.5 rounded-full border border-cyan-500/70 bg-cyan-50 text-cyan-900 text-center truncate"
-                  title={`元素水晶 ${state.elementalCrystals}/${CRYSTAL_MAX_CAP}（在線回復：${energyNextSec}s）`}
+                <button
+                  type="button"
+                  onClick={toggleCurrencyCollapsed}
+                  aria-expanded={!currencyCollapsed}
+                  aria-label={currencyCollapsed ? '展開 8 大貨幣' : '收合 8 大貨幣'}
+                  className="px-1.5 py-0.5 rounded-full border border-[var(--gold-dark)] bg-[#fffdf7] text-[var(--gold-dark)] cursor-pointer hover:bg-[#f6edda] shrink-0"
+                  title={currencyCollapsed ? '展開全部 8 種貨幣' : '收合貨幣列'}
                 >
-                  💎{state.elementalCrystals}
-                </span>
-                <span
-                  className="px-1 py-0.5 rounded-full border border-indigo-400/70 bg-indigo-50 text-indigo-900 text-center truncate"
-                  title={`精靈法力 ${state.spriteMana}/${MANA_MAX_CAP}`}
-                >
-                  🔷{state.spriteMana}
-                </span>
-                <span
-                  className="px-1 py-0.5 rounded-full border border-amber-400/70 bg-amber-50 text-amber-900 text-center truncate"
-                  title="萬能元素碎片"
-                >
-                  ✨{state.omniElementShards}
-                </span>
-                <span
-                  className="px-1 py-0.5 rounded-full border border-violet-400/70 bg-violet-50 text-violet-900 text-center truncate"
-                  title="星盤碎片"
-                >
-                  🌠{state.starChartShards}
-                </span>
-                <span
-                  className="px-1 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--gold-dark)] text-center truncate"
-                  title={`星輝 ${state.starlight}/9`}
-                >
-                  ✦{state.starlight}
-                </span>
-                <span
-                  className="px-1 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-purple-800 text-center truncate"
-                  title={`魂能 ${state.soulEnergy}/9`}
-                >
-                  ◈{state.soulEnergy}
-                </span>
-                <span
-                  className="px-1 py-0.5 rounded-full border border-amber-500/60 bg-[#fffaf0] text-amber-900 text-center truncate"
-                  title={`碎片貨幣 ${state.shards}`}
-                >
-                  🪙{state.shards}
-                </span>
-                <span
-                  className="px-1 py-0.5 rounded-full border border-emerald-500/60 bg-emerald-50 text-emerald-900 text-center truncate"
-                  title={`神域產能 ${Math.floor(state.idleDomains.energy)}`}
-                >
-                  ⚡{Math.floor(state.idleDomains.energy)}
-                </span>
+                  {currencyCollapsed ? '🪙 8幣 ▸' : '🪙 ▾'}
+                </button>
+                {currencyCollapsed ? (
+                  <>
+                    <span className="px-1.5 py-0.5 rounded-full border border-cyan-500/70 bg-cyan-50 text-cyan-900 shrink-0">
+                      💎{state.elementalCrystals}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full border border-amber-500/60 bg-[#fffaf0] text-amber-900 shrink-0">
+                      🪙{state.shards}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-cyan-500/70 bg-cyan-50 text-cyan-900 shrink-0"
+                      title={`元素水晶 ${state.elementalCrystals}/${CRYSTAL_MAX_CAP}（在線回復：${energyNextSec}s）`}
+                    >
+                      💎{state.elementalCrystals}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-indigo-400/70 bg-indigo-50 text-indigo-900 shrink-0"
+                      title={`精靈法力 ${state.spriteMana}/${MANA_MAX_CAP}`}
+                    >
+                      🔷{state.spriteMana}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-amber-400/70 bg-amber-50 text-amber-900 shrink-0"
+                      title="萬能元素碎片"
+                    >
+                      ✨{state.omniElementShards}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-violet-400/70 bg-violet-50 text-violet-900 shrink-0"
+                      title="星盤碎片"
+                    >
+                      🌠{state.starChartShards}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--gold-dark)] shrink-0"
+                      title={`星輝 ${state.starlight}/9`}
+                    >
+                      ✦{state.starlight}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-purple-800 shrink-0"
+                      title={`魂能 ${state.soulEnergy}/9`}
+                    >
+                      ◈{state.soulEnergy}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-amber-500/60 bg-[#fffaf0] text-amber-900 shrink-0"
+                      title={`碎片貨幣 ${state.shards}`}
+                    >
+                      🪙{state.shards}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-full border border-emerald-500/60 bg-emerald-50 text-emerald-900 shrink-0"
+                      title={`神域產能 ${Math.floor(state.idleDomains.energy)}`}
+                    >
+                      ⚡{Math.floor(state.idleDomains.energy)}
+                    </span>
+                  </>
+                )}
               </div>
             </header>
 
@@ -3337,15 +3452,37 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </div>
               )}
 
-              {/* 1. 主堡中樞 (Hub — 新手期逐步開放減壓排版；完成教學後完整展開) */}
+              {/* 1. 主堡中樞 (Hub — 卡片集合式多層次結構，支援一鍵收合與展開) */}
               {tab === 'hub' && (() => {
                 const hubStage = state.onboardingCompleted ? 6 : (state.onboardingStage ?? 1);
                 const equippedModules = Array.isArray(state.equipped_artifacts.system_modules)
                   ? state.equipped_artifacts.system_modules
                   : [];
                 const pendingRemindersCount = (state.reminders ?? []).filter((r) => !r.done).length;
+                const hubCardIds = ['hub_hero', 'hub_domains_sync', 'hub_hand', 'hub_artifacts', 'hub_idle', 'hub_fusion', 'hub_tactical'];
                 return (
                 <div className="citadel-fade space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] citadel-sans font-bold text-[var(--gold-dark)]">
+                      🗂 卡片集合總覽
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setAllCardsCollapsed(false, hubCardIds)}
+                        className="citadel-btn-ghost !py-0.5 !px-2 !text-[10px]"
+                      >
+                        ⊞ 全部展開
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAllCardsCollapsed(true, hubCardIds)}
+                        className="citadel-btn-ghost !py-0.5 !px-2 !text-[10px]"
+                      >
+                        ⊟ 全部收合
+                      </button>
+                    </div>
+                  </div>
                   {/* 新藝術漫畫新手逐步解鎖橫幅 */}
                   {!state.onboardingCompleted ? (
                     <button
@@ -3377,8 +3514,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     </button>
                   ) : null}
 
-                  {/* 新藝術英雄銘牌（荷米斯頭像 + 等級進度 + 五大 RPG 素質 + 每日校準） */}
-                  <div className="citadel-hero-plaque space-y-2">
+                  {/* 新藝術英雄銘牌（多層次可收合卡片） */}
+                  <CollapsibleDeckCard
+                    id="hub_hero"
+                    title={wv.companionName}
+                    glyph={spriteEvo.stageGlyph}
+                    badge={`Lv.${levelInfo.level}`}
+                    collapsed={Boolean(collapsedCards['hub_hero'])}
+                    onToggle={toggleCardCollapse}
+                    accent
+                  >
+                  <div className="space-y-2">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -3488,9 +3634,18 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </button>
                     </div>
                   </div>
+                  </CollapsibleDeckCard>
 
-                  {/* 四神域維度同調星盤（第 4 話以上顯示，避免第 1~3 話畫面過載） */}
+                  {/* 四神域維度同調星盤（第 4 話以上顯示） */}
                   {hubStage >= 4 && (
+                  <CollapsibleDeckCard
+                    id="hub_domains_sync"
+                    title="四神域同調"
+                    glyph="🗺"
+                    badge={`${domainSync.count}/4`}
+                    collapsed={Boolean(collapsedCards['hub_domains_sync'])}
+                    onToggle={toggleCardCollapse}
+                  >
                   <div className="grid grid-cols-4 gap-1.5">
                     {domainSync.items.map((d) => (
                       <button
@@ -3514,15 +3669,20 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </button>
                     ))}
                   </div>
+                  </CollapsibleDeckCard>
                   )}
 
-                  {/* v8.0 今日戰場環境效果 ＋ 策略破局手牌（第 2 話以上或已校準即顯示；長按 0.4 秒放大 63×88 卡面！） */}
+                  {/* v8.0 今日戰場環境效果 ＋ 策略破局手牌 */}
                   {(hubStage >= 2 || checkedInToday) && (
-                  <div className="citadel-panel space-y-2 border-[var(--accent)]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--gold-dark)]">
-                        🃏 今日手牌（{state.daily_draw.hand_card_ids.filter((id) => !state.daily_draw.used_cards.includes(id)).length}/{state.daily_draw.hand_card_ids.length}）
-                      </span>
+                  <CollapsibleDeckCard
+                    id="hub_hand"
+                    title="今日戰場與手牌"
+                    glyph="🃏"
+                    badge={`${state.daily_draw.hand_card_ids.filter((id) => !state.daily_draw.used_cards.includes(id)).length}/${state.daily_draw.hand_card_ids.length}`}
+                    collapsed={Boolean(collapsedCards['hub_hand'])}
+                    onToggle={toggleCardCollapse}
+                    accent
+                    headerAction={
                       <button
                         type="button"
                         onClick={() => trySwitchTab('quests')}
@@ -3530,7 +3690,9 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       >
                         四象限 ›
                       </button>
-                    </div>
+                    }
+                  >
+                  <div className="space-y-2">
                     <LongPressZoomCard
                       card={{
                         code: envCard.id,
@@ -3605,23 +3767,29 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       })}
                     </div>
                   </div>
+                  </CollapsibleDeckCard>
                   )}
 
-                  {/* v8.0 神器專屬武裝槽 ＋ 四大熱插拔系統神具模組（裝備即開啟功能；拔掉即消失！） */}
+                  {/* v8.0 神器專屬武裝槽 ＋ 四大熱插拔系統神具模組 */}
                   {hubStage >= 3 && (
-                  <div className="citadel-panel space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--gold-dark)]">
-                        ⚔️ 神器＆神具插槽
-                      </span>
+                  <CollapsibleDeckCard
+                    id="hub_artifacts"
+                    title="神器＆神具插槽"
+                    glyph="⚔️"
+                    badge={`${equippedModules.length}/${SYSTEM_MODULE_ARTIFACTS.length}`}
+                    collapsed={Boolean(collapsedCards['hub_artifacts'])}
+                    onToggle={toggleCardCollapse}
+                    headerAction={
                       <button
                         type="button"
                         onClick={() => setEquipModalSlot('module')}
                         className="text-[10.5px] citadel-sans font-bold text-[var(--accent-dark)] cursor-pointer hover:underline"
                       >
-                        🧩 插拔神具 ({equippedModules.length}/{SYSTEM_MODULE_ARTIFACTS.length}) ›
+                        插拔 ›
                       </button>
-                    </div>
+                    }
+                  >
+                  <div className="space-y-2">
                     <div className="grid grid-cols-2 gap-1.5">
                       <LongPressZoomCard
                         card={
@@ -3842,29 +4010,39 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </button>
                     </div>
                   </div>
+                  </CollapsibleDeckCard>
                   )}
 
-                  {/* v9.0 四大神域建設＆被動放置引擎（第 5 話以上顯示） */}
+                  {/* v9.0 四大神域建設＆被動放置引擎 */}
                   {hubStage >= 5 && (
-                  <IdleDomainsCard
-                    state={state}
-                    onCollectBuffer={handleCollectIdleBuffer}
-                    onUpgradeDomain={handleUpgradeIdleDomain}
-                    onSimulateOffline={handleSimulateOffline}
-                  />
+                  <CollapsibleDeckCard
+                    id="hub_idle"
+                    title="四大神域建築"
+                    glyph="🏛️"
+                    badge={`⚡${Math.floor(state.idleDomains.energy)}`}
+                    collapsed={Boolean(collapsedCards['hub_idle'])}
+                    onToggle={toggleCardCollapse}
+                  >
+                    <IdleDomainsCard
+                      state={state}
+                      onCollectBuffer={handleCollectIdleBuffer}
+                      onUpgradeDomain={handleUpgradeIdleDomain}
+                      onSimulateOffline={handleSimulateOffline}
+                    />
+                  </CollapsibleDeckCard>
                   )}
 
-                  {/* 雙神合體週期大專案（第 4 話以上顯示） */}
+                  {/* 雙神合體週期大專案 */}
                   {hubStage >= 4 && (
-                  <div className="citadel-panel space-y-2 border-[var(--gold)] bg-gradient-to-br from-[#fffdf8] to-[#f8efe0]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--gold-dark)] truncate">
-                        {fusionPreset.glyph} 雙神合體：{fusionPreset.name}
-                      </span>
-                      <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[#fffdf7] border border-[var(--gold)] text-[var(--accent-dark)] shrink-0 tabular-nums">
-                        {state.dualFusion.daysCompleted}/{fusionPreset.targetDays} 日 · 覺醒×{state.dualFusion.awakenedCount}
-                      </span>
-                    </div>
+                  <CollapsibleDeckCard
+                    id="hub_fusion"
+                    title={`雙神合體：${fusionPreset.name}`}
+                    glyph={fusionPreset.glyph}
+                    badge={`${state.dualFusion.daysCompleted}/${fusionPreset.targetDays}日`}
+                    collapsed={Boolean(collapsedCards['hub_fusion'])}
+                    onToggle={toggleCardCollapse}
+                  >
+                  <div className="space-y-2">
                     <div className="flex gap-1 overflow-x-auto pb-0.5">
                       {DUAL_FUSION_PRESETS.map((p) => (
                         <button
@@ -3917,6 +4095,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       })()}
                     </div>
                   </div>
+                  </CollapsibleDeckCard>
                   )}
 
                   {/* DC01-033 萬用加密導航終端：神器解鎖之「晨間預覽雷達」 */}
@@ -3938,9 +4117,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     </div>
                   )}
 
-                  {/* 中樞戰術控制台（第 4 話以上顯示） */}
+                  {/* 中樞戰術控制台 */}
                   {hubStage >= 4 && (
-                  <div className="citadel-panel !py-2 space-y-1.5 text-[10.5px] citadel-sans">
+                  <CollapsibleDeckCard
+                    id="hub_tactical"
+                    title="戰術控制台"
+                    glyph="⚡"
+                    badge={state.sideboardMode === 'holiday' ? '假日備牌' : '平日牌組'}
+                    collapsed={Boolean(collapsedCards['hub_tactical'])}
+                    onToggle={toggleCardCollapse}
+                  >
+                  <div className="space-y-1.5 text-[10.5px] citadel-sans">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1">
                         <span className="font-bold text-[var(--gold-dark)]">⚡ 超載：</span>
@@ -4002,10 +4189,11 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         onClick={() => setBattleCardOpen(true)}
                         className="px-2.5 py-0.5 rounded-md border border-[var(--gold-dark)] bg-gradient-to-r from-[#fffdf7] to-[#efe3c4] font-bold text-[var(--gold-dark)] cursor-pointer hover:brightness-95"
                       >
-                        🎴 鑄造 63×88 成就戰報卡
+                        🎴 鑄造戰報卡
                       </button>
                     </div>
                   </div>
+                  </CollapsibleDeckCard>
                   )}
 
                   {/* 每日筆記 × 月曆 × 提醒 × 萬能筆記 入口卡（第 5 話以上顯示） */}
@@ -4159,39 +4347,78 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </Suspense>
               )}
 
-              {/* 4. 神域建設與創新工坊 */}
+              {/* 4. 神域建設與創新工坊（多層次可收合卡片集合） */}
               {tab === 'domains' && (
                 <div className="citadel-fade space-y-2.5">
-                  <IdleDomainsCard
-                    state={state}
-                    onCollectBuffer={handleCollectIdleBuffer}
-                    onUpgradeDomain={handleUpgradeIdleDomain}
-                    onSimulateOffline={handleSimulateOffline}
-                  />
-                  <InnovationsPanel
-                    state={state}
-                    onCreateQuestFromVoice={(title, quadrant, tag) => {
-                      setState((prev) => addQuest(prev, `${title} ${tag}`.trim(), quadrant));
-                    }}
-                    onGrantAlchemyReward={(xp, shards, message) => {
-                      setState((prev) => ({
-                        ...prev,
-                        xp: prev.xp + xp,
-                        shards: prev.shards + shards,
-                      }));
-                      showToast(message);
-                    }}
-                    onUpdateRaidBoss={(boss) => {
-                      setState((prev) => ({ ...prev, weeklyRaidBoss: boss }));
-                    }}
-                    onRecordDispatch={(entry) => {
-                      setState((prev) => ({
-                        ...prev,
-                        agentDispatches: [entry, ...(prev.agentDispatches ?? [])].slice(0, 10),
-                      }));
-                    }}
-                    onShowToast={showToast}
-                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] citadel-sans font-bold text-[var(--gold-dark)]">
+                      🏛 神域與創新卡片組
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setAllCardsCollapsed(false, ['dom_idle', 'dom_innov'])}
+                        className="citadel-btn-ghost !py-0.5 !px-2 !text-[10px]"
+                      >
+                        ⊞ 全部展開
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAllCardsCollapsed(true, ['dom_idle', 'dom_innov'])}
+                        className="citadel-btn-ghost !py-0.5 !px-2 !text-[10px]"
+                      >
+                        ⊟ 全部收合
+                      </button>
+                    </div>
+                  </div>
+                  <CollapsibleDeckCard
+                    id="dom_idle"
+                    title="四大神域建築"
+                    glyph="🏛️"
+                    badge={`⚡${Math.floor(state.idleDomains.energy)}`}
+                    collapsed={Boolean(collapsedCards['dom_idle'])}
+                    onToggle={toggleCardCollapse}
+                    accent
+                  >
+                    <IdleDomainsCard
+                      state={state}
+                      onCollectBuffer={handleCollectIdleBuffer}
+                      onUpgradeDomain={handleUpgradeIdleDomain}
+                      onSimulateOffline={handleSimulateOffline}
+                    />
+                  </CollapsibleDeckCard>
+                  <CollapsibleDeckCard
+                    id="dom_innov"
+                    title="萬能創新工坊"
+                    glyph="⚙️"
+                    collapsed={Boolean(collapsedCards['dom_innov'])}
+                    onToggle={toggleCardCollapse}
+                  >
+                    <InnovationsPanel
+                      state={state}
+                      onCreateQuestFromVoice={(title, quadrant, tag) => {
+                        setState((prev) => addQuest(prev, `${title} ${tag}`.trim(), quadrant));
+                      }}
+                      onGrantAlchemyReward={(xp, shards, message) => {
+                        setState((prev) => ({
+                          ...prev,
+                          xp: prev.xp + xp,
+                          shards: prev.shards + shards,
+                        }));
+                        showToast(message);
+                      }}
+                      onUpdateRaidBoss={(boss) => {
+                        setState((prev) => ({ ...prev, weeklyRaidBoss: boss }));
+                      }}
+                      onRecordDispatch={(entry) => {
+                        setState((prev) => ({
+                          ...prev,
+                          agentDispatches: [entry, ...(prev.agentDispatches ?? [])].slice(0, 10),
+                        }));
+                      }}
+                      onShowToast={showToast}
+                    />
+                  </CollapsibleDeckCard>
                 </div>
               )}
 
@@ -4330,50 +4557,56 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               {/* 7. 英雄星盤與血誓同盟 */}
               {tab === 'starchart' && (
                 <div className="citadel-fade space-y-2.5">
-                  <div className="citadel-hero-plaque space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[var(--gold-dark)] truncate">
-                          🌌 {locale === 'en' ? 'Hero Star Chart' : '四大神域英雄星盤'}
-                        </div>
-                        <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)] mt-0.5 truncate">
-                          {activeAllyFaction
-                            ? `${activeAllyFaction.glyph} 同盟軍旗：${activeAllyFaction.shortName}`
-                            : '尚未締結血誓同盟軍旗'}
-                        </div>
-                      </div>
+                  <CollapsibleDeckCard
+                    id="starchart_main"
+                    glyph="🌌"
+                    title={locale === 'en' ? 'Hero Star Chart' : '四大神域英雄星盤'}
+                    badge={`${starNodesCount} 節點`}
+                    collapsedSummary={activeAllyFaction ? activeAllyFaction.shortName : `碎片 ${state.starChartShards}`}
+                    collapsed={Boolean(collapsedCards['starchart_main'])}
+                    onToggle={toggleCardCollapse}
+                    accent
+                    headerAction={
                       <button
                         type="button"
                         onClick={() => setStarChartOpen(true)}
-                        className="citadel-btn-accent !py-1.5 !px-3 !text-xs shrink-0"
+                        className="citadel-btn-accent !py-1 !px-2.5 !text-[11px] shrink-0"
                       >
                         開啟星盤 ›
                       </button>
-                    </div>
-                    <div className="grid grid-cols-5 gap-1.5 pt-1">
-                      {(['str', 'vit', 'int', 'wis', 'luk'] as const).map((k) => {
-                        const m = HERO_STAT_META[k];
-                        return (
-                          <div
-                            key={k}
-                            className="rounded-lg border border-[var(--border-line)] bg-[#fffdf7] py-1.5 px-1 text-center"
-                          >
-                            <div className="text-[9px] citadel-sans font-bold" style={{ color: m.color }}>
-                              {m.glyph} {m.code}
+                    }
+                  >
+                    <div className="space-y-2">
+                      <div className="text-[10.5px] citadel-sans text-[var(--ink-muted)] truncate">
+                        {activeAllyFaction
+                          ? `${activeAllyFaction.glyph} 同盟軍旗：${activeAllyFaction.shortName}`
+                          : '尚未締結血誓同盟軍旗'}
+                      </div>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {(['str', 'vit', 'int', 'wis', 'luk'] as const).map((k) => {
+                          const m = HERO_STAT_META[k];
+                          return (
+                            <div
+                              key={k}
+                              className="rounded-lg border border-[var(--border-line)] bg-[#fffdf7] py-1.5 px-1 text-center"
+                            >
+                              <div className="text-[9px] citadel-sans font-bold" style={{ color: m.color }}>
+                                {m.glyph} {m.code}
+                              </div>
+                              <div className="text-xs font-bold text-[var(--ink)] tabular-nums mt-0.5">
+                                {state.heroStats?.[k] ?? 10}
+                              </div>
                             </div>
-                            <div className="text-xs font-bold text-[var(--ink)] tabular-nums mt-0.5">
-                              {state.heroStats?.[k] ?? 10}
-                            </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
+                      <div className="flex items-center justify-between text-[10.5px] citadel-sans text-[var(--ink-muted)] pt-1 border-t border-[var(--border-line)]">
+                        <span>✨ 萬能元素碎片：{state.omniElementShards}</span>
+                        <span>🌠 星盤碎片：{state.starChartShards}</span>
+                        <span>⭐ 已點亮節點：{starNodesCount}</span>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between text-[10.5px] citadel-sans text-[var(--ink-muted)] pt-1 border-t border-[var(--border-line)]">
-                      <span>✨ 萬能元素碎片：{state.omniElementShards}</span>
-                      <span>🌠 星盤碎片：{state.starChartShards}</span>
-                      <span>⭐ 已點亮節點：{starNodesCount}</span>
-                    </div>
-                  </div>
+                  </CollapsibleDeckCard>
                 </div>
               )}
 
@@ -4415,10 +4648,16 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
               {/* 9. 系統中心與玩家偏好 */}
               {tab === 'settings' && (
                 <div className="citadel-fade space-y-2.5">
-                  <div className="citadel-panel space-y-2">
-                    <div className="text-xs font-bold text-[var(--gold-dark)]">
-                      ⚙ {locale === 'en' ? 'System Center' : '系統中心與偏好'}
-                    </div>
+                  <CollapsibleDeckCard
+                    id="settings_main"
+                    glyph="⚙"
+                    title={locale === 'en' ? 'System Center' : '系統中心與偏好'}
+                    badge={difficultyDef.name}
+                    collapsedSummary={`${locale === 'en' ? 'EN' : '繁中'} · ${soundOn ? '音效開' : '靜音'}`}
+                    collapsed={Boolean(collapsedCards['settings_main'])}
+                    onToggle={toggleCardCollapse}
+                    accent
+                  >
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -4477,7 +4716,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                         📤 匯入還原
                       </button>
                     </div>
-                  </div>
+                  </CollapsibleDeckCard>
                 </div>
               )}
             </main>

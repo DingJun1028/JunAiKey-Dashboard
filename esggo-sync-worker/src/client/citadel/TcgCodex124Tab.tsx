@@ -133,8 +133,36 @@ export function TcgCodex124Tab({
     [inspectedCard]
   );
 
+  const rarityTelemetry = useMemo(() => {
+    const ownedCards = TCG_MASTER_124.filter((c) => isCardOwnedInCollection(state.collection, c.id));
+    const avgCost =
+      ownedCards.length > 0
+        ? (ownedCards.reduce((sum, c) => sum + c.manaCost, 0) / ownedCards.length).toFixed(1)
+        : '0.0';
+    const highRarityOwned = ownedCards.filter((c) => c.rarity === 'SEC' || c.rarity === 'UR' || c.rarity === 'SSR').length;
+    return {
+      ownedCount: ownedCards.length,
+      totalCount: TCG_MASTER_124.length,
+      pct: Math.round((ownedCards.length / Math.max(1, TCG_MASTER_124.length)) * 100),
+      avgCost,
+      highRarityOwned,
+    };
+  }, [state.collection]);
+
   return (
     <div className="citadel-fade space-y-3">
+      {/* 124 卡牌平衡與收集遙測條 */}
+      <div className="citadel-panel !py-2 !px-3 flex flex-wrap items-center justify-between gap-2 text-[10.5px] citadel-sans">
+        <span className="font-bold text-[var(--gold-dark)]">
+          📊 圖鑑收集率：{rarityTelemetry.ownedCount}/{rarityTelemetry.totalCount}（{rarityTelemetry.pct}%）
+        </span>
+        <div className="flex items-center gap-2 text-[var(--ink-muted)] tabular-nums">
+          <span>高階卡 (SSR+)：{rarityTelemetry.highRarityOwned}</span>
+          <span>·</span>
+          <span>平均費用：{rarityTelemetry.avgCost} 費</span>
+        </div>
+      </div>
+
       {/* 星輝召喚門：消耗星輝抽取 OmniCard_TCG */}
       {onStarlightSummon && (
         <StarlightSummonGate
