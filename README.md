@@ -8,6 +8,7 @@
 
 - **Web App (GitHub Pages)**: https://dingjun1028.github.io/JunAiKey-Dashboard/
 - **Edge API (Cloudflare Workers)**: https://omniesggo-sync-worker.dingjunhong1028.workers.dev
+- **冒險者手冊**: `docs/ADVENTURER_MANUAL.md`
 - **健康檢查**: `GET https://omniesggo-sync-worker.dingjunhong1028.workers.dev/health`
 
 ---
