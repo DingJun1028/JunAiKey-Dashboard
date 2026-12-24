@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>隱私權政策 (Privacy Policy)｜OmniCitadel JunAiKey</title>
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; background: #12100d; color: #f3ead8; margin: 0; padding: 32px 16px; line-height: 1.75; }
+    main { max-width: 780px; margin: 0 auto; background: #1b1813; border: 1px solid rgba(212,175,55,0.28); border-radius: 16px; padding: 32px; }
+    h1, h2 { color: #ebd49a; }
+    a { color: #38d6cf; }
+    .meta { font-size: 13px; color: #b7aa92; margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="./index.html">← 返回 OmniCitadel Live App</a></p>
+    <h1>隱私權政策 (Privacy Policy)</h1>
+    <p class="meta">生效日期：2026-12-24 ｜ 適用服務：JunAiKey OmniCitadel SaaS WebApp &amp; Edge API</p>
+
+    <h2>1. 我們蒐集與處理的資料</h2>
+    <ul>
+      <li><strong>帳號識別資料</strong>：當您選擇透過 Supabase Auth 登入雲端同步時，僅儲存您的電子郵件與加密 JWT 識別碼 (`user_id`)。</li>
+      <li><strong>生產力與 RPG 狀態資料</strong>：任務、習慣、OmniNote 筆記、異界符文設定與卡牌收藏，預設採離線優先儲存於您的瀏覽器 (`localStorage` / `IndexedDB`)；登入後經 TypeBox 驗證同步至受 RLS (Row Level Security) 隔離的 Supabase `omniesggo_master` 資料表。</li>
+      <li><strong>錯誤診斷與可觀測性日誌</strong>：僅記錄非敏感的系統錯誤訊息、來源模組與時間戳記，用於排查故障與提升穩定性。</li>
+    </ul>
+
+    <h2>2. Cloudflare Workers AI 處理原則</h2>
+    <p>當您主動使用 OmniGennie 戰術雷達、OmniNote 編撰或知識分身問答時，僅傳送當次提問與精簡系統脈絡至 Cloudflare Workers AI (`@cf/meta/llama-3.2-3b-instruct`) 進行即時推理，不用於第三方廣告追蹤。</p>
+
+    <h2>3. 5T 資料主權：可匯出、可清除與 RLS 隔離</h2>
+    <ul>
+      <li><strong>資料可攜權</strong>：您可隨時於 App 內匯出完整 JSON 存檔或透過 `/api/sync/export` 匯出個人資料。</li>
+      <li><strong>清除權</strong>：您可隨時清除本地瀏覽器儲存與錯誤日誌，或聯絡系統管理員刪除雲端租戶資料。</li>
+    </ul>
+  </main>
+</body>
+</html>

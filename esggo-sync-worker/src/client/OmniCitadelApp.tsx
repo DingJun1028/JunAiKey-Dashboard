@@ -244,6 +244,19 @@ const TcgEquipModal = lazy(() =>
 const BattleReportCardModal = lazy(() =>
   import('./citadel/BattleReportCardModal').then((m) => ({ default: m.BattleReportCardModal }))
 );
+const SaasAccountModal = lazy(() =>
+  import('./citadel/SaasAccountModal').then((m) => ({ default: m.SaasAccountModal }))
+);
+const SystemSettingsModal = lazy(() =>
+  import('./citadel/SystemSettingsModal').then((m) => ({ default: m.SystemSettingsModal }))
+);
+import {
+  applyPlayerPrefsToDom,
+  loadPlayerPrefs,
+  resetPlayerPrefs,
+  savePlayerPrefs,
+  type PlayerPreferences,
+} from './playerPrefs';
 import type { User } from '@supabase/supabase-js';
 import {
   getCloudAutoSyncEnabled,
@@ -342,15 +355,22 @@ interface OmniCitadelAppProps {
 
 export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [state, setState] = useState<RpgAppState>(() => loadRpgState());
+  const [prefs, setPrefs] = useState<PlayerPreferences>(() => {
+    const loaded = loadPlayerPrefs();
+    applyPlayerPrefsToDom(loaded);
+    return loaded;
+  });
   const [locale, setLocaleState] = useState<CitadelLocale>(() => getCitadelLocale());
   const [soundOn, setSoundOnState] = useState<boolean>(() => getSoundEnabled());
-  const [tab, setTab] = useState<CitadelTab>('hub');
+  const [tab, setTab] = useState<CitadelTab>(() => prefs.defaultTab);
   const [vaultSubTab, setVaultSubTab] = useState<VaultSubTab>('runes');
   const [chronicleSubTab, setChronicleSubTab] = useState<ChronicleSubTab>('daily');
   const [oathsSection, setOathsSection] = useState<OathsHubSection>('habits');
   const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
   const [mobileDeckOpen, setMobileDeckOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [saasModalOpen, setSaasModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [iconGuideOpen, setIconGuideOpen] = useState(false);
   const [guideHighlightIcon, setGuideHighlightIcon] = useState<OmniIconName | null>(null);
   const [equipModalSlot, setEquipModalSlot] = useState<ArtifactEquipSlot | null>(null);
@@ -3240,6 +3260,24 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                   >
                     {difficultyDef.glyph}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSaasModalOpen(true)}
+                    className="px-1.5 py-0.5 rounded-full border border-[var(--accent)] bg-[rgba(0,168,198,0.1)] text-[var(--accent-dark)] font-bold cursor-pointer hover:brightness-95"
+                    title={locale === 'en' ? 'SaaS Account, Plan & Compliance' : 'SaaS 租戶帳號、方案與合規'}
+                    aria-label="SaaS 方案與帳號"
+                  >
+                    SaaS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(true)}
+                    className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--ink)] font-bold cursor-pointer hover:brightness-95"
+                    title={locale === 'en' ? 'System Settings & Preferences' : '系統設置與玩家偏好中心'}
+                    aria-label="系統設置與玩家偏好"
+                  >
+                    ⚙
+                  </button>
                 </div>
               </div>
             </header>
@@ -4438,6 +4476,49 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             locale={locale}
             onClose={() => setBattleCardOpen(false)}
             onShowToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {/* SaaS 租戶帳號、方案配額與合規中心 */}
+      {saasModalOpen && (
+        <Suspense fallback={null}>
+          <SaasAccountModal
+            open={saasModalOpen}
+            locale={locale}
+            cloudEmail={cloudUser?.email ?? null}
+            onClose={() => setSaasModalOpen(false)}
+            onOpenCloudHub={() => setCloudHubOpen(true)}
+            onExportSave={handleExportSave}
+          />
+        </Suspense>
+      )}
+
+      {/* 系統設置與玩家偏好中心 */}
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SystemSettingsModal
+            open={settingsOpen}
+            locale={locale}
+            soundOn={soundOn}
+            difficultyLabel={`${difficultyDef.glyph} ${difficultyDef.name} (${difficultyDef.rewardMult}×)`}
+            focusVow={state.focusVow}
+            prefs={prefs}
+            onClose={() => setSettingsOpen(false)}
+            onToggleLocale={handleToggleLocale}
+            onToggleSound={handleToggleSound}
+            onCycleDifficulty={handleCycleDifficultyMode}
+            onChangeFocusVow={(vow) => setState((prev) => ({ ...prev, focusVow: vow }))}
+            onUpdatePrefs={(next) => {
+              setPrefs(savePlayerPrefs(next));
+              showToast(locale === 'en' ? 'Preferences saved' : '✓ 已儲存玩家偏好設定');
+            }}
+            onResetPrefs={() => {
+              setPrefs(resetPlayerPrefs());
+              showToast(locale === 'en' ? 'Preferences reset to defaults' : '↺ 已恢復預設偏好設定');
+            }}
+            onExportSave={handleExportSave}
+            onOpenSaas={() => setSaasModalOpen(true)}
           />
         </Suspense>
       )}

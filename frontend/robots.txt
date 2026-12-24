@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dingjun1028.github.io/JunAiKey-Dashboard/sitemap.xml

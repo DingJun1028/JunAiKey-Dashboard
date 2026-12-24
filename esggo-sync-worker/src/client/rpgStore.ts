@@ -79,7 +79,9 @@ import {
 export const STORAGE_KEY = 'omnikey_rpg_app_v4';
 export const LEGACY_V3_KEY = 'omnikey_all_in_one_v3';
 export const BRIDGE_STORAGE_KEY = 'omnikey_unified_bridge_v1';
-const API_BASE = 'https://sync.esggo.co';
+export const API_BASE =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ||
+  'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
 
 export interface QuestStep {
   readonly id: string;
@@ -2798,7 +2800,7 @@ export function playHarmonicChime(freq = 528, dur = 0.24): void {
   }
 }
 
-async function getCloudToken(): Promise<string | null> {
+export async function getCloudToken(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
   const cfg = (window as unknown as { __ESGGO_CONFIG__?: { supabaseAnonKey?: string } }).__ESGGO_CONFIG__;
   if (!cfg?.supabaseAnonKey) return null;
