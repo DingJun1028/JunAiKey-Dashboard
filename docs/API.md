@@ -21,7 +21,8 @@
 | `POST` | `/api/sync` | JWT | 寫入或更新單筆統一實體（TypeBox AOT 驗證 + `Object.freeze()` 寫入 `omniesggo_master`） |
 | `GET` | `/api/sync/:entityType` | JWT | 依 8 大 `entityType` 查詢單表集合 |
 | `GET` | `/api/sync/export` | JWT | 匯出完整同步資料快照 |
-| `POST` | `/api/search` | JWT | 語意與結構化檢索 |
+| `POST` | `/api/search` | JWT | 768 維向量輸入之 pgvector 語意檢索 |
+| `POST` | `/api/search/semantic` | JWT | 接收純文字 `SemanticSearchRequest`，由 Workers AI (`@cf/baai/bge-base-en-v1.5`) 生成向量並執行 pgvector 語意檢索 |
 
 ---
 

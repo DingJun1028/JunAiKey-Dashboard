@@ -34,4 +34,11 @@ describe('openapi contract', () => {
     expect(spec).toContain('/api/rpg/gennie/realize:');
     expect(spec).toContain('/api/rpg/catalog:');
   });
+
+  it('declares /api/search/semantic endpoint and schemas', () => {
+    expect(spec).toContain('/api/search/semantic:');
+    expect(spec).toContain('operationId: textSemanticSearch');
+    expect(spec).toContain('SemanticSearchRequest:');
+    expect(spec).toContain('SemanticSearchResponse:');
+  });
 });

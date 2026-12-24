@@ -291,6 +291,55 @@ paths:
         '500':
           description: 搜尋失敗
 
+  /api/search/semantic:
+    post:
+      summary: Workers AI 文字語意向量檢索
+      description: 接收純文字查詢，透過 Cloudflare Workers AI (`@cf/baai/bge-base-en-v1.5`) 生成 768 維 embedding 向量，再呼叫 Supabase `match_omniesggo_entities` RPC 回傳相似度排序的實體集合。
+      operationId: textSemanticSearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticSearchRequest'
+      responses:
+        '200':
+          description: 文字語意檢索成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SemanticSearchResponse'
+        '400':
+          description: 請求格式錯誤（query 不可為空）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 缺少或無效的 Supabase Auth JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: pgvector 檢索失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: 儲存層不支援語意檢索
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Cloudflare Workers AI 綁定不可用或無法生成向量
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/gennie/think:
     post:
       summary: 萬能精靈（OmniGennie）邊緣 AI 推理
@@ -853,3 +902,41 @@ components:
           additionalProperties: true
         similarity:
           type: number
+
+    SemanticSearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        entityType:
+          $ref: '#/components/schemas/EntityType'
+        threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+        count:
+          type: integer
+          minimum: 1
+          maximum: 50
+
+    SemanticSearchResponse:
+      type: object
+      required: [ok, query, model, count, results]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        query:
+          type: string
+        model:
+          type: string
+          example: '@cf/baai/bge-base-en-v1.5'
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VectorMatch'
