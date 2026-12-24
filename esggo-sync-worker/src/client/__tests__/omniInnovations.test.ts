@@ -12,6 +12,13 @@ import {
   parseVoiceToTcgBlueprint,
   scanStaleQuests,
 } from '../omniInnovations';
+import {
+  computeLevelInfo,
+  computeSpriteEvolution,
+  computeStreakXpMultiplier,
+  xpRequiredForHeroLevel,
+  xpRequiredForSpriteLevel,
+} from '../rpgStore';
 
 describe('omniInnovations 10-feature engine', () => {
   it('detects stale quests for Entropy Alchemy', () => {
@@ -65,5 +72,19 @@ describe('omniInnovations 10-feature engine', () => {
       []
     );
     expect(timeline).toHaveLength(1);
+  });
+
+  it('scales hero and sprite RPG progression curves monotonically', () => {
+    expect(xpRequiredForHeroLevel(1)).toBe(100);
+    expect(xpRequiredForHeroLevel(5)).toBeGreaterThan(xpRequiredForHeroLevel(3));
+    expect(xpRequiredForHeroLevel(10)).toBeGreaterThan(xpRequiredForHeroLevel(5));
+    expect(xpRequiredForSpriteLevel(1)).toBe(75);
+    expect(xpRequiredForSpriteLevel(12)).toBeGreaterThan(xpRequiredForSpriteLevel(6));
+    expect(computeLevelInfo(250, 'cultivation_default').level).toBe(3);
+    expect(computeSpriteEvolution(450).stageName).toBe('維度使徒');
+    expect(computeSpriteEvolution(1200).stageName).toBe('創世元鑰');
+    expect(computeStreakXpMultiplier(0)).toBe(1);
+    expect(computeStreakXpMultiplier(10)).toBe(1.5);
+    expect(computeStreakXpMultiplier(30)).toBe(1.5);
   });
 });

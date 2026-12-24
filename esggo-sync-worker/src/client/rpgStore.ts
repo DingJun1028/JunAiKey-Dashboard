@@ -1145,15 +1145,37 @@ export function saveRpgState(state: RpgAppState): void {
   }
 }
 
+export function xpRequiredForHeroLevel(level: number): number {
+  if (level <= 3) return 100;
+  return Math.round(100 * Math.pow(1.15, level - 3));
+}
+
+export function xpRequiredForSpriteLevel(level: number): number {
+  if (level <= 11) {
+    return 75 + (level - 1) * 6;
+  }
+  return Math.round(135 * Math.pow(1.12, level - 11));
+}
+
+export function computeStreakXpMultiplier(streak: number): number {
+  return Number((1 + Math.min(0.5, Math.max(0, streak) * 0.05)).toFixed(2));
+}
+
 export function computeLevelInfo(
   xp: number,
   worldviewIdOrDef: string | WorldviewDefinition,
   customWorldviews: readonly WorldviewDefinition[] = []
 ): LevelInfo {
   const safeXp = Math.max(0, Math.floor(xp));
-  const level = Math.floor(safeXp / 100) + 1;
-  const xpInLevel = safeXp % 100;
-  const xpForNext = 100;
+  let level = 1;
+  let remaining = safeXp;
+  let xpForNext = xpRequiredForHeroLevel(level);
+  while (remaining >= xpForNext) {
+    remaining -= xpForNext;
+    level += 1;
+    xpForNext = xpRequiredForHeroLevel(level);
+  }
+  const xpInLevel = remaining;
   const xpRemain = xpForNext - xpInLevel;
   const progressPct = Math.max(8, Math.round((xpInLevel / xpForNext) * 100));
   const wv =
@@ -1176,10 +1198,17 @@ export function computeLevelInfo(
 
 export function computeSpriteEvolution(spriteXp: number): SpriteEvolutionInfo {
   const safe = Math.max(0, Math.floor(spriteXp));
-  const level = Math.floor(safe / 100) + 1;
-  const xpInLevel = safe % 100;
-  const xpRemain = 100 - xpInLevel;
-  const progressPct = Math.max(6, Math.round((xpInLevel / 100) * 100));
+  let level = 1;
+  let remaining = safe;
+  let xpForNext = xpRequiredForSpriteLevel(level);
+  while (remaining >= xpForNext) {
+    remaining -= xpForNext;
+    level += 1;
+    xpForNext = xpRequiredForSpriteLevel(level);
+  }
+  const xpInLevel = remaining;
+  const xpRemain = xpForNext - xpInLevel;
+  const progressPct = Math.max(6, Math.round((xpInLevel / xpForNext) * 100));
 
   const stages: Array<{ minLv: number; name: string; glyph: string }> = [
     { minLv: 1, name: '初生微光', glyph: '✨' },
