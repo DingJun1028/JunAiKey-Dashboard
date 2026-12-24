@@ -21,6 +21,12 @@ import {
   type QuestDomain,
   type QuestSlotRow,
 } from '../tcgRealityEngine';
+import {
+  createDefaultSchedule,
+  formatScheduleBadge,
+  type UnifiedScheduleConfig,
+} from '../scheduleSpec';
+import { ScheduleConfigEditor } from './ScheduleConfigEditor';
 import { OmniIconButton, SafeDeleteButton } from './OmniIcons';
 
 interface QuestsTabProps {
@@ -37,6 +43,7 @@ interface QuestsTabProps {
     slotRow?: QuestSlotRow;
     domain?: QuestDomain;
     questAttr?: HeroStatKey;
+    schedule?: UnifiedScheduleConfig;
   }) => void;
   readonly onToggleStep: (questId: string, stepId: string) => void;
   readonly onDeliverQuest: (questId: string) => void;
@@ -86,6 +93,9 @@ export function QuestsTab({
   const [manualAttr, setManualAttr] = useState<HeroStatKey | null>(null);
   const [reminder, setReminder] = useState(false);
   const [calendar, setCalendar] = useState(false);
+  const [questSchedule, setQuestSchedule] = useState<UnifiedScheduleConfig>(() =>
+    createDefaultSchedule('quest')
+  );
   const [habitInput, setHabitInput] = useState('');
 
   const autoDetectedAttr = detectQuestStarAttr(title, description, domain);
@@ -144,23 +154,29 @@ export function QuestsTab({
   };
 
   const submitQuest = (deliverNow: boolean) => {
+    const hasCustomSchedule =
+      questSchedule.mode !== 'once' ||
+      Boolean(questSchedule.triggerTime) ||
+      questSchedule.reminderEnabled;
     onCreateQuest({
       title: title.trim() || '未命名特急件',
       description,
       xp,
       steps: tempSteps,
-      reminder,
+      reminder: reminder || questSchedule.reminderEnabled,
       calendar,
       deliverNow,
       slotRow,
       domain,
       questAttr: resolvedAttr,
+      schedule: hasCustomSchedule ? questSchedule : undefined,
     });
     setTitle('');
     setDescription('');
     setTemplateId('');
     setManualAttr(null);
     setTempSteps([]);
+    setQuestSchedule(createDefaultSchedule('quest'));
     setComposerOpen(false);
   };
 
@@ -299,6 +315,11 @@ export function QuestsTab({
                                     +{qDef.xpMult > 1 ? Math.round(q.xp * qDef.xpMult) : q.xp}
                                   </span>
                                 </div>
+                                {q.schedule && (
+                                  <div className="text-[8.5px] citadel-sans text-[var(--accent-dark)] truncate mt-0.5">
+                                    {formatScheduleBadge(q.schedule)}
+                                  </div>
+                                )}
                               </button>
                               <div className="flex items-center justify-between gap-1 pt-0.5 border-t border-[var(--border-line)]/50">
                                 <button
@@ -621,6 +642,16 @@ export function QuestsTab({
                 ))}
               </div>
             </div>
+
+            {/* 統一排程與循環規則（單次／重複／循環次數・觸發時間・提醒） */}
+            <ScheduleConfigEditor
+              value={questSchedule}
+              onChange={(next) => {
+                setQuestSchedule(next);
+                setReminder(next.reminderEnabled);
+              }}
+              compact
+            />
 
             {/* 提醒與排程開關 */}
             <div className="space-y-1.5">

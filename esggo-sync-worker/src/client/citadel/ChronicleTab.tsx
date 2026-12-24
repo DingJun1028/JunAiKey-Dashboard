@@ -1,13 +1,29 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { CHRONICLE_ENVIRONMENTS, type OmniElementId } from '../rpgCatalog';
 import { resolveWorldview, type RpgAppState } from '../rpgStore';
 import { isSystemModuleActive } from '../tcgRealityEngine';
+import type {
+  DietRating,
+  LedgerType,
+  LifeSubModuleKey,
+  MoodLevel,
+  PeriodFlow,
+} from '../lifeOsEngine';
+import type { UnifiedScheduleConfig } from '../scheduleSpec';
+import type { OrderLampTimerMode } from './OrderPomodoroLampModal';
 import { OmniNoteTab } from './OmniNoteTab';
 import { DailyPlannerCalendarTab } from './DailyPlannerCalendarTab';
 import { OmniWritingStudio } from './OmniWritingStudio';
 import { SafeDeleteButton } from './OmniIcons';
 
-export type ChronicleSubTab = 'daily' | 'omninote' | 'chronicle';
+const LifeTrackerTab = lazy(() =>
+  import('./LifeTrackerTab').then((m) => ({ default: m.LifeTrackerTab }))
+);
+const MemoBoxTab = lazy(() =>
+  import('./MemoBoxTab').then((m) => ({ default: m.MemoBoxTab }))
+);
+
+export type ChronicleSubTab = 'daily' | 'tracker' | 'memo' | 'omninote' | 'chronicle';
 
 interface ChronicleTabProps {
   readonly state: RpgAppState;
@@ -51,6 +67,7 @@ interface ChronicleTabProps {
     title: string;
     time?: string;
     quadrant?: 'q1' | 'q2' | 'q3' | 'q4';
+    schedule?: UnifiedScheduleConfig;
   }) => void;
   readonly onToggleCalendarItem: (itemId: string) => void;
   readonly onDeleteCalendarItem: (itemId: string) => void;
@@ -64,6 +81,67 @@ interface ChronicleTabProps {
   readonly onToggleReminderDone: (reminderId: string) => void;
   readonly onSnoozeReminder: (reminderId: string, minutes?: number) => void;
   readonly onDeleteReminder: (reminderId: string) => void;
+  // 生命星盤儀（OM01-017 全方位追蹤）
+  readonly onUpsertMood: (payload: {
+    dateKey: string;
+    level: MoodLevel;
+    text: string;
+    photoDataUrl?: string;
+  }) => void;
+  readonly onUpsertDiet: (payload: {
+    dateKey: string;
+    rating: DietRating;
+    ateBreakfast: boolean;
+    breakfast: string;
+    lunch: string;
+    dinner: string;
+    other: string;
+  }) => void;
+  readonly onAddLedger: (payload: {
+    dateKey: string;
+    type: LedgerType;
+    amount: number;
+    category: string;
+    account: string;
+    note: string;
+  }) => void;
+  readonly onDeleteLedger: (id: string) => void;
+  readonly onAddGoal: (payload: {
+    title: string;
+    target: number;
+    unit: string;
+    schedule?: UnifiedScheduleConfig;
+  }) => void;
+  readonly onUpdateGoal: (goalId: string, patch: { delta?: number; exact?: number }) => void;
+  readonly onDeleteGoal: (goalId: string) => void;
+  readonly onLaunchLampForGoal: (goalId: string, mode: OrderLampTimerMode) => void;
+  readonly onUpsertBodyMetric: (payload: {
+    dateKey: string;
+    weightKg?: number;
+    sleepHours?: number;
+    stayedUpLate?: boolean;
+    periodFlow?: PeriodFlow;
+  }) => void;
+  readonly onToggleLifeSubModule: (key: LifeSubModuleKey) => void;
+  readonly onSetLifeAccentColor: (hex: string) => void;
+  // 記憶方舟盒（OM01-018 備忘錄＆心願＆紀念＆奇思妙想）
+  readonly onAddWish: (title: string, note?: string) => void;
+  readonly onToggleWish: (id: string) => void;
+  readonly onDeleteWish: (id: string) => void;
+  readonly onAddAnniversary: (payload: {
+    title: string;
+    targetDate: string;
+    kind: 'countdown' | 'since';
+    emoji: string;
+  }) => void;
+  readonly onDeleteAnniversary: (id: string) => void;
+  readonly onAddIdea: (title: string, detail: string) => void;
+  readonly onCycleIdeaStatus: (id: string) => void;
+  readonly onDeleteIdea: (id: string) => void;
+  readonly onPromoteIdeaToQuest: (title: string, detail: string) => void;
+  readonly onAddMemoFolder: (name: string, color: string) => void;
+  readonly onAddQuickMemo: (payload: { folderId: string | null; title: string; content: string }) => void;
+  readonly onDeleteQuickMemo: (id: string) => void;
   readonly onShowToast: (msg: string) => void;
 }
 
@@ -91,11 +169,36 @@ export function ChronicleTab({
   onToggleReminderDone,
   onSnoozeReminder,
   onDeleteReminder,
+  onUpsertMood,
+  onUpsertDiet,
+  onAddLedger,
+  onDeleteLedger,
+  onAddGoal,
+  onUpdateGoal,
+  onDeleteGoal,
+  onLaunchLampForGoal,
+  onUpsertBodyMetric,
+  onToggleLifeSubModule,
+  onSetLifeAccentColor,
+  onAddWish,
+  onToggleWish,
+  onDeleteWish,
+  onAddAnniversary,
+  onDeleteAnniversary,
+  onAddIdea,
+  onCycleIdeaStatus,
+  onDeleteIdea,
+  onPromoteIdeaToQuest,
+  onAddMemoFolder,
+  onAddQuickMemo,
+  onDeleteQuickMemo,
   onShowToast,
 }: ChronicleTabProps) {
   const wv = resolveWorldview(state);
   const aiWriterUnlocked = isSystemModuleActive(state, 'ai_writer');
   const calendarUnlocked = isSystemModuleActive(state, 'daily_calendar');
+  const trackerUnlocked = isSystemModuleActive(state, 'life_tracker');
+  const memoUnlocked = isSystemModuleActive(state, 'memo_vault');
 
   const [subTab, setSubTab] = useState<ChronicleSubTab>(initialSubTab);
   const [env, setEnv] = useState<string>(CHRONICLE_ENVIRONMENTS[0].full);
@@ -132,34 +235,58 @@ export function ChronicleTab({
 
   const archiveLv = state.buildings['star-archive'] ?? 0;
   const xpReward = 30 + archiveLv * 5;
-  const dailyCount = Object.keys(state.dailyNotes ?? {}).length;
   const activeRemindersCount = (state.reminders ?? []).filter((r) => !r.done).length;
+
+  const subLoadingFallback = (
+    <div className="citadel-panel text-center text-xs citadel-sans text-[var(--ink-muted)] py-6">
+      ✦ 正在喚醒神具模組…
+    </div>
+  );
 
   return (
     <div className="citadel-fade space-y-2.5">
-      {/* 三合一子分頁：📅 每日＆日曆 / 🧠 萬能筆記 / ✒ 主堡日誌 */}
-      <div className="grid grid-cols-3 gap-1">
+      {/* 五合一生活規劃＆萬能智庫子分頁：📅 日曆 / 📊 追蹤 / 🗂️ 備忘 / 🧠 智庫 / ✒ 日誌 */}
+      <div className="grid grid-cols-5 gap-1">
         <button
           type="button"
           onClick={() => setSubTab('daily')}
-          className={`citadel-tab-btn !text-[11px] !px-1.5 ${subTab === 'daily' ? 'active' : ''}`}
+          className={`citadel-tab-btn !text-[10.5px] !px-1 !py-1.5 ${subTab === 'daily' ? 'active' : ''}`}
+          title="每日筆記 × 互動月曆 × 智慧提醒 (OM01-013/014)"
         >
-          {calendarUnlocked ? '📅' : '🔒'} 每日日曆
-          {activeRemindersCount > 0 ? ` (${activeRemindersCount}🔔)` : dailyCount > 0 ? ` (${dailyCount})` : ''}
+          {calendarUnlocked ? '📅' : '🔒'} 日曆
+          {activeRemindersCount > 0 ? `·${activeRemindersCount}` : ''}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('tracker')}
+          className={`citadel-tab-btn !text-[10.5px] !px-1 !py-1.5 ${subTab === 'tracker' ? 'active' : ''}`}
+          title="生命星盤儀：心情・飲食・記帳・目標・體重睡眠生理期 (OM01-017)"
+        >
+          {trackerUnlocked ? '📊' : '🔒'} 追蹤
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('memo')}
+          className={`citadel-tab-btn !text-[10.5px] !px-1 !py-1.5 ${subTab === 'memo' ? 'active' : ''}`}
+          title="記憶方舟盒：心願・紀念時刻・奇思妙想・彩色資料夾 (OM01-018)"
+        >
+          {memoUnlocked ? '🗂️' : '🔒'} 備忘
         </button>
         <button
           type="button"
           onClick={() => setSubTab('omninote')}
-          className={`citadel-tab-btn !text-[11px] !px-1.5 ${subTab === 'omninote' ? 'active' : ''}`}
+          className={`citadel-tab-btn !text-[10.5px] !px-1 !py-1.5 ${subTab === 'omninote' ? 'active' : ''}`}
+          title="萬能筆記 OmniNote 第二大腦"
         >
-          🧠 萬能筆記 ({state.omniNotes.length})
+          🧠 筆記
         </button>
         <button
           type="button"
           onClick={() => setSubTab('chronicle')}
-          className={`citadel-tab-btn !text-[11px] !px-1.5 ${subTab === 'chronicle' ? 'active' : ''}`}
+          className={`citadel-tab-btn !text-[10.5px] !px-1 !py-1.5 ${subTab === 'chronicle' ? 'active' : ''}`}
+          title={wv.vocab.chronicle}
         >
-          ✒ {wv.vocab.chronicle} ({state.chronicles.length})
+          ✒ 日誌
         </button>
       </div>
 
@@ -181,6 +308,47 @@ export function ChronicleTab({
           onOpenModuleEquip={onOpenModuleEquip}
           onShowToast={onShowToast}
         />
+      ) : subTab === 'tracker' ? (
+        <Suspense fallback={subLoadingFallback}>
+          <LifeTrackerTab
+            state={state}
+            isLayoutLocked={isLayoutLocked}
+            onUpsertMood={onUpsertMood}
+            onUpsertDiet={onUpsertDiet}
+            onAddLedger={onAddLedger}
+            onDeleteLedger={onDeleteLedger}
+            onAddGoal={onAddGoal}
+            onUpdateGoal={onUpdateGoal}
+            onDeleteGoal={onDeleteGoal}
+            onLaunchLampForGoal={onLaunchLampForGoal}
+            onUpsertBodyMetric={onUpsertBodyMetric}
+            onToggleSubModule={onToggleLifeSubModule}
+            onSetAccentColor={onSetLifeAccentColor}
+            onOpenModuleEquip={onOpenModuleEquip}
+            onShowToast={onShowToast}
+          />
+        </Suspense>
+      ) : subTab === 'memo' ? (
+        <Suspense fallback={subLoadingFallback}>
+          <MemoBoxTab
+            state={state}
+            isLayoutLocked={isLayoutLocked}
+            onAddWish={onAddWish}
+            onToggleWish={onToggleWish}
+            onDeleteWish={onDeleteWish}
+            onAddAnniversary={onAddAnniversary}
+            onDeleteAnniversary={onDeleteAnniversary}
+            onAddIdea={onAddIdea}
+            onCycleIdeaStatus={onCycleIdeaStatus}
+            onDeleteIdea={onDeleteIdea}
+            onPromoteIdeaToQuest={onPromoteIdeaToQuest}
+            onAddFolder={onAddMemoFolder}
+            onAddQuickMemo={onAddQuickMemo}
+            onDeleteQuickMemo={onDeleteQuickMemo}
+            onJumpToReminders={() => setSubTab('daily')}
+            onOpenModuleEquip={onOpenModuleEquip}
+          />
+        </Suspense>
       ) : subTab === 'omninote' ? (
         <OmniNoteTab
           state={state}

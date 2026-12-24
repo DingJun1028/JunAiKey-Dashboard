@@ -16,6 +16,7 @@ import {
   addQuest,
   addReminder,
   addTagToOmniNote,
+  adoptCommunityOath,
   advanceOnboardingStage,
   alchemizeSparkToCard,
   archiveSpark,
@@ -24,6 +25,7 @@ import {
   captureSpark,
   checkCloudConnection,
   checkinHabit,
+  cheerCommunityPost,
   completeAllOnboarding,
   completePomodoro,
   computeLevelInfo,
@@ -68,20 +70,32 @@ import {
   socketRune,
   synthesizeElementCard,
   toggleCalendarItem,
+  toggleHabitDateCheckin,
   toggleQuestStep,
   toggleReminderDone,
   trainSkill,
   transitionOath,
   unsocketRune,
+  updateHabitCheckinNote,
   updateRuneConfig,
   upgradeBuilding,
   upsertDailyNote,
   useSilverCaneUnseal,
+  type AddHabitOptions,
   type OathStatus,
   type OathType,
   type RpgAppState,
   type SmartReminderItem,
 } from './rpgStore';
+import type { UnifiedScheduleConfig } from './scheduleSpec';
+import {
+  bindInboundReferrerCode,
+  claimAllianceMilestone,
+  claimPendingAllianceCredit,
+  createInitialAllianceState,
+  customizeReferralCode,
+  recordAllianceReferralEvent,
+} from './allianceEngine';
 import type { ExNihiloKernelReport } from './omniCoreKernel';
 import {
   getArtifactById,
@@ -165,8 +179,38 @@ import {
 } from './citadel/CardZoomLightbox';
 import type { CommandItem } from './citadel/CommandPalette';
 import type { ChronicleSubTab } from './citadel/ChronicleTab';
+import type { OathsHubSection } from './citadel/OathsTab';
 import type { VaultSubTab } from './citadel/VaultTab';
 import type { OnboardingComicChapter } from './citadel/OnboardingComicModal';
+import type { OrderLampTimerMode } from './citadel/OrderPomodoroLampModal';
+import {
+  addAnniversaryItem,
+  addIdeaItem,
+  addLedgerEntry,
+  addLifeGoal,
+  addMemoFolder,
+  addQuickMemo,
+  addWishItem,
+  cycleIdeaStatus,
+  deleteAnniversaryItem,
+  deleteIdeaItem,
+  deleteLedgerEntry,
+  deleteLifeGoal,
+  deleteQuickMemo,
+  deleteWishItem,
+  setLifeAccentColor,
+  toggleLifeSubModule,
+  toggleWishFulfilled,
+  updateLifeGoalProgress,
+  upsertBodyMetric,
+  upsertDietLog,
+  upsertMoodLog,
+  type DietRating,
+  type LedgerType,
+  type LifeSubModuleKey,
+  type MoodLevel,
+  type PeriodFlow,
+} from './lifeOsEngine';
 
 const QuestsTab = lazy(() =>
   import('./citadel/QuestsTab').then((m) => ({ default: m.QuestsTab }))
@@ -298,6 +342,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [tab, setTab] = useState<CitadelTab>('hub');
   const [vaultSubTab, setVaultSubTab] = useState<VaultSubTab>('runes');
   const [chronicleSubTab, setChronicleSubTab] = useState<ChronicleSubTab>('daily');
+  const [oathsSection, setOathsSection] = useState<OathsHubSection>('habits');
   const [deckLens, setDeckLens] = useState<DeckLens>('sprite');
   const [mobileDeckOpen, setMobileDeckOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -316,6 +361,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   );
   const [activeDueReminder, setActiveDueReminder] = useState<SmartReminderItem | null>(null);
   const [orderLampOpen, setOrderLampOpen] = useState(false);
+  const [orderLampTimerMode, setOrderLampTimerMode] = useState<OrderLampTimerMode>('pomodoro');
+  const [orderLampGoalId, setOrderLampGoalId] = useState<string>('');
 
   const tabOrder: readonly CitadelTab[] = ['hub', 'quests', 'oaths', 'chronicle', 'seals'];
   const isTabUnlocked = useCallback(
@@ -642,6 +689,33 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     setTab('chronicle');
   }, []);
 
+  const openOaths = useCallback((sec: OathsHubSection) => {
+    setOathsSection(sec);
+    setTab('oaths');
+  }, []);
+
+  // 自動偵測網址 ?ref=推廣碼 進行聯盟歸因並發放新盟友迎新禮
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref');
+    if (!ref) return;
+    setState((prev) => {
+      const alliance = prev.alliance ?? createInitialAllianceState();
+      if (alliance.boundReferrerCode) return prev;
+      const res = bindInboundReferrerCode(alliance, ref);
+      if (!res.boundNow) return prev;
+      showToast(`🎁 歡迎透過聯盟推廣碼【${res.alliance.boundReferrerCode}】加入！已領取 +80 碎片 · +1 ✦星輝`);
+      return {
+        ...prev,
+        shards: prev.shards + 80,
+        starlight: Math.min(9, prev.starlight + 1),
+        omniElementShards: prev.omniElementShards + 20,
+        alliance: res.alliance,
+      };
+    });
+  }, [showToast]);
+
   const cycleForm = useCallback(() => {
     setState((prev) => {
       const activeWv = resolveWorldview(prev);
@@ -816,6 +890,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     slotRow?: QuestSlotRow;
     domain?: QuestDomain;
     questAttr?: HeroStatKey;
+    schedule?: UnifiedScheduleConfig;
   }) => {
     const res = addQuest(state, payload);
     setState(res.state);
@@ -896,10 +971,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast('🗡️ 純銀羽翼刺針手杖發動！立即破緘並獲得 +10 碎片');
   };
 
-  const handleAddHabit = (name: string) => {
-    setState((prev) => addHabit(prev, name));
+  const handleAddHabit = (name: string, options?: AddHabitOptions) => {
+    setState((prev) => addHabit(prev, name, options));
     playHarmonicChime(587, 0.16);
-    showToast(`✦ 已新增${wv.vocab.habits}：【${name}】`);
+    showToast(`🌱 已建立習慣：【${name}】${options?.schedule?.reminderEnabled ? '（已自動掛載提醒）' : ''}`);
     void pushRpgCloudEvent('/api/rpg/habits', { name }).then((cloudRes) => {
       const cloudId = cloudRes?.habit?.id;
       if (cloudId) {
@@ -929,6 +1004,34 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       void pushRpgCloudEvent(`/api/rpg/habits/${target.cloudId}/checkin`);
     }
   };
+
+  const handleToggleHabitDate = useCallback(
+    (habitId: string, dateKey: string, note?: string) => {
+      setState((prev) => {
+        const res = toggleHabitDateCheckin(prev, habitId, dateKey, note);
+        if (res.checked) {
+          playHarmonicChime(680, 0.2);
+          showToast(
+            `✅ ${dateKey} 習慣打卡成功！+${res.xpGain} XP · +5 碎片 · +1 VIT`
+          );
+        } else {
+          playHarmonicChime(440, 0.12);
+          showToast(`已取消 ${dateKey} 的打卡記錄`);
+        }
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleUpdateHabitNote = useCallback(
+    (habitId: string, dateKey: string, note: string) => {
+      setState((prev) => updateHabitCheckinNote(prev, habitId, dateKey, note));
+      playHarmonicChime(600, 0.12);
+      showToast(`📝 已保存 ${dateKey} 習慣打卡心得`);
+    },
+    [showToast]
+  );
 
   const handleAddOath = (payload: { text: string; type: OathType; witnessName: string }) => {
     const res = addOath(state, payload);
@@ -970,11 +1073,11 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     announceAchievements(res.newlyUnlocked);
   };
 
-  const handleShareOath = (oathId: string) => {
+  const handleShareOath = (oathId: string, tag?: string) => {
     const target = state.oaths.find((o) => o.id === oathId);
-    setState((prev) => shareOathToCommunity(prev, oathId));
-    playHarmonicChime(660, 0.2);
-    showToast('✦ 已公開分享至「維度見證」板');
+    setState((prev) => shareOathToCommunity(prev, oathId, tag));
+    playHarmonicChime(660, 0.22);
+    showToast('🌐 已公開發布至社群誓言牆！自動綁定你的聯盟推廣碼 (+15 XP · +15 盟點)');
     if (target) {
       void pushRpgCloudEvent('/api/rpg/community/share', {
         commitmentId: target.cloudId ?? null,
@@ -984,6 +1087,147 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       });
     }
   };
+
+  const handleCheerPost = useCallback(
+    (postId: string) => {
+      setState((prev) => cheerCommunityPost(prev, postId));
+      playHarmonicChime(740, 0.16);
+      showToast('🔥 已為社群誓言見證打氣 (+5 XP · +1 LUK)');
+    },
+    [showToast]
+  );
+
+  const handleAdoptOath = useCallback(
+    (postId: string) => {
+      setState((prev) => {
+        const res = adoptCommunityOath(prev, postId);
+        if (res.oath) {
+          showToast(`🤝 已跟單立下同款公開誓言：【${res.oath.text}】`);
+        }
+        return res.state;
+      });
+      playHarmonicChime(640, 0.18);
+    },
+    [showToast]
+  );
+
+  // ---- 聯盟推廣系統 Handlers（推廣碼 / 推廣連結 / 統計 / 獎勵領取記錄） ----
+  const handleCustomizeReferralCode = useCallback(
+    (newCode: string) => {
+      setState((prev) => {
+        const alliance = prev.alliance ?? createInitialAllianceState();
+        const res = customizeReferralCode(alliance, newCode);
+        if (res.error) {
+          showToast(res.error);
+          return prev;
+        }
+        showToast(`🎫 專屬推廣碼已更新為：${res.alliance.referralCode}`);
+        return { ...prev, alliance: res.alliance };
+      });
+      playHarmonicChime(660, 0.16);
+    },
+    [showToast]
+  );
+
+  const handleBindReferrerCode = useCallback(
+    (code: string) => {
+      setState((prev) => {
+        const alliance = prev.alliance ?? createInitialAllianceState();
+        const res = bindInboundReferrerCode(alliance, code);
+        if (res.error) {
+          showToast(res.error);
+          return prev;
+        }
+        playHarmonicChime(880, 0.25);
+        showToast(`🎁 綁定推薦碼【${res.alliance.boundReferrerCode}】成功！+80 碎片 · +1 ✦星輝 · +20 ❖`);
+        return {
+          ...prev,
+          shards: prev.shards + 80,
+          starlight: Math.min(9, prev.starlight + 1),
+          omniElementShards: prev.omniElementShards + 20,
+          alliance: res.alliance,
+        };
+      });
+    },
+    [showToast]
+  );
+
+  const handleRecordAllianceClick = useCallback(() => {
+    setState((prev) => {
+      const alliance = prev.alliance ?? createInitialAllianceState();
+      return {
+        ...prev,
+        alliance: recordAllianceReferralEvent(alliance, { type: 'click', count: 5 }),
+      };
+    });
+    playHarmonicChime(587, 0.12);
+    showToast('🖱️ 聯盟推廣連結新增 +5 次有效點擊！');
+  }, [showToast]);
+
+  const handleRecordAllianceSignup = useCallback(
+    (nickname: string) => {
+      setState((prev) => {
+        const alliance = prev.alliance ?? createInitialAllianceState();
+        const nextAlliance = recordAllianceReferralEvent(alliance, {
+          type: 'signup',
+          nickname,
+          source: 'link',
+          active: true,
+        });
+        showToast(`🤝 新盟友【${nickname}】已透過你的推廣連結加入！（分潤已累積至待領餘額）`);
+        return { ...prev, alliance: nextAlliance };
+      });
+      playHarmonicChime(784, 0.22);
+    },
+    [showToast]
+  );
+
+  const handleClaimAllianceMilestone = useCallback(
+    (milestoneId: string) => {
+      setState((prev) => {
+        const alliance = prev.alliance ?? createInitialAllianceState();
+        const res = claimAllianceMilestone(alliance, milestoneId);
+        if (res.error || !res.claim) {
+          showToast(res.error ?? '無法領取此獎勵');
+          return prev;
+        }
+        playHarmonicChime(880, 0.28);
+        showToast(
+          `🎁 已領取【${res.claim.title}】+${res.claim.shards} 碎片 · +${res.claim.starlight} ✦星輝 · 已記入領取記錄！`
+        );
+        return {
+          ...prev,
+          shards: prev.shards + res.claim.shards,
+          starlight: Math.min(9, prev.starlight + res.claim.starlight),
+          omniElementShards: prev.omniElementShards + res.claim.elementShards,
+          alliance: res.alliance,
+        };
+      });
+    },
+    [showToast]
+  );
+
+  const handleClaimPendingAllianceCredit = useCallback(() => {
+    setState((prev) => {
+      const alliance = prev.alliance ?? createInitialAllianceState();
+      const res = claimPendingAllianceCredit(alliance);
+      if (res.error || !res.claim) {
+        showToast(res.error ?? '目前無可結算分潤');
+        return prev;
+      }
+      playHarmonicChime(920, 0.28);
+      showToast(
+        `💎 聯盟分潤結算入帳！+${res.claim.shards} 碎片 · +${res.claim.elementShards} ❖（已寫入獎勵領取記錄）`
+      );
+      return {
+        ...prev,
+        shards: prev.shards + res.claim.shards,
+        starlight: Math.min(9, prev.starlight + res.claim.starlight),
+        omniElementShards: prev.omniElementShards + res.claim.elementShards,
+        alliance: res.alliance,
+      };
+    });
+  }, [showToast]);
 
   const handleSaveChronicle = (payload: {
     env: string;
@@ -1162,6 +1406,296 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         void pushRpgCloudEvent('/api/rpg/xp', { amount: res.xpGain, reason: 'pomodoro_complete' });
         return res.state;
       });
+    },
+    [showToast]
+  );
+
+  // ---- MindKit 融合：生命星盤儀 (OM01-017) ＋ 記憶方舟盒 (OM01-018) Handlers ----
+  const handleUpsertMood = useCallback(
+    (payload: { dateKey: string; level: MoodLevel; text: string; photoDataUrl?: string }) => {
+      setState((prev) => {
+        const res = upsertMoodLog(prev, payload);
+        showToast(res.isNew ? '😊 今日心情已銘刻 (+15 XP · +6 ❖ · +1 WIS)' : '😊 今日心情日記已更新');
+        return res.state;
+      });
+      playHarmonicChime(660, 0.16);
+    },
+    [showToast]
+  );
+
+  const handleUpsertDiet = useCallback(
+    (payload: {
+      dateKey: string;
+      rating: DietRating;
+      ateBreakfast: boolean;
+      breakfast: string;
+      lunch: string;
+      dinner: string;
+      other: string;
+    }) => {
+      setState((prev) => {
+        const res = upsertDietLog(prev, payload);
+        showToast(res.isNew ? '🍽️ 今日飲食已記錄 (+15 XP · +6 ❖ · +1 VIT)' : '🍽️ 飲食記錄已更新');
+        return res.state;
+      });
+      playHarmonicChime(620, 0.16);
+    },
+    [showToast]
+  );
+
+  const handleAddLedger = useCallback(
+    (payload: {
+      dateKey: string;
+      type: LedgerType;
+      amount: number;
+      category: string;
+      account: string;
+      note: string;
+    }) => {
+      setState((prev) => {
+        const res = addLedgerEntry(prev, payload);
+        if (!res.entry) {
+          showToast('請輸入大於 0 的金額');
+          return prev;
+        }
+        showToast(
+          `💰 已記入${payload.type === 'expense' ? '支出' : '收入'} $${res.entry.amount}（${payload.category}）+10 XP · +1 INT`
+        );
+        return res.state;
+      });
+      playHarmonicChime(700, 0.16);
+    },
+    [showToast]
+  );
+
+  const handleDeleteLedger = useCallback(
+    (id: string) => {
+      setState((prev) => deleteLedgerEntry(prev, id));
+      showToast('已刪除該筆記帳明細');
+    },
+    [showToast]
+  );
+
+  const handleAddGoal = useCallback(
+    (payload: {
+      title: string;
+      target: number;
+      unit: string;
+      schedule?: UnifiedScheduleConfig;
+    }) => {
+      setState((prev) => {
+        const res = addLifeGoal(prev, payload);
+        if (!res.goal) return prev;
+        let nextState = res.state;
+        if (payload.schedule?.reminderEnabled && payload.schedule.triggerTime) {
+          const remRes = addReminder(nextState, {
+            title: `🎯 里程碑：${res.goal.title}`,
+            dateKey: payload.schedule.triggerDate || getTodayKey(),
+            time: payload.schedule.triggerTime,
+            repeat:
+              payload.schedule.mode === 'once'
+                ? 'none'
+                : payload.schedule.repeatRule === 'weekly' ||
+                    payload.schedule.repeatRule === 'monthly'
+                  ? 'weekly'
+                  : 'daily',
+          });
+          nextState = remRes.state;
+        }
+        showToast(
+          `🎯 已建立里程碑目標：【${res.goal.title}】（目標 ${res.goal.target} ${res.goal.unit}）${
+            payload.schedule?.reminderEnabled ? ' · 已開啟提醒' : ''
+          }`
+        );
+        return nextState;
+      });
+      playHarmonicChime(660, 0.16);
+    },
+    [showToast]
+  );
+
+  const handleUpdateGoal = useCallback(
+    (goalId: string, patch: { delta?: number; exact?: number }) => {
+      setState((prev) => {
+        const res = updateLifeGoalProgress(prev, goalId, patch);
+        if (res.reachedTarget) {
+          playHarmonicChime(880, 0.28);
+          showToast(`🏆 目標達成：【${res.goalTitle}】+60 XP · +25 ❖ · +1 ✦星輝！`);
+        } else {
+          playHarmonicChime(640, 0.14);
+          showToast(`🎯 已推進目標【${res.goalTitle ?? ''}】(+15 XP · +1 STR)`);
+        }
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleDeleteGoal = useCallback(
+    (goalId: string) => {
+      setState((prev) => deleteLifeGoal(prev, goalId));
+      showToast('已移除該項追蹤目標');
+    },
+    [showToast]
+  );
+
+  const handleLaunchLampForGoal = useCallback((goalId: string, mode: OrderLampTimerMode) => {
+    setOrderLampGoalId(goalId);
+    setOrderLampTimerMode(mode);
+    setOrderLampOpen(true);
+    playHarmonicChime(587, 0.18);
+  }, []);
+
+  const handleRecordGoalFocus = useCallback(
+    (goalId: string, minutes: number) => {
+      setState((prev) => {
+        const res = updateLifeGoalProgress(prev, goalId, { addFocusMinutes: minutes });
+        return res.state;
+      });
+    },
+    []
+  );
+
+  const handleUpsertBodyMetric = useCallback(
+    (payload: {
+      dateKey: string;
+      weightKg?: number;
+      sleepHours?: number;
+      stayedUpLate?: boolean;
+      periodFlow?: PeriodFlow;
+    }) => {
+      setState((prev) => upsertBodyMetric(prev, payload));
+      playHarmonicChime(600, 0.15);
+      showToast('⚖️ 身體節律（體重／睡眠／生理期）已保存 (+VIT)');
+    },
+    [showToast]
+  );
+
+  const handleToggleLifeSubModule = useCallback((key: LifeSubModuleKey) => {
+    setState((prev) => toggleLifeSubModule(prev, key));
+    playHarmonicChime(520, 0.1);
+  }, []);
+
+  const handleSetLifeAccentColor = useCallback(
+    (hex: string) => {
+      setState((prev) => setLifeAccentColor(prev, hex));
+      playHarmonicChime(660, 0.12);
+      showToast('🎨 已切換生命星盤儀強調主題色');
+    },
+    [showToast]
+  );
+
+  const handleAddWish = useCallback(
+    (title: string, note?: string) => {
+      setState((prev) => addWishItem(prev, title, getTodayKey(), note));
+      playHarmonicChime(660, 0.16);
+      showToast(`💙 心願已收納進記憶方舟：【${title.trim()}】`);
+    },
+    [showToast]
+  );
+
+  const handleToggleWish = useCallback(
+    (id: string) => {
+      setState((prev) => {
+        const res = toggleWishFulfilled(prev, id, getTodayKey());
+        if (res.fulfilledNow) {
+          playHarmonicChime(880, 0.28);
+          showToast('🎉 恭喜圓夢！心願已實現 (+50 XP · +1 ✦星輝 · +2 LUK)');
+        } else {
+          showToast('已恢復為待實現心願');
+        }
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleDeleteWish = useCallback(
+    (id: string) => {
+      setState((prev) => deleteWishItem(prev, id));
+      showToast('已移除該則心願');
+    },
+    [showToast]
+  );
+
+  const handleAddAnniversary = useCallback(
+    (payload: { title: string; targetDate: string; kind: 'countdown' | 'since'; emoji: string }) => {
+      setState((prev) => addAnniversaryItem(prev, payload));
+      playHarmonicChime(640, 0.16);
+      showToast(`📎 紀念時刻已建立：【${payload.title.trim()}】`);
+    },
+    [showToast]
+  );
+
+  const handleDeleteAnniversary = useCallback(
+    (id: string) => {
+      setState((prev) => deleteAnniversaryItem(prev, id));
+      showToast('已移除該則紀念時刻');
+    },
+    [showToast]
+  );
+
+  const handleAddIdea = useCallback(
+    (title: string, detail: string) => {
+      setState((prev) => addIdeaItem(prev, title, detail, getTodayKey()));
+      playHarmonicChime(680, 0.16);
+      showToast(`✨ 奇思妙想已封存：【${title.trim()}】(+10 XP)`);
+    },
+    [showToast]
+  );
+
+  const handleCycleIdeaStatus = useCallback(
+    (id: string) => {
+      setState((prev) => cycleIdeaStatus(prev, id));
+      playHarmonicChime(620, 0.12);
+      showToast('✨ 已推進奇思妙想演化階段');
+    },
+    [showToast]
+  );
+
+  const handleDeleteIdea = useCallback(
+    (id: string) => {
+      setState((prev) => deleteIdeaItem(prev, id));
+      showToast('已刪除該則奇思妙想');
+    },
+    [showToast]
+  );
+
+  const handlePromoteIdeaToQuest = useCallback(
+    (title: string, detail: string) => {
+      const fullTitle = detail ? `${title} — ${detail.slice(0, 32)}` : title;
+      setState((prev) => {
+        const res = addQuest(prev, fullTitle, 'B', 'q2');
+        return res.state;
+      });
+      playHarmonicChime(740, 0.2);
+      showToast(`⚔️ 已將奇思妙想【${title}】化為 2×2 藍圖任務（Q2）！`);
+    },
+    [showToast]
+  );
+
+  const handleAddMemoFolder = useCallback(
+    (name: string, color: string) => {
+      setState((prev) => addMemoFolder(prev, name, color));
+      playHarmonicChime(600, 0.14);
+      showToast(`📁 已新建備忘資料夾：【${name.trim()}】`);
+    },
+    [showToast]
+  );
+
+  const handleAddQuickMemo = useCallback(
+    (payload: { folderId: string | null; title: string; content: string }) => {
+      setState((prev) => addQuickMemo(prev, payload));
+      playHarmonicChime(620, 0.14);
+      showToast('📝 備忘卡片已保存 (+10 XP)');
+    },
+    [showToast]
+  );
+
+  const handleDeleteQuickMemo = useCallback(
+    (id: string) => {
+      setState((prev) => deleteQuickMemo(prev, id));
+      showToast('已刪除該則備忘卡片');
     },
     [showToast]
   );
@@ -1861,6 +2395,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     title: string;
     time?: string;
     quadrant?: 'q1' | 'q2' | 'q3' | 'q4';
+    schedule?: UnifiedScheduleConfig;
   }) => {
     const res = addCalendarItem(state, payload);
     if (!res.item) return;
@@ -3026,8 +3561,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       </LongPressZoomCard>
                     </div>
 
-                    {/* 5 枚系統神具快速插拔條（點擊即插拔，長按放大檢視卡面！） */}
-                    <div className="grid grid-cols-5 gap-1 pt-1 border-t border-[var(--border-line)]/70">
+                    {/* 7 枚系統神具快速插拔條（4×2 整齊格位：點擊即插拔，長按放大檢視卡面！） */}
+                    <div className="grid grid-cols-4 gap-1 pt-1 border-t border-[var(--border-line)]/70">
                       {SYSTEM_MODULE_ARTIFACTS.map((mod) => {
                         const owned = (state.collection[mod.collectionId] ?? 0) > 0;
                         const active = equippedModules.includes(mod.id);
@@ -3040,7 +3575,11 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                                 ? '智慧提醒'
                                 : mod.systemModuleKey === 'order_pomodoro_lamp'
                                   ? '秩序燈'
-                                  : '長按放大';
+                                  : mod.systemModuleKey === 'life_tracker'
+                                    ? '生命追蹤'
+                                    : mod.systemModuleKey === 'memo_vault'
+                                      ? '記憶方舟'
+                                      : '長按放大';
                         return (
                           <LongPressZoomCard
                             key={mod.id}
@@ -3087,19 +3626,81 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                           </LongPressZoomCard>
                         );
                       })}
+                      <button
+                        type="button"
+                        onClick={() => setEquipModalSlot('module')}
+                        className="w-full rounded-lg border border-dashed border-[var(--gold-dark)] bg-[#fffdf7] py-1 px-0.5 text-center cursor-pointer hover:bg-[#f6edda] transition"
+                        title="開啟全部 7 枚系統神具插拔槽與兌換清單"
+                      >
+                        <div className="text-xs leading-none">🧩</div>
+                        <div className="text-[8.5px] citadel-sans font-bold mt-0.5 text-[var(--gold-dark)] truncate">
+                          全部槽位
+                        </div>
+                        <div className="text-[8px] citadel-sans font-bold text-[var(--ink-muted)]">
+                          {equippedModules.length}/{SYSTEM_MODULE_ARTIFACTS.length}
+                        </div>
+                      </button>
                     </div>
 
                     {/* 雅典娜・秩序蕃茄燈快捷啟動條 */}
                     <button
                       type="button"
-                      onClick={() => setOrderLampOpen(true)}
+                      onClick={() => {
+                        setOrderLampTimerMode('pomodoro');
+                        setOrderLampGoalId('');
+                        setOrderLampOpen(true);
+                      }}
                       className="w-full py-1.5 px-2.5 rounded-xl border border-[#c9a14a] bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#0f2454] text-[#fef3c7] text-[11px] citadel-sans font-bold flex items-center justify-between gap-2 cursor-pointer hover:brightness-110"
                     >
-                      <span className="truncate">🏮 雅典娜・秩序蕃茄燈（桌邊氛圍燈 × 白噪音 × 專注遠征）</span>
+                      <span className="truncate">🏮 雅典娜・秩序蕃茄燈（番茄鐘 × 正計時 × 白噪音）</span>
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/30 text-[#ebd49a] shrink-0">
                         {isSystemModuleActive(state, 'order_pomodoro_lamp') ? '點燈 ›' : '🔒 未裝'}
                       </span>
                     </button>
+
+                    {/* 全方位生活 OS ＋ 習慣打卡 ＋ 聯盟推廣 2×2 快捷入口 */}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openOaths('habits')}
+                        className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#e9f8ef] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-emerald-600"
+                      >
+                        <span className="truncate">🌱 習慣養成打卡</span>
+                        <span className="text-[9.5px] text-emerald-700 shrink-0 tabular-nums">
+                          {state.habits.length}項 ›
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openOaths('alliance')}
+                        className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#fef4de] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-[var(--gold-dark)]"
+                      >
+                        <span className="truncate">🤝 聯盟推廣中心</span>
+                        <span className="text-[9.5px] text-amber-800 shrink-0">
+                          分潤 ›
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openChronicle('tracker')}
+                        className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#e9f7f9] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-[var(--accent)]"
+                      >
+                        <span className="truncate">📊 生命星盤追蹤</span>
+                        <span className="text-[9.5px] text-[var(--accent-dark)] shrink-0">
+                          {isSystemModuleActive(state, 'life_tracker') ? '開啟 ›' : '🔒'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openChronicle('memo')}
+                        className="py-1.5 px-2 rounded-xl border border-[var(--border-line)] bg-gradient-to-r from-[#fffdf8] to-[#f4effa] text-[10.5px] citadel-sans font-bold text-[var(--ink)] flex items-center justify-between gap-1 cursor-pointer hover:border-[var(--gold-dark)]"
+                      >
+                        <span className="truncate">🗂️ 記憶方舟備忘</span>
+                        <span className="text-[9.5px] text-[var(--gold-dark)] shrink-0">
+                          {isSystemModuleActive(state, 'memo_vault') ? '開啟 ›' : '🔒'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                   )}
 
@@ -3380,16 +3981,35 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </Suspense>
               )}
 
-              {/* 3. 奉獻契約 */}
+              {/* 3. 習慣養成＆打卡 ＋ 誓言社群推廣 ＋ 聯盟推廣中心 */}
               {tab === 'oaths' && (
                 <Suspense fallback={tabLoadingFallback}>
                   <OathsTab
                     state={state}
+                    initialSection={oathsSection}
+                    isLayoutLocked={isLayoutLocked}
                     onAddOath={handleAddOath}
                     onTransitionOath={handleTransitionOath}
                     onShareOath={handleShareOath}
+                    onCheerPost={handleCheerPost}
+                    onAdoptOath={handleAdoptOath}
                     onNeedleBreakAllStyx={handleNeedleBreakAllStyx}
-                    onOpenOrderLamp={() => setOrderLampOpen(true)}
+                    onOpenOrderLamp={() => {
+                      setOrderLampTimerMode('pomodoro');
+                      setOrderLampGoalId('');
+                      setOrderLampOpen(true);
+                    }}
+                    onAddHabit={handleAddHabit}
+                    onToggleHabitDate={handleToggleHabitDate}
+                    onUpdateHabitNote={handleUpdateHabitNote}
+                    onRemoveHabit={(hId) => setState((prev) => removeHabit(prev, hId))}
+                    onCustomizeReferralCode={handleCustomizeReferralCode}
+                    onBindReferrerCode={handleBindReferrerCode}
+                    onRecordAllianceClick={handleRecordAllianceClick}
+                    onRecordAllianceSignup={handleRecordAllianceSignup}
+                    onClaimAllianceMilestone={handleClaimAllianceMilestone}
+                    onClaimPendingAllianceCredit={handleClaimPendingAllianceCredit}
+                    onShowToast={showToast}
                   />
                 </Suspense>
               )}
@@ -3432,6 +4052,29 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                       setState((prev) => deleteReminder(prev, id));
                       if (activeDueReminder?.id === id) setActiveDueReminder(null);
                     }}
+                    onUpsertMood={handleUpsertMood}
+                    onUpsertDiet={handleUpsertDiet}
+                    onAddLedger={handleAddLedger}
+                    onDeleteLedger={handleDeleteLedger}
+                    onAddGoal={handleAddGoal}
+                    onUpdateGoal={handleUpdateGoal}
+                    onDeleteGoal={handleDeleteGoal}
+                    onLaunchLampForGoal={handleLaunchLampForGoal}
+                    onUpsertBodyMetric={handleUpsertBodyMetric}
+                    onToggleLifeSubModule={handleToggleLifeSubModule}
+                    onSetLifeAccentColor={handleSetLifeAccentColor}
+                    onAddWish={handleAddWish}
+                    onToggleWish={handleToggleWish}
+                    onDeleteWish={handleDeleteWish}
+                    onAddAnniversary={handleAddAnniversary}
+                    onDeleteAnniversary={handleDeleteAnniversary}
+                    onAddIdea={handleAddIdea}
+                    onCycleIdeaStatus={handleCycleIdeaStatus}
+                    onDeleteIdea={handleDeleteIdea}
+                    onPromoteIdeaToQuest={handlePromoteIdeaToQuest}
+                    onAddMemoFolder={handleAddMemoFolder}
+                    onAddQuickMemo={handleAddQuickMemo}
+                    onDeleteQuickMemo={handleDeleteQuickMemo}
                     onShowToast={showToast}
                   />
                 </Suspense>
@@ -3762,14 +4405,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         </Suspense>
       )}
 
-      {/* 雅典娜・秩序蕃茄燈（由神具 OM01-016 驅動：琉璃桌燈 × 白噪音 × 2/25/50分專注遠征） */}
+      {/* 雅典娜・秩序蕃茄燈（由神具 OM01-016 驅動：番茄鐘 × 正計時 × 琉璃桌燈 × 白噪音） */}
       {orderLampOpen && (
         <Suspense fallback={null}>
           <OrderPomodoroLampModal
             open={orderLampOpen}
             state={state}
+            initialTimerMode={orderLampTimerMode}
+            initialGoalId={orderLampGoalId}
             onClose={() => setOrderLampOpen(false)}
             onCompletePomodoro={handleCompletePomodoro}
+            onRecordGoalFocus={handleRecordGoalFocus}
             onDeliverQuest={handleDeliverQuest}
             onEngageQuest={(qId) => handleEngageQuest(qId)}
             onCaptureSpark={handleCaptureSpark}

@@ -7,6 +7,7 @@ import { LongPressZoomCard } from './CardZoomLightbox';
 type LampThemeId = 'order_blue' | 'citadel_gold' | 'zero_silver' | 'sanctuary_green';
 type AmbientSoundId = 'off' | 'rain' | 'hearth' | 'order_432';
 type LampPresetId = 'quick2' | 'order25' | 'deep50' | 'rest5';
+export type OrderLampTimerMode = 'pomodoro' | 'stopwatch';
 
 interface LampThemeDef {
   readonly id: LampThemeId;
@@ -77,8 +78,11 @@ const SOUND_MODES: readonly { readonly id: AmbientSoundId; readonly label: strin
 interface OrderPomodoroLampModalProps {
   readonly open: boolean;
   readonly state: RpgAppState;
+  readonly initialTimerMode?: OrderLampTimerMode;
+  readonly initialGoalId?: string;
   readonly onClose: () => void;
   readonly onCompletePomodoro: (minutes: number) => void;
+  readonly onRecordGoalFocus?: (goalId: string, minutes: number) => void;
   readonly onDeliverQuest: (questId: string) => void;
   readonly onEngageQuest: (questId: string) => void;
   readonly onCaptureSpark: (text: string) => void;
@@ -89,8 +93,11 @@ interface OrderPomodoroLampModalProps {
 export function OrderPomodoroLampModal({
   open,
   state,
+  initialTimerMode = 'pomodoro',
+  initialGoalId = '',
   onClose,
   onCompletePomodoro,
+  onRecordGoalFocus,
   onDeliverQuest,
   onEngageQuest,
   onCaptureSpark,
@@ -101,9 +108,11 @@ export function OrderPomodoroLampModal({
   const envCard = getEnvCardById(state.daily_draw.environment_card_id);
   const standardMinutes = envCard.focusMinutes ?? 25;
 
+  const [timerMode, setTimerMode] = useState<OrderLampTimerMode>(initialTimerMode);
   const [preset, setPreset] = useState<LampPresetId>('order25');
   const [totalSec, setTotalSec] = useState<number>(standardMinutes * 60);
   const [leftSec, setLeftSec] = useState<number>(standardMinutes * 60);
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [running, setRunning] = useState(false);
   const [lampLit, setLampLit] = useState(true);
   const [themeId, setThemeId] = useState<LampThemeId>('order_blue');
@@ -111,8 +120,16 @@ export function OrderPomodoroLampModal({
   const [soundMode, setSoundMode] = useState<AmbientSoundId>('off');
   const [deskFullscreen, setDeskFullscreen] = useState(false);
   const [selectedQuestId, setSelectedQuestId] = useState<string>('');
+  const [selectedGoalId, setSelectedGoalId] = useState<string>(initialGoalId);
   const [distractionInput, setDistractionInput] = useState('');
   const [justFinishedMinutes, setJustFinishedMinutes] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setTimerMode(initialTimerMode);
+      if (initialGoalId) setSelectedGoalId(initialGoalId);
+    }
+  }, [open, initialTimerMode, initialGoalId]);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const soundCleanupRef = useRef<(() => void) | null>(null);
@@ -282,9 +299,21 @@ export function OrderPomodoroLampModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, deskFullscreen, onClose]);
 
-  // 番茄倒數核心計時器
+  const lifeGoals = useMemo(() => state.lifeOs?.goals ?? [], [state.lifeOs]);
+  const selectedGoal = useMemo(
+    () => lifeGoals.find((g) => g.id === selectedGoalId) ?? null,
+    [lifeGoals, selectedGoalId]
+  );
+
+  // 番茄倒數 ＋ 正計時 雙模式核心計時器
   useEffect(() => {
     if (!running || !open) return;
+    if (timerMode === 'stopwatch') {
+      const timer = window.setInterval(() => {
+        setElapsedSec((prev) => prev + 1);
+      }, 1000);
+      return () => window.clearInterval(timer);
+    }
     const timer = window.setInterval(() => {
       setLeftSec((prev) => {
         if (prev <= 1) {
@@ -296,6 +325,9 @@ export function OrderPomodoroLampModal({
             setThemeId('order_blue');
           } else {
             onCompletePomodoro(mins);
+            if (selectedGoalId) {
+              onRecordGoalFocus?.(selectedGoalId, mins);
+            }
             setJustFinishedMinutes(mins);
           }
           return 0;
@@ -304,7 +336,17 @@ export function OrderPomodoroLampModal({
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [running, open, totalSec, preset, onCompletePomodoro, onShowToast]);
+  }, [
+    running,
+    open,
+    timerMode,
+    totalSec,
+    preset,
+    selectedGoalId,
+    onCompletePomodoro,
+    onRecordGoalFocus,
+    onShowToast,
+  ]);
 
   const applyPreset = (id: LampPresetId) => {
     setRunning(false);
@@ -327,6 +369,24 @@ export function OrderPomodoroLampModal({
     }
   };
 
+  const handleSwitchTimerMode = (mode: OrderLampTimerMode) => {
+    if (mode === timerMode) return;
+    setRunning(false);
+    setJustFinishedMinutes(null);
+    setTimerMode(mode);
+  };
+
+  const handleFinishStopwatch = () => {
+    const mins = Math.max(1, Math.round(elapsedSec / 60));
+    setRunning(false);
+    setElapsedSec(0);
+    onCompletePomodoro(mins);
+    if (selectedGoalId) {
+      onRecordGoalFocus?.(selectedGoalId, mins);
+    }
+    setJustFinishedMinutes(mins);
+  };
+
   const handleFinishEarly = () => {
     if (preset === 'rest5') {
       setRunning(false);
@@ -338,6 +398,9 @@ export function OrderPomodoroLampModal({
     setRunning(false);
     setLeftSec(0);
     onCompletePomodoro(creditMin);
+    if (selectedGoalId) {
+      onRecordGoalFocus?.(selectedGoalId, creditMin);
+    }
     setJustFinishedMinutes(creditMin);
   };
 
@@ -419,9 +482,17 @@ export function OrderPomodoroLampModal({
     );
   }
 
-  const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
-  const ss = String(leftSec % 60).padStart(2, '0');
-  const progress = totalSec > 0 ? Math.max(0, Math.min(1, (totalSec - leftSec) / totalSec)) : 0;
+  const displaySec = timerMode === 'stopwatch' ? elapsedSec : leftSec;
+  const mm = String(Math.floor(displaySec / 60)).padStart(2, '0');
+  const ss = String(displaySec % 60).padStart(2, '0');
+  const progress =
+    timerMode === 'stopwatch'
+      ? elapsedSec > 0
+        ? Math.max(0.03, (elapsedSec % 3600) / 3600)
+        : 0
+      : totalSec > 0
+        ? Math.max(0, Math.min(1, (totalSec - leftSec) / totalSec))
+        : 0;
   const ringR = 86;
   const ringCirc = 2 * Math.PI * ringR;
   const ringOffset = ringCirc * (1 - progress);
@@ -515,8 +586,42 @@ export function OrderPomodoroLampModal({
           </div>
         </div>
 
-        {/* 核心：新藝術琉璃秩序蕃茄燈 SVG ＋ 呼吸光暈 ＋ 進度環 ＋ 倒數計時 */}
-        <div className="relative flex flex-col items-center justify-center py-2">
+        {/* 雙模式切換膠囊：番茄鐘 | 正計時（MindKit 融合） */}
+        <div
+          className="grid grid-cols-2 p-1 rounded-full border border-[#c9a14a]/45 bg-black/35 shrink-0"
+          role="tablist"
+          aria-label="專注計時模式切換"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={timerMode === 'pomodoro'}
+            onClick={() => handleSwitchTimerMode('pomodoro')}
+            className={`py-1.5 rounded-full text-xs citadel-sans font-bold transition cursor-pointer ${
+              timerMode === 'pomodoro'
+                ? 'bg-[#ebd49a] text-[#1c160e] shadow'
+                : 'text-white/75 hover:text-white'
+            }`}
+          >
+            🍅 番茄鐘（倒數）
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={timerMode === 'stopwatch'}
+            onClick={() => handleSwitchTimerMode('stopwatch')}
+            className={`py-1.5 rounded-full text-xs citadel-sans font-bold transition cursor-pointer ${
+              timerMode === 'stopwatch'
+                ? 'bg-[#ebd49a] text-[#1c160e] shadow'
+                : 'text-white/75 hover:text-white'
+            }`}
+          >
+            ⏱️ 正計時（自由累積）
+          </button>
+        </div>
+
+        {/* 核心：新藝術琉璃秩序蕃茄燈 SVG ＋ 呼吸光暈 ＋ 進度環 ＋ 倒數／正計時數字 */}
+        <div className="relative flex flex-col items-center justify-center py-1.5">
           {/* 動態環境光暈 */}
           <div
             aria-hidden="true"
@@ -602,7 +707,7 @@ export function OrderPomodoroLampModal({
               <rect x="62" y="164" width="76" height="9" rx="4" fill="#c9a14a" />
             </svg>
 
-            {/* 燈罩正中央清晰倒數數字 */}
+            {/* 燈罩正中央清晰數字 */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-2">
               <div
                 className="text-4xl font-bold tracking-wider tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
@@ -611,13 +716,19 @@ export function OrderPomodoroLampModal({
                 {mm}:{ss}
               </div>
               <div className="text-[10px] citadel-sans font-bold tracking-widest text-[#fef3c7] mt-1 px-2 py-0.5 rounded-full bg-black/45 border border-[#ebd49a]/40">
-                {running
-                  ? preset === 'rest5'
-                    ? '🌿 秩序休整中'
-                    : '🛡️ 埃癸斯專注護盾'
-                  : leftSec === 0
-                    ? '✦ 本輪圓滿點燈'
-                    : theme.badgeText}
+                {timerMode === 'stopwatch'
+                  ? running
+                    ? '⏱️ 心流正計時累積中'
+                    : elapsedSec > 0
+                      ? '⏸ 正計時已暫停'
+                      : '⏱️ 自由心流正計時'
+                  : running
+                    ? preset === 'rest5'
+                      ? '🌿 秩序休整中'
+                      : '🛡️ 埃癸斯專注護盾'
+                    : leftSec === 0
+                      ? '✦ 本輪圓滿點燈'
+                      : theme.badgeText}
               </div>
             </div>
           </div>
@@ -630,13 +741,19 @@ export function OrderPomodoroLampModal({
             </span>
             <span className="text-[#cbd5e1]">（累積 {state.pomodoroCount} 輪）</span>
           </div>
+          {selectedGoal && (
+            <div className="mt-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[10.5px] citadel-sans text-emerald-200 font-bold">
+              🎯 綁定目標：{selectedGoal.title}（{selectedGoal.current}/{selectedGoal.target} {selectedGoal.unit}）
+            </div>
+          )}
         </div>
 
         {/* 專注完畢慶祝與直連簽收條 */}
         {justFinishedMinutes !== null && (
           <div className="rounded-xl border border-emerald-400/70 bg-emerald-950/75 px-3 py-2 space-y-1.5 text-xs citadel-sans">
             <div className="font-bold text-emerald-200">
-              ✦ 秩序蕃茄燈完成 {justFinishedMinutes} 分鐘專注！已入帳 XP・碎片・星輝・+8💎・+15🔷・+2 WIS！
+              ✦ 秩序蕃茄燈完成 {justFinishedMinutes} 分鐘專注！已入帳 XP・碎片・星輝・+8💎・+15🔷・+2 WIS
+              {selectedGoal ? `（已記入「${selectedGoal.title}」專注里程）` : ''}！
             </div>
             <div className="flex flex-wrap gap-1.5">
               {selectedQuest && (
@@ -663,73 +780,135 @@ export function OrderPomodoroLampModal({
                   </button>
                 </>
               )}
-              <button
-                type="button"
-                onClick={() => applyPreset('rest5')}
-                className="px-2.5 py-1 rounded-lg bg-white/15 text-white font-bold text-[11px] cursor-pointer"
-              >
-                🌿 進入 5 分鐘秩序休整
-              </button>
+              {timerMode === 'pomodoro' && (
+                <button
+                  type="button"
+                  onClick={() => applyPreset('rest5')}
+                  className="px-2.5 py-1 rounded-lg bg-white/15 text-white font-bold text-[11px] cursor-pointer"
+                >
+                  🌿 進入 5 分鐘秩序休整
+                </button>
+              )}
             </div>
           </div>
         )}
 
         {/* 主控制按鈕列 */}
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (leftSec === 0) setLeftSec(totalSec);
-              setJustFinishedMinutes(null);
-              setRunning((v) => !v);
-            }}
-            className="col-span-2 py-2.5 rounded-xl border-2 border-[#ebd49a] font-bold text-sm citadel-sans shadow-lg cursor-pointer transition hover:brightness-110"
-            style={{
-              background: running
-                ? 'linear-gradient(135deg, #991b1b, #7f1d1d)'
-                : `linear-gradient(135deg, ${theme.primary}, #c9a14a)`,
-              color: '#fffef9',
-            }}
-          >
-            {running ? '⏸ 暫停秩序計時' : leftSec < totalSec && leftSec > 0 ? '▶ 繼續點燈專注' : '🏮 點亮秩序蕃茄燈'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRunning(false);
-              setLeftSec(totalSec);
-              setJustFinishedMinutes(null);
-            }}
-            className="py-2.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 text-xs citadel-sans font-bold text-[#f6f0e2] cursor-pointer"
-          >
-            ↺ 重設
-          </button>
-        </div>
-
-        {/* 4 種戰術時長切換 ＋ 提前結算 */}
-        <div className="grid grid-cols-4 gap-1.5">
-          {(
-            [
-              { id: 'quick2', label: '⚔️ 2分拔刀' },
-              { id: 'order25', label: `🔵 ${standardMinutes}分秩序` },
-              { id: 'deep50', label: '🔥 50分攻堅' },
-              { id: 'rest5', label: '🌿 5分休整' },
-            ] as const
-          ).map((p) => (
+        {timerMode === 'stopwatch' ? (
+          <div className="grid grid-cols-3 gap-2">
             <button
-              key={p.id}
               type="button"
-              onClick={() => applyPreset(p.id)}
-              className={`py-1.5 px-1 rounded-lg text-[10.5px] citadel-sans font-bold border cursor-pointer transition ${
-                preset === p.id
-                  ? 'border-[#ebd49a] bg-[#ebd49a]/25 text-[#fffef9]'
-                  : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'
-              }`}
+              onClick={() => {
+                setJustFinishedMinutes(null);
+                setRunning((v) => !v);
+              }}
+              className="col-span-2 py-2.5 rounded-xl border-2 border-[#ebd49a] font-bold text-sm citadel-sans shadow-lg cursor-pointer transition hover:brightness-110"
+              style={{
+                background: running
+                  ? 'linear-gradient(135deg, #991b1b, #7f1d1d)'
+                  : `linear-gradient(135deg, ${theme.primary}, #c9a14a)`,
+                color: '#fffef9',
+              }}
             >
-              {p.label}
+              {running ? '⏸ 暫停正計時' : elapsedSec > 0 ? '▶ 繼續正計時' : '⏱️ 啟動正計時'}
             </button>
-          ))}
-        </div>
+            {elapsedSec > 0 ? (
+              <button
+                type="button"
+                onClick={handleFinishStopwatch}
+                className="py-2.5 rounded-xl border border-emerald-400 bg-emerald-600/85 hover:bg-emerald-500 text-xs citadel-sans font-bold text-white cursor-pointer"
+              >
+                ✓ 結束結算
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setRunning(false);
+                  setElapsedSec(0);
+                  setJustFinishedMinutes(null);
+                }}
+                className="py-2.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 text-xs citadel-sans font-bold text-[#f6f0e2] cursor-pointer"
+              >
+                ↺ 歸零
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (leftSec === 0) setLeftSec(totalSec);
+                setJustFinishedMinutes(null);
+                setRunning((v) => !v);
+              }}
+              className="col-span-2 py-2.5 rounded-xl border-2 border-[#ebd49a] font-bold text-sm citadel-sans shadow-lg cursor-pointer transition hover:brightness-110"
+              style={{
+                background: running
+                  ? 'linear-gradient(135deg, #991b1b, #7f1d1d)'
+                  : `linear-gradient(135deg, ${theme.primary}, #c9a14a)`,
+                color: '#fffef9',
+              }}
+            >
+              {running ? '⏸ 暫停秩序計時' : leftSec < totalSec && leftSec > 0 ? '▶ 繼續點燈專注' : '🏮 點亮秩序蕃茄燈'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRunning(false);
+                setLeftSec(totalSec);
+                setJustFinishedMinutes(null);
+              }}
+              className="py-2.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 text-xs citadel-sans font-bold text-[#f6f0e2] cursor-pointer"
+            >
+              ↺ 重設
+            </button>
+          </div>
+        )}
+
+        {/* 4 種戰術時長切換（番茄鐘模式）或正計時快速提示 */}
+        {timerMode === 'pomodoro' ? (
+          <div className="grid grid-cols-4 gap-1.5">
+            {(
+              [
+                { id: 'quick2', label: '⚔️ 2分拔刀' },
+                { id: 'order25', label: `🔵 ${standardMinutes}分秩序` },
+                { id: 'deep50', label: '🔥 50分攻堅' },
+                { id: 'rest5', label: '🌿 5分休整' },
+              ] as const
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p.id)}
+                className={`py-1.5 px-1 rounded-lg text-[10.5px] citadel-sans font-bold border cursor-pointer transition ${
+                  preset === p.id
+                    ? 'border-[#ebd49a] bg-[#ebd49a]/25 text-[#fffef9]'
+                    : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[10.5px] citadel-sans text-white/80">
+            <span>⏱️ 不限時長自由心流，隨時點「✓ 結束結算」即可入帳</span>
+            {elapsedSec > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRunning(false);
+                  setElapsedSec(0);
+                }}
+                className="text-[#ebd49a] underline shrink-0 cursor-pointer"
+              >
+                歸零
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 光色主題 ＋ 亮度滑桿 ＋ 白噪音環境音 */}
         <div className="rounded-xl border border-[#c9a14a]/40 bg-black/30 p-2.5 space-y-2">
@@ -785,13 +964,13 @@ export function OrderPomodoroLampModal({
           </div>
         </div>
 
-        {/* 非全螢幕時顯示：綁定 2×2 四象限任務 ＋ 防分心雜念攔截 ＋ 提早完成結算 */}
+        {/* 非全螢幕時顯示：綁定 2×2 四象限任務 ＋ 綁定人生目標 ＋ 防分心雜念攔截 */}
         {!deskFullscreen && (
           <div className="space-y-2">
             <div className="rounded-xl border border-white/15 bg-white/5 p-2.5 space-y-1.5">
               <div className="flex items-center justify-between text-[10.5px] citadel-sans text-[#ebd49a]">
                 <span>🎯 綁定 2×2 四象限任務（燈下推進）</span>
-                {running && preset !== 'rest5' && (
+                {timerMode === 'pomodoro' && running && preset !== 'rest5' && (
                   <button
                     type="button"
                     onClick={handleFinishEarly}
@@ -819,6 +998,28 @@ export function OrderPomodoroLampModal({
                   目前尚無進行中四象限任務，可直接進行純粹專注遠征領取 XP 與法力！
                 </div>
               )}
+
+              {lifeGoals.length > 0 && (
+                <div className="pt-1 border-t border-white/10 space-y-1">
+                  <div className="text-[10px] citadel-sans text-emerald-200/90">
+                    📈 同步累計至「生命星盤儀」目標進度：
+                  </div>
+                  <select
+                    value={selectedGoalId}
+                    onChange={(e) => setSelectedGoalId(e.target.value)}
+                    aria-label="選擇同步累計的人生目標"
+                    className="w-full rounded-lg border border-emerald-400/45 bg-[#111c1b] text-[#ecfdf5] text-xs px-2.5 py-1.5 outline-none"
+                  >
+                    <option value="">（不綁定目標，僅計入常規專注）</option>
+                    {lifeGoals.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        🎯 {g.title} ({g.current}/{g.target} {g.unit} · 已專注 {g.focusMinutes} 分)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="text-[10px] citadel-sans text-sky-200/85">
                 🛡️ 防打斷宣言：{state.focusVow}
               </div>
@@ -846,9 +1047,18 @@ export function OrderPomodoroLampModal({
           </div>
         )}
 
-        {deskFullscreen && selectedQuest && (
-          <div className="text-center text-xs citadel-sans text-[#ebd49a]/90 pb-2">
-            🎯 正在推進：<strong>{selectedQuest.title}</strong>
+        {deskFullscreen && (selectedQuest || selectedGoal) && (
+          <div className="text-center text-xs citadel-sans text-[#ebd49a]/90 pb-2 space-y-0.5">
+            {selectedQuest && (
+              <div>
+                🎯 正在推進：<strong>{selectedQuest.title}</strong>
+              </div>
+            )}
+            {selectedGoal && (
+              <div className="text-emerald-200">
+                📈 目標累計：{selectedGoal.title}（{selectedGoal.current}/{selectedGoal.target} {selectedGoal.unit}）
+              </div>
+            )}
           </div>
         )}
       </div>

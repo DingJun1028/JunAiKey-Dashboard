@@ -511,7 +511,7 @@ describe('v8.0 TCG Reality Engine & 124-Card Dimension Courier Master Codex', ()
     expect(TCG_MASTER_124.some((c) => c.id === 'OM01-012')).toBe(true);
 
     expect(BATTLEFIELD_ENV_CARDS).toHaveLength(6);
-    expect(EQUIPPABLE_ARTIFACTS).toHaveLength(13);
+    expect(EQUIPPABLE_ARTIFACTS).toHaveLength(15);
     expect(ENEMY_OBSTACLE_CARDS).toHaveLength(4);
     expect(STRATEGY_HAND_CARDS).toHaveLength(7);
     expect(TACTICAL_BOARD_ROWS).toHaveLength(3);
@@ -1259,6 +1259,303 @@ describe('OmniSprite 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     expect(expanded.text.length).toBeGreaterThan(sample.length);
     const summarized = await aiSummarizeWriting(sample);
     expect(summarized.text).toContain('摘要濃縮');
+  });
+
+  it('supports MindKit-inspired Life Tracker (OM01-017), Memo Vault (OM01-018), safe ledger calculator, goal progress, and global search', async () => {
+    const {
+      addAnniversaryItem,
+      addIdeaItem,
+      addLedgerEntry,
+      addLifeGoal,
+      addMemoFolder,
+      addQuickMemo,
+      addWishItem,
+      computeDaysDiffFromToday,
+      cycleIdeaStatus,
+      evaluateLedgerExpression,
+      runGlobalLifeSearch,
+      setLifeAccentColor,
+      toggleLifeSubModule,
+      toggleWishFulfilled,
+      updateLifeGoalProgress,
+      upsertBodyMetric,
+      upsertDietLog,
+      upsertMoodLog,
+    } = await import('../lifeOsEngine');
+    const { completeAllOnboarding, createFreshStarterState } = await import('../rpgStore');
+    const { isSystemModuleActive, toggleSystemModuleArtifact } = await import('../tcgRealityEngine');
+
+    let st = completeAllOnboarding(createFreshStarterState());
+
+    // OM01-017 & OM01-018 hot-swap plug/unplug verification
+    expect(isSystemModuleActive(st, 'life_tracker')).toBe(true);
+    expect(isSystemModuleActive(st, 'memo_vault')).toBe(true);
+    const offTracker = toggleSystemModuleArtifact(st, 'OM01-017');
+    expect(offTracker.equipped).toBe(false);
+    expect(isSystemModuleActive(offTracker.state, 'life_tracker')).toBe(false);
+    const onTracker = toggleSystemModuleArtifact(offTracker.state, 'OM01-017');
+    expect(onTracker.equipped).toBe(true);
+    expect(isSystemModuleActive(onTracker.state, 'life_tracker')).toBe(true);
+    const offMemo = toggleSystemModuleArtifact(onTracker.state, 'OM01-018');
+    expect(isSystemModuleActive(offMemo.state, 'memo_vault')).toBe(false);
+    st = toggleSystemModuleArtifact(offMemo.state, 'OM01-018').state;
+
+    // Safe calculator expression evaluator (no eval)
+    expect(evaluateLedgerExpression('120+45-15')).toBe(150);
+    expect(evaluateLedgerExpression('99.5+0.5')).toBe(100);
+    expect(evaluateLedgerExpression('10-50')).toBe(0);
+
+    // Mood + Diet + Ledger + Body Metrics
+    const moodRes = upsertMoodLog(st, {
+      dateKey: '2026-12-23',
+      level: 5,
+      text: '今天寫完生命星盤儀超開心！',
+    });
+    expect(moodRes.isNew).toBe(true);
+    st = moodRes.state;
+
+    const dietRes = upsertDietLog(st, {
+      dateKey: '2026-12-23',
+      rating: 'good',
+      ateBreakfast: true,
+      breakfast: '酪梨蛋吐司',
+      lunch: '嫩煎雞胸沙拉',
+      dinner: '味噌鮭魚湯',
+      other: '無糖綠茶',
+    });
+    expect(dietRes.isNew).toBe(true);
+    st = dietRes.state;
+
+    const ledRes = addLedgerEntry(st, {
+      dateKey: '2026-12-23',
+      type: 'expense',
+      amount: evaluateLedgerExpression('120+30'),
+      category: '餐飲',
+      account: '預設帳戶',
+      note: '午餐與咖啡',
+    });
+    expect(ledRes.entry?.amount).toBe(150);
+    st = ledRes.state;
+
+    st = upsertBodyMetric(st, {
+      dateKey: '2026-12-23',
+      weightKg: 66.5,
+      sleepHours: 7.5,
+      stayedUpLate: false,
+      periodFlow: 'none',
+    });
+    expect(st.lifeOs.bodyMetrics['2026-12-23']?.weightKg).toBe(66.5);
+
+    // Goal progress (+5, +focusMinutes, reach target -> +60 XP & +1 Starlight)
+    const goalAdd = addLifeGoal(st, { title: '閱讀 10 本深度書', target: 10, unit: '本' });
+    expect(goalAdd.goal).not.toBeNull();
+    st = goalAdd.state;
+    const gId = goalAdd.goal!.id;
+    const step1 = updateLifeGoalProgress(st, gId, { delta: 5, addFocusMinutes: 25 });
+    expect(step1.reachedTarget).toBe(false);
+    expect(step1.state.lifeOs.goals[0]?.current).toBe(5);
+    expect(step1.state.lifeOs.goals[0]?.focusMinutes).toBe(25);
+    const step2 = updateLifeGoalProgress(step1.state, gId, { delta: 5 });
+    expect(step2.reachedTarget).toBe(true);
+    expect(step2.state.xp).toBeGreaterThanOrEqual(step1.state.xp + 60);
+    st = step2.state;
+
+    // Wishes + Anniversaries + Wild Ideas + Folders + Quick Memos
+    st = addWishItem(st, '去冰島看極光', '2026-12-01');
+    const wishId = st.lifeOs.wishes[0]!.id;
+    const wishDone = toggleWishFulfilled(st, wishId, '2026-12-23');
+    expect(wishDone.fulfilledNow).toBe(true);
+    expect(wishDone.state.xp).toBe(st.xp + 50);
+    st = wishDone.state;
+
+    st = addAnniversaryItem(st, {
+      title: '萬能元鑰上線週年',
+      targetDate: '2026-12-31',
+      kind: 'countdown',
+      emoji: '🎉',
+    });
+    expect(computeDaysDiffFromToday('2026-12-31', '2026-12-23')).toBe(8);
+
+    st = addIdeaItem(st, '打造 AI 語音冥想鬧鐘', '搭配 432Hz 秩序音叉', '2026-12-23');
+    const ideaId = st.lifeOs.ideas[0]!.id;
+    expect(st.lifeOs.ideas[0]?.status).toBe('spark');
+    st = cycleIdeaStatus(st, ideaId);
+    expect(st.lifeOs.ideas[0]?.status).toBe('building');
+
+    st = addMemoFolder(st, '靈感手札', '#38bdf8');
+    const folderId = st.lifeOs.memoFolders[st.lifeOs.memoFolders.length - 1]!.id;
+    st = addQuickMemo(st, { folderId, title: '產品靈感', content: '極光與秩序燈光結合' });
+
+    // Module toggle (period defaults to false -> opt-in true -> false) + accent color + global cross-module search
+    expect(st.lifeOs.moduleToggles.period).toBe(false);
+    st = toggleLifeSubModule(st, 'period');
+    expect(st.lifeOs.moduleToggles.period).toBe(true);
+    st = toggleLifeSubModule(st, 'period');
+    expect(st.lifeOs.moduleToggles.period).toBe(false);
+    st = setLifeAccentColor(st, '#2563eb');
+    expect(st.lifeOs.accentColor).toBe('#2563eb');
+
+    const hits = runGlobalLifeSearch(st, '極光');
+    expect(hits.length).toBeGreaterThanOrEqual(2);
+    expect(hits.some((h) => h.kind === 'wish')).toBe(true);
+    expect(hits.some((h) => h.kind === 'memo')).toBe(true);
+  });
+
+  it('supports Habit Formation & Check-in Log, Unified Schedule rules (Habits/Quests/Events/Milestones), Community Oath Promo, and Alliance Referral & Reward Claims', async () => {
+    const {
+      addCalendarItem,
+      addHabit,
+      addOath,
+      addQuest,
+      adoptCommunityOath,
+      cheerCommunityPost,
+      computeBestHabitStreak,
+      createInitialRpgState,
+      deliverQuest,
+      getHabitCheckinDates,
+      shareOathToCommunity,
+      toggleHabitDateCheckin,
+      updateHabitCheckinNote,
+    } = await import('../rpgStore');
+    const { formatScheduleBadge } = await import('../scheduleSpec');
+    const {
+      bindInboundReferrerCode,
+      buildOathPromotionCopy,
+      buildReferralUrl,
+      claimAllianceMilestone,
+      claimPendingAllianceCredit,
+      computeAllianceConversionRate,
+      customizeReferralCode,
+      recordAllianceReferralEvent,
+      resolveAllianceTier,
+    } = await import('../allianceEngine');
+
+    let st = createInitialRpgState();
+    const initialReminders = st.reminders.length;
+
+    // 1. Habit Formation + Unified Schedule + Auto-Reminder + Multi-day Check-in Log + Notes
+    st = addHabit(st, '每日喝水 2000ml', {
+      icon: '💧',
+      color: '#0284c7',
+      category: 'health',
+      targetPerWeek: 7,
+      schedule: {
+        mode: 'repeat',
+        repeatRule: 'daily',
+        triggerTime: '09:30',
+        reminderEnabled: true,
+      },
+    });
+    expect(st.reminders.length).toBe(initialReminders + 1);
+    const hab = st.habits[0]!;
+    expect(formatScheduleBadge(hab.schedule)).toContain('每日');
+    expect(formatScheduleBadge(hab.schedule)).toContain('09:30');
+    expect(formatScheduleBadge(hab.schedule)).toContain('🔔提醒');
+
+    const c1 = toggleHabitDateCheckin(st, hab.id, '2026-12-21', '第一天喝滿 2000ml');
+    expect(c1.checked).toBe(true);
+    const c2 = toggleHabitDateCheckin(c1.state, hab.id, '2026-12-22');
+    const c3 = toggleHabitDateCheckin(c2.state, hab.id, '2026-12-23');
+    st = updateHabitCheckinNote(c3.state, hab.id, '2026-12-23', '精神變超好！');
+    const updatedHab = st.habits.find((h) => h.id === hab.id)!;
+    const dates = getHabitCheckinDates(updatedHab);
+    expect(dates).toEqual(['2026-12-21', '2026-12-22', '2026-12-23']);
+    expect(computeBestHabitStreak(dates)).toBe(3);
+    expect(updatedHab.checkinNotes?.['2026-12-23']).toBe('精神變超好！');
+
+    // Unchecking a day removes it cleanly
+    const uncheck = toggleHabitDateCheckin(st, hab.id, '2026-12-22');
+    expect(uncheck.checked).toBe(false);
+    expect(getHabitCheckinDates(uncheck.state.habits.find((h) => h.id === hab.id)!)).toEqual([
+      '2026-12-21',
+      '2026-12-23',
+    ]);
+    st = uncheck.state;
+
+    // 2. Cyclic Quest (cycles: 2) stays active after 1st delivery and finishes on 2nd
+    const cycQ = addQuest(st, {
+      title: '完成系統重構衝刺',
+      xp: 50,
+      schedule: {
+        mode: 'cycles',
+        repeatRule: 'daily',
+        totalCycles: 2,
+        completedCycles: 0,
+        triggerTime: '14:00',
+        reminderEnabled: true,
+      },
+    });
+    st = cycQ.state;
+    const d1 = deliverQuest(st, cycQ.quest.id);
+    expect(d1.quest?.status).toBe('active');
+    expect(d1.quest?.schedule?.completedCycles).toBe(1);
+    const d2 = deliverQuest(d1.state, cycQ.quest.id);
+    expect(d2.quest?.status).toBe('done');
+    expect(d2.quest?.schedule?.completedCycles).toBe(2);
+    st = d2.state;
+
+    // Calendar Event with schedule auto-creates reminder
+    const remBeforeCal = st.reminders.length;
+    const calRes = addCalendarItem(st, {
+      dateKey: '2026-12-24',
+      kind: 'event',
+      title: '週會對齊',
+      schedule: {
+        mode: 'repeat',
+        repeatRule: 'weekly',
+        triggerTime: '10:00',
+        reminderEnabled: true,
+      },
+    });
+    expect(calRes.state.reminders.length).toBe(remBeforeCal + 1);
+    st = calRes.state;
+
+    // 3. Community Oath Publishing + Promotion Copy + Cheering + Adopting
+    const oathAdd = addOath(st, { text: '連續 30 天早上 7 點起床', type: 'public', witnessName: '荷米斯' });
+    st = shareOathToCommunity(oathAdd.state, oathAdd.oath!.id, '#早起盟約');
+    expect(st.communityPosts.length).toBe(1);
+    expect(st.communityPosts[0]?.tag).toBe('#早起盟約');
+    expect(st.alliance.stats.oathShares).toBe(1);
+    st = cheerCommunityPost(st, st.communityPosts[0]!.id);
+    expect(st.communityPosts[0]?.cheers).toBe(2);
+    const adopted = adoptCommunityOath(st, st.communityPosts[0]!.id);
+    expect(adopted.oath?.text).toBe('連續 30 天早上 7 點起床');
+    st = adopted.state;
+
+    const promoText = buildOathPromotionCopy({
+      oathText: '連續 30 天早起',
+      referralCode: st.alliance.referralCode,
+      tag: '#早起盟約',
+    });
+    expect(promoText).toContain(buildReferralUrl(st.alliance.referralCode, { oath: 'public' }));
+
+    // 4. Alliance Referral System: Custom Code, Inbound Bind, Stats, Tier, Milestones & Claim History
+    const cust = customizeReferralCode(st.alliance, 'OMNI-VIP88');
+    expect(cust.error).toBeUndefined();
+    expect(cust.alliance.referralCode).toBe('OMNI-VIP88');
+    expect(buildReferralUrl(cust.alliance.referralCode)).toContain('?ref=OMNI-VIP88');
+
+    // Self-referral blocked; valid inbound code succeeds & writes welcome claim record
+    expect(bindInboundReferrerCode(cust.alliance, 'OMNI-VIP88').boundNow).toBe(false);
+    const bound = bindInboundReferrerCode(cust.alliance, 'OMNI-MENTOR');
+    expect(bound.boundNow).toBe(true);
+    expect(bound.alliance.rewardClaims.length).toBe(1);
+
+    let al = recordAllianceReferralEvent(bound.alliance, { type: 'click', count: 5 });
+    al = recordAllianceReferralEvent(al, { type: 'signup', nickname: '阿波羅盟友', source: 'link', active: true });
+    al = recordAllianceReferralEvent(al, { type: 'signup', nickname: '雅典娜盟友', source: 'oath_card', active: true });
+    al = recordAllianceReferralEvent(al, { type: 'signup', nickname: '索爾盟友', source: 'code', active: true });
+    expect(al.stats.signups).toBe(3);
+    expect(resolveAllianceTier(al.stats.signups).current.id).toBe('silver_wing');
+    expect(computeAllianceConversionRate(al.stats)).toBeGreaterThan(0);
+
+    const msClaim = claimAllianceMilestone(al, 'ms-first-ally');
+    expect(msClaim.error).toBeUndefined();
+    expect(msClaim.claim?.shards).toBe(120);
+    const creditClaim = claimPendingAllianceCredit(msClaim.alliance);
+    expect(creditClaim.error).toBeUndefined();
+    expect(creditClaim.alliance.stats.pendingCredit).toBe(0);
+    expect(creditClaim.alliance.rewardClaims.length).toBe(3);
   });
 });
 

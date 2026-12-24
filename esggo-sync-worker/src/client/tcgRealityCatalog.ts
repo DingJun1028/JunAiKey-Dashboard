@@ -122,7 +122,9 @@ export type SystemModuleFeatureKey =
   | 'daily_calendar'
   | 'smart_reminder'
   | 'card_zoom'
-  | 'order_pomodoro_lamp';
+  | 'order_pomodoro_lamp'
+  | 'life_tracker'
+  | 'memo_vault';
 
 export interface EquippableArtifactDef {
   readonly id: string;
@@ -312,8 +314,36 @@ export const EQUIPPABLE_ARTIFACTS: readonly EquippableArtifactDef[] = [
     unlockCostShards: 75,
     systemModuleKey: 'order_pomodoro_lamp',
     systemEffectTitle: '啟動「秩序蕃茄燈・全螢幕專注桌燈與白噪音」',
-    systemEffectDesc: '裝備後開啟秩序陣營琉璃蕃茄桌燈：支援 2/25/50 分專注與休整、四色秩序光暈亮度調節、雨聲／壁爐／432Hz 環境音、螢幕常亮與四象限任務直連；拔掉即熄燈鎖定。',
+    systemEffectDesc: '裝備後開啟秩序陣營琉璃蕃茄桌燈：支援 2/25/50 分專注與休整、正計時模式、四色秩序光暈亮度調節、雨聲／壁爐／432Hz 環境音、螢幕常亮與四象限／目標直連；拔掉即熄燈鎖定。',
     flavorText: '當藍金琉璃燈芯點亮，一切混亂與雜訊皆止步於埃癸斯六角力場之外。',
+  },
+  {
+    id: 'OM01-017',
+    collectionId: 'item:OM01-017',
+    name: '生命星盤儀：全方位生活追蹤艙',
+    slot: 'module',
+    slotLabel: '系統神具模組',
+    rarity: 'UR',
+    glyph: '📊',
+    unlockCostShards: 85,
+    systemModuleKey: 'life_tracker',
+    systemEffectTitle: '啟動「心情・飲食・記帳・目標進度・睡眠體重・印記統計」',
+    systemEffectDesc: '裝備後開啟全方位生命追蹤（5色心情日記、三餐飲食、內建計算機記帳本、目標進度+1/+5/+10直連番茄/正計時、體重/睡眠/生理期與統計報表），可獨立開關各子模組；拔掉即收起。',
+    flavorText: '每一餐飲食、每一筆收支與每一次心跳起伏，皆化作維度成長的黃金軌跡。',
+  },
+  {
+    id: 'OM01-018',
+    collectionId: 'item:OM01-018',
+    name: '記憶方舟盒：心願・紀念・奇思妙想',
+    slot: 'module',
+    slotLabel: '系統神具模組',
+    rarity: 'SSR',
+    glyph: '🗂️',
+    unlockCostShards: 75,
+    systemModuleKey: 'memo_vault',
+    systemEffectTitle: '啟動「心願清單・紀念時刻・奇思妙想・資料夾備忘」',
+    systemEffectDesc: '裝備後開啟 2×2 靈感備忘方舟（心願天數追蹤與圓夢結算、紀念日倒數/累計、奇思妙想一鍵轉任務、彩色資料夾備忘錄與全域搜尋）；拔掉即封印方舟。',
+    flavorText: '將尚未實現的心願與閃過腦海的奇思妙想封入方舟，終有一日全數降臨現實。',
   },
 ];
 

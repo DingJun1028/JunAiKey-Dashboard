@@ -4,6 +4,12 @@ import { getTodayKey, type RpgAppState } from '../rpgStore';
 import { getSystemModuleArtifactByKey } from '../tcgRealityCatalog';
 import { isSystemModuleActive } from '../tcgRealityEngine';
 import { extractActionablesFromNote } from '../omniWriterEngine';
+import {
+  createDefaultSchedule,
+  formatScheduleBadge,
+  type UnifiedScheduleConfig,
+} from '../scheduleSpec';
+import { ScheduleConfigEditor } from './ScheduleConfigEditor';
 import { OmniWritingStudio } from './OmniWritingStudio';
 import { LongPressZoomCard } from './CardZoomLightbox';
 import { SafeDeleteButton } from './OmniIcons';
@@ -39,6 +45,7 @@ interface DailyPlannerCalendarTabProps {
     title: string;
     time?: string;
     quadrant?: 'q1' | 'q2' | 'q3' | 'q4';
+    schedule?: UnifiedScheduleConfig;
   }) => void;
   readonly onToggleCalendarItem: (itemId: string) => void;
   readonly onDeleteCalendarItem: (itemId: string) => void;
@@ -99,11 +106,15 @@ export function DailyPlannerCalendarTab({
   );
   const [noteMood, setNoteMood] = useState<string>(savedDaily?.mood ?? '✨ 心流');
 
-  // 當日活動 / 待辦輸入
+  // 當日活動 / 待辦輸入（含單次/重複/循環/觸發時間/有無提醒規則）
   const [itemKind, setItemKind] = useState<'event' | 'todo'>('event');
   const [itemTitle, setItemTitle] = useState('');
   const [itemTime, setItemTime] = useState('10:00');
   const [itemQuadrant, setItemQuadrant] = useState<'q1' | 'q2' | 'q3' | 'q4'>('q1');
+  const [showEventSchedule, setShowEventSchedule] = useState(false);
+  const [itemSchedule, setItemSchedule] = useState<UnifiedScheduleConfig>(() =>
+    createDefaultSchedule('event')
+  );
 
   // 智慧提醒輸入
   const [remTitle, setRemTitle] = useState('');
@@ -455,7 +466,30 @@ export function DailyPlannerCalendarTab({
             <option value="q3">⚡Q3</option>
             <option value="q4">🍃Q4</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setShowEventSchedule((v) => !v)}
+            className={`px-2 py-1 rounded-lg border text-[10px] citadel-sans font-bold cursor-pointer shrink-0 ${
+              showEventSchedule
+                ? 'border-[var(--accent-dark)] bg-[#e6f7fa] text-[#005e70]'
+                : 'border-[var(--border-line)] bg-white text-[var(--ink-muted)]'
+            }`}
+            title="設定循環次數／重複／觸發時間／有無提醒"
+          >
+            ⏱️ {showEventSchedule ? '收合規則' : '循環/提醒'}
+          </button>
         </div>
+
+        {showEventSchedule && (
+          <ScheduleConfigEditor
+            value={{ ...itemSchedule, triggerTime: itemSchedule.triggerTime || itemTime }}
+            onChange={(next) => {
+              setItemSchedule(next);
+              if (next.triggerTime) setItemTime(next.triggerTime);
+            }}
+            compact
+          />
+        )}
 
         <div className="flex gap-1.5">
           <input
@@ -470,6 +504,9 @@ export function DailyPlannerCalendarTab({
                   title: itemTitle,
                   time: itemTime,
                   quadrant: itemQuadrant,
+                  schedule: showEventSchedule
+                    ? { ...itemSchedule, triggerTime: itemSchedule.triggerTime || itemTime }
+                    : undefined,
                 });
                 setItemTitle('');
               }
@@ -488,6 +525,9 @@ export function DailyPlannerCalendarTab({
                 title: itemTitle,
                 time: itemTime,
                 quadrant: itemQuadrant,
+                schedule: showEventSchedule
+                  ? { ...itemSchedule, triggerTime: itemSchedule.triggerTime || itemTime }
+                  : undefined,
               });
               setItemTitle('');
             }}
@@ -531,6 +571,11 @@ export function DailyPlannerCalendarTab({
                       {it.time ? <span className="text-[var(--accent-dark)] tabular-nums mr-1">{it.time}</span> : null}
                       {it.title}
                     </div>
+                    {it.schedule && (
+                      <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] truncate">
+                        {formatScheduleBadge(it.schedule)}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
