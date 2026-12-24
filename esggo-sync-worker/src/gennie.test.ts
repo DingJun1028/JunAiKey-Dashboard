@@ -220,4 +220,37 @@ describe('POST /api/search/semantic (Workers AI + pgvector)', () => {
     expect(body.count).toBe(1);
     expect(body.model).toBe('@cf/baai/bge-base-en-v1.5');
   });
+
+  it('auto-generates 768-dim embedding on POST /api/sync for second_brain entities', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    const fakeVec = Array.from({ length: 768 }, (_, idx) => (idx === 0 ? 0.42 : 0.01));
+    aiRunMock.mockResolvedValueOnce({ data: [fakeVec] });
+    const put = vi.fn().mockResolvedValue(ok(undefined));
+
+    const app = createWorkerApp(() => ({ put } as never));
+    const res = await app.request(
+      '/api/sync',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-jwt' },
+        body: JSON.stringify({
+          id: 'sb-auto-embed-1',
+          entityType: 'second_brain',
+          origin: { region: 'citadel-web', nodeId: 'omninote-citadel' },
+          timestamp: 1735000000000,
+          meta: {
+            kind: 'semantic',
+            content: '自動嵌入測試筆記：OmniNote 知識分身閉環',
+            tags: ['#第二大腦'],
+            importance: 0.9,
+          },
+        }),
+      },
+      env
+    );
+
+    expect(res.status).toBe(202);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0]?.[1]).toEqual(fakeVec);
+  });
 });

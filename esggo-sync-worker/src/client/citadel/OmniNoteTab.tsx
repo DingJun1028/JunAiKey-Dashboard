@@ -32,6 +32,7 @@ interface OmniNoteTabProps {
   readonly onSnippetToQuest: (snippet: string, noteTitle: string) => void;
   readonly onSnippetToCard: (snippet: string, elementId: OmniElementId) => void;
   readonly onCloneQueried: () => void;
+  readonly onAskOmniGennie?: (prompt: string) => void;
   readonly onOpenModuleEquip: () => void;
   readonly onShowToast: (msg: string) => void;
 }
@@ -53,6 +54,7 @@ export function OmniNoteTab({
   onSnippetToQuest,
   onSnippetToCard,
   onCloneQueried,
+  onAskOmniGennie,
   onOpenModuleEquip,
   onShowToast,
 }: OmniNoteTabProps) {
@@ -70,10 +72,14 @@ export function OmniNoteTab({
   const [draftElement, setDraftElement] = useState<OmniElementId>('omni_memory');
   const [newDraftTag, setNewDraftTag] = useState('');
 
-  // 萬能知識分身問答狀態
+  // 萬能知識分身問答狀態（支援多輪記憶與反芻回寫）
   const [cloneQuery, setCloneQuery] = useState('');
   const [cloneThinking, setCloneThinking] = useState(false);
   const [cloneAnswer, setCloneAnswer] = useState<KnowledgeCloneAnswer | null>(null);
+  const [lastCloneQuestion, setLastCloneQuestion] = useState('');
+  const [cloneHistory, setCloneHistory] = useState<
+    Array<{ readonly query: string; readonly answer: string }>
+  >([]);
 
   // 智庫篩選與標籤狀態
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -179,13 +185,37 @@ export function OmniNoteTab({
     if (!q || cloneThinking) return;
     setCloneThinking(true);
     try {
-      const res = await askKnowledgeCloneCloudOrLocal(q, state);
+      const res = await askKnowledgeCloneCloudOrLocal(q, state, undefined, cloneHistory);
       setCloneAnswer(res);
+      setLastCloneQuestion(q);
+      setCloneHistory((prev) => [...prev.slice(-4), { query: q, answer: res.answer }]);
       setCloneQuery('');
       onCloneQueried();
     } finally {
       setCloneThinking(false);
     }
+  };
+
+  const handleSaveCloneInsightAsNote = () => {
+    if (!cloneAnswer) return;
+    const title = lastCloneQuestion
+      ? `分身洞察：${lastCloneQuestion.slice(0, 26)}`
+      : '知識分身反芻洞察';
+    const bullets = cloneAnswer.answer
+      .split(/\n+/)
+      .map((s) => s.replace(/^[-*•\d.)\s]+/, '').trim())
+      .filter((s) => s.length >= 4)
+      .slice(0, 5);
+    const citationTags = cloneAnswer.citations.flatMap((c) => [...c.tags]);
+    onSaveOmniNote({
+      title,
+      summary: cloneAnswer.answer.slice(0, 140),
+      snippets: bullets.length > 0 ? bullets : [cloneAnswer.answer.slice(0, 160)],
+      rawText: `【提問】${lastCloneQuestion || '知識分身查詢'}\n\n【回覆】\n${cloneAnswer.answer}`,
+      tags: Array.from(new Set(['#知識分身', '#第二大腦', ...citationTags])).slice(0, 6),
+      elementId: 'omni_memory',
+    });
+    onShowToast('💾 已將知識分身洞察沉澱為萬能筆記並排入向量索引');
   };
 
   const filteredNotes = useMemo(() => {
@@ -421,11 +451,26 @@ export function OmniNoteTab({
         )}
       </div>
 
-      {/* 2. 萬能知識分身問答（第二大腦 RAG 對話） */}
-      <div className="citadel-panel space-y-2 border-[var(--gold)]">
-        <div className="flex items-center justify-between">
+      {/* 2. 萬能知識分身問答（第二大腦 RAG 對話 × 反芻回寫閉環） */}
+      <div className="citadel-panel space-y-2 border-[var(--gold)]" data-testid="knowledge-clone-panel">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-[var(--gold-dark)]">🧬 萬能知識分身（問你的第二大腦）</span>
-          <span className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">自動檢索智庫引述</span>
+          <div className="flex items-center gap-2">
+            {cloneHistory.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCloneHistory([]);
+                  setCloneAnswer(null);
+                  setLastCloneQuestion('');
+                }}
+                className="text-[9.5px] citadel-sans text-[var(--ink-muted)] hover:text-[var(--danger)] underline"
+              >
+                清除脈絡（{cloneHistory.length} 輪）
+              </button>
+            )}
+            <span className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">自動檢索智庫引述</span>
+          </div>
         </div>
         <div className="flex gap-1.5">
           <input
@@ -435,21 +480,26 @@ export function OmniNoteTab({
             onKeyDown={(e) => e.key === 'Enter' && void handleAskClone()}
             placeholder="問問你的知識分身：我智庫裡關於第二大腦與複利的重點是什麼？"
             className="citadel-input !py-1.5 !text-xs"
+            data-testid="knowledge-clone-input"
           />
           <button
             type="button"
             disabled={cloneThinking || !cloneQuery.trim()}
             onClick={() => void handleAskClone()}
             className="citadel-btn-accent shrink-0 disabled:opacity-40"
+            data-testid="knowledge-clone-submit"
           >
             {cloneThinking ? '檢索中…' : '詢問分身'}
           </button>
         </div>
 
         {cloneAnswer && (
-          <div className="rounded-lg bg-[rgba(236,226,204,0.5)] border border-[var(--gold)] p-2.5 space-y-1.5">
+          <div
+            className="rounded-lg bg-[rgba(236,226,204,0.5)] border border-[var(--gold)] p-2.5 space-y-2"
+            data-testid="knowledge-clone-answer"
+          >
             <div className="flex justify-between text-[10px] citadel-sans font-bold text-[var(--accent-dark)]">
-              <span>🧬 知識分身回覆</span>
+              <span>🧬 知識分身回覆{lastCloneQuestion ? ` · 關於「${lastCloneQuestion.slice(0, 18)}」` : ''}</span>
               <span>{cloneAnswer.source === 'workers-ai-rag' ? 'Workers AI + 第二大腦 RAG' : '第二大腦語意檢索'}</span>
             </div>
             <p className="text-xs citadel-sans text-[var(--ink)] whitespace-pre-line leading-relaxed">
@@ -461,12 +511,51 @@ export function OmniNoteTab({
                   <span
                     key={`${c.title}-${idx}`}
                     className="text-[9.5px] citadel-sans px-1.5 py-0.5 rounded bg-[#fffdf7] border border-[var(--border-line)] text-[var(--gold-dark)]"
+                    title={c.excerpt}
                   >
                     📎 {c.title}
+                    {typeof c.similarity === 'number' ? ` (${Math.round(c.similarity * 100)}%)` : ''}
                   </span>
                 ))}
               </div>
             )}
+            <div className="pt-1.5 border-t border-[var(--border-line)] flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={handleSaveCloneInsightAsNote}
+                className="text-[10px] citadel-sans px-2 py-1 rounded border border-[var(--accent)] text-[var(--accent-dark)] bg-[#fffdf7] hover:bg-[rgba(16,185,129,0.08)]"
+                data-testid="knowledge-clone-save-note"
+              >
+                💾 沉澱為萬能筆記
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onSnippetToQuest(
+                    cloneAnswer.answer.slice(0, 120),
+                    lastCloneQuestion || '知識分身洞察'
+                  )
+                }
+                className="text-[10px] citadel-sans px-2 py-1 rounded border border-[var(--gold)] text-[var(--gold-dark)] bg-[#fffdf7] hover:bg-[rgba(245,158,11,0.08)]"
+                data-testid="knowledge-clone-to-quest"
+              >
+                ⚡ 轉為行動任務
+              </button>
+              {onAskOmniGennie && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAskOmniGennie(
+                      `延續萬能知識分身的回答深入規劃行動：\n問題：${lastCloneQuestion || '第二大腦查詢'}\n摘要：${cloneAnswer.answer.slice(0, 300)}`
+                    )
+                  }
+                  className="text-[10px] citadel-sans px-2 py-1 rounded border border-[var(--border-line)] text-[var(--ink)] bg-[#fffdf7] hover:border-[var(--accent)]"
+                  data-testid="knowledge-clone-to-gennie"
+                >
+                  ✨ 交給 OmniGennie 深化
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

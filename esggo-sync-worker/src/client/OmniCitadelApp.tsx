@@ -63,6 +63,7 @@ import {
   resolveWorldview,
   runGennieAutoOrganize,
   saveOmniNote,
+  syncSecondBrainNoteToCloud,
   saveRpgState,
   sealDelayQuest,
   setSoundEnabled,
@@ -1406,6 +1407,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       content: `${res.note.summary}\n${res.note.snippets.join('\n')}`,
       tags: res.note.tags,
     });
+    void syncSecondBrainNoteToCloud(res.note);
   };
 
   const handleSnippetToQuest = (snippet: string, noteTitle: string) => {
@@ -4614,6 +4616,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                     onSnippetToQuest={handleSnippetToQuest}
                     onSnippetToCard={handleSnippetToCard}
                     onCloneQueried={handleGennieAsked}
+                    onAskOmniGennie={askOmniGennieWithContext}
                     onSaveDailyNote={handleSaveDailyNote}
                     onAddCalendarItem={handleAddCalendarItem}
                     onToggleCalendarItem={handleToggleCalendarItem}

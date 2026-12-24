@@ -35,8 +35,13 @@ export function createSupabaseStorage(
 
   return {
     async put<K extends EntityType>(
-      record: Immutable<EntityEnvelopeMap[K]>
+      record: Immutable<EntityEnvelopeMap[K]>,
+      embedding?: readonly number[]
     ): Promise<Result<void, DomainError>> {
+      const validEmbedding =
+        embedding && embedding.length === 768 && embedding.every((n) => Number.isFinite(n))
+          ? embedding
+          : undefined;
       try {
         // 原子衝突檢查：優先使用 DB RPC，失敗時退回條件式更新
         const { data: rpcRes, error: rpcErr } = await supabase.rpc('upsert_omniesggo_if_newer', {
@@ -51,6 +56,12 @@ export function createSupabaseStorage(
           if (rpcRes === 'CONFLICT') {
             return err({ code: 'CONFLICT', message: 'Record was modified by another client' } as DomainError);
           }
+          if (validEmbedding) {
+            await supabase
+              .from(table)
+              .update({ embedding: validEmbedding, updated_at: new Date().toISOString() })
+              .eq('id', record.id as string);
+          }
           return ok(undefined);
         }
 
@@ -62,6 +73,7 @@ export function createSupabaseStorage(
             origin: record.origin,
             timestamp: record.timestamp as number,
             meta: record.meta,
+            ...(validEmbedding ? { embedding: validEmbedding } : {}),
             updated_at: new Date().toISOString(),
           })
           .eq('id', record.id as string)
@@ -85,6 +97,7 @@ export function createSupabaseStorage(
             origin: record.origin,
             timestamp: record.timestamp as number,
             meta: record.meta,
+            ...(validEmbedding ? { embedding: validEmbedding } : {}),
             updated_at: new Date().toISOString(),
           });
 
@@ -183,6 +196,34 @@ export function createSupabaseStorage(
         ) as VectorMatch[];
 
         return ok(Object.freeze(mapped));
+      } catch (e) {
+        return err({
+          code: 'INTERNAL_ERROR',
+          message: e instanceof Error ? e.message : 'Supabase network error',
+        });
+      }
+    },
+
+    async updateEmbedding(
+      id: string,
+      embedding: readonly number[]
+    ): Promise<Result<void, DomainError>> {
+      try {
+        const { error } = await supabase
+          .from(table)
+          .update({
+            embedding,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', id);
+
+        if (error) {
+          return err({
+            code: 'INTERNAL_ERROR',
+            message: `Supabase embedding update failed: ${error.message}`,
+          });
+        }
+        return ok(undefined);
       } catch (e) {
         return err({
           code: 'INTERNAL_ERROR',

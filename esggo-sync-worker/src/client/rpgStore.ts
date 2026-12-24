@@ -234,6 +234,7 @@ export interface KnowledgeCloneCitation {
   readonly title: string;
   readonly excerpt: string;
   readonly tags: readonly string[];
+  readonly similarity?: number;
 }
 
 export interface KnowledgeCloneAnswer {
@@ -4009,10 +4010,46 @@ export function queryKnowledgeClone(query: string, state: RpgAppState): Knowledg
   };
 }
 
+export async function syncSecondBrainNoteToCloud(
+  note: OmniNote,
+  tokenOverride?: string
+): Promise<boolean> {
+  const token = tokenOverride ?? (await getCloudToken());
+  if (!token) return false;
+  const content = [note.title, note.summary, ...note.snippets].filter(Boolean).join('\n').trim();
+  if (!content) return false;
+  try {
+    const res = await fetch(`${API_BASE}/api/sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        id: note.id,
+        entityType: 'second_brain',
+        origin: { region: 'citadel-web', nodeId: 'omninote-citadel' },
+        timestamp: Date.now(),
+        meta: {
+          kind: 'semantic',
+          content,
+          tags: [...note.tags],
+          importance: 0.85,
+          archiveCode: note.elementId,
+        },
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function askKnowledgeCloneCloudOrLocal(
   query: string,
   state: RpgAppState,
-  tokenOverride?: string
+  tokenOverride?: string,
+  history?: readonly { readonly query: string; readonly answer: string }[]
 ): Promise<KnowledgeCloneAnswer> {
   const local = queryKnowledgeClone(query, state);
   const token = tokenOverride ?? (await getCloudToken());
@@ -4055,6 +4092,7 @@ export async function askKnowledgeCloneCloudOrLocal(
               title,
               tags: Array.isArray(r.meta?.tags) ? r.meta!.tags! : ['#pgvector'],
               excerpt,
+              similarity: typeof r.similarity === 'number' ? r.similarity : undefined,
             });
           }
         }
@@ -4072,6 +4110,13 @@ export async function askKnowledgeCloneCloudOrLocal(
             .map((c, idx) => `[${idx + 1}] ${c.title} (${c.tags.join(' ')}): ${c.excerpt}`)
             .join('\n')
         : '（目前第二大腦無直接命中片段，請以萬能知識分身角色回答並引導補充 OmniNote）';
+    const historyLines =
+      history && history.length > 0
+        ? `\n【近期對話脈絡】\n${history
+            .slice(-2)
+            .map((h) => `Q: ${h.query}\nA: ${h.answer.slice(0, 160)}`)
+            .join('\n')}`
+        : '';
     const res = await fetch(`${API_BASE}/api/gennie/think`, {
       method: 'POST',
       headers: {
@@ -4079,7 +4124,7 @@ export async function askKnowledgeCloneCloudOrLocal(
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        prompt: `請以使用者的「萬能知識分身（第二大腦）」身分，根據以下智庫片段簡潔回答問題「${query}」：\n${contextLines}`,
+        prompt: `請以使用者的「萬能知識分身（第二大腦）」身分，根據以下智庫片段簡潔回答問題「${query}」：\n${contextLines}${historyLines}`,
         valence: state.valence,
         pendingTaskCount: state.quests.filter((q) => q.status === 'active').length,
         staleInboxCount: state.inbox.length,

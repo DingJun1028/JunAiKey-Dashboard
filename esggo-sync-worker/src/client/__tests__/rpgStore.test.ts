@@ -23,6 +23,7 @@ import {
   pullGachaPack,
   recordRealization,
   sealDelayQuest,
+  syncSecondBrainNoteToCloud,
   shareOathToCommunity,
   toggleQuestStep,
   trainSkill,
@@ -1601,15 +1602,57 @@ describe('OmniGennie 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetchMock });
 
     try {
-      const ans = await askKnowledgeCloneCloudOrLocal('雙星盤破局建議', state, 'test-jwt');
+      const ans = await askKnowledgeCloneCloudOrLocal('雙星盤破局建議', state, 'test-jwt', [
+        { query: '上次問的策略', answer: '先鞏固核心筆記' },
+      ]);
       expect(ans.source).toBe('workers-ai-rag');
-      expect(ans.citations.some((c) => c.title === '荷米斯雙星盤實戰筆記')).toBe(true);
+      const matchedCitation = ans.citations.find((c) => c.title === '荷米斯雙星盤實戰筆記');
+      expect(matchedCitation).toBeDefined();
+      expect(matchedCitation?.similarity).toBe(0.92);
       expect(ans.answer).toContain('雅典娜護盾');
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/api/search/semantic');
       expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/gennie/think');
+      const thinkBody = JSON.parse(String((fetchMock.mock.calls[1]?.[1] as { body?: string })?.body ?? '{}')) as {
+        prompt?: string;
+      };
+      expect(thinkBody.prompt).toContain('上次問的策略');
     } finally {
       Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: prevStorage });
+      Object.defineProperty(globalThis, 'fetch', { configurable: true, value: prevFetch });
+    }
+  });
+
+  it('syncSecondBrainNoteToCloud posts second_brain envelope to /api/sync when authenticated', async () => {
+    const prevFetch = globalThis.fetch;
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+    Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetchMock });
+
+    try {
+      const okRes = await syncSecondBrainNoteToCloud(
+        {
+          id: 'note-sync-1',
+          title: '知識分身同步筆記',
+          summary: '自動觸發向量化',
+          snippets: ['片段一', '片段二'],
+          rawText: '原文',
+          tags: ['#第二大腦'],
+          elementId: 'omni_memory',
+          createdAt: '2026-12-25',
+        },
+        'test-jwt'
+      );
+      expect(okRes).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/api/sync');
+      const payload = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as { body?: string })?.body ?? '{}')) as {
+        entityType?: string;
+        meta?: { kind?: string; content?: string };
+      };
+      expect(payload.entityType).toBe('second_brain');
+      expect(payload.meta?.kind).toBe('semantic');
+      expect(payload.meta?.content).toContain('知識分身同步筆記');
+    } finally {
       Object.defineProperty(globalThis, 'fetch', { configurable: true, value: prevFetch });
     }
   });

@@ -52,6 +52,7 @@ interface ChronicleTabProps {
   readonly onSnippetToQuest: (snippet: string, noteTitle: string) => void;
   readonly onSnippetToCard: (snippet: string, elementId: OmniElementId) => void;
   readonly onCloneQueried: () => void;
+  readonly onAskOmniGennie?: (prompt: string) => void;
   // 每日筆記 × 互動月曆 × 活動待辦 × 智慧提醒
   readonly onSaveDailyNote: (payload: {
     dateKey: string;
@@ -160,6 +161,7 @@ export function ChronicleTab({
   onSnippetToQuest,
   onSnippetToCard,
   onCloneQueried,
+  onAskOmniGennie,
   onSaveDailyNote,
   onAddCalendarItem,
   onToggleCalendarItem,
@@ -360,6 +362,7 @@ export function ChronicleTab({
           onSnippetToQuest={onSnippetToQuest}
           onSnippetToCard={onSnippetToCard}
           onCloneQueried={onCloneQueried}
+          onAskOmniGennie={onAskOmniGennie}
           onOpenModuleEquip={onOpenModuleEquip}
           onShowToast={onShowToast}
         />

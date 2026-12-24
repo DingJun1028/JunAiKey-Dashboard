@@ -281,8 +281,35 @@ export function createWorkerApp(
       return c.json({ ok: false, error: routed.error }, status);
     }
 
-    const service = new SyncService(storageFactory(c.env));
-    const saved = await service.upsertValidated(routed.value.entityType, routed.value);
+    let autoEmbedding: readonly number[] | undefined;
+    if (routed.value.entityType === 'second_brain' && c.env.AI) {
+      try {
+        const ai = new AiService({ ai: c.env.AI });
+        const meta = routed.value.meta as { content?: string };
+        const textForEmbed = String(meta?.content ?? '').trim().slice(0, 1500);
+        if (ai.isAvailable && textForEmbed) {
+          const embRes = await Promise.race([
+            ai.generateEmbedding(textForEmbed),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+          ]);
+          if (
+            embRes &&
+            embRes.model !== 'none' &&
+            embRes.embedding.length === 768 &&
+            embRes.embedding.every((n) => Number.isFinite(n)) &&
+            embRes.embedding.some((n) => n !== 0)
+          ) {
+            autoEmbedding = embRes.embedding;
+          }
+        }
+      } catch {
+        // non-blocking auto-embed fallback
+      }
+    }
+
+    const storage = storageFactory(c.env);
+    const service = new SyncService(storage);
+    const saved = await service.upsertValidated(routed.value.entityType, routed.value, autoEmbedding);
 
     return saved.match(
       (record) => c.json({ ok: true, id: record.id, entityType: record.entityType }, 202),
@@ -1102,6 +1129,53 @@ export function createWorkerApp(
           200
         ),
       (error) => c.json({ ok: false, error }, 500)
+    );
+  });
+
+  // 補齊既有 second_brain 筆記 768 維向量索引（On-demand Backfill）
+  app.post('/api/search/backfill', async (c) => {
+    const storage = storageFactory(c.env);
+    if (!storage.updateEmbedding) {
+      return c.json(
+        { ok: false, error: { code: 'INTERNAL_ERROR', message: 'Embedding update not available' } },
+        501
+      );
+    }
+
+    const ai = new AiService({ ai: c.env.AI });
+    if (!ai.isAvailable) {
+      return c.json(
+        { ok: false, error: { code: 'AI_UNAVAILABLE', message: 'Cloudflare Workers AI binding is unavailable' } },
+        503
+      );
+    }
+
+    const listed = await storage.listByType('second_brain', { limit: 20 });
+    if (listed.isErr()) {
+      return c.json({ ok: false, error: listed.error }, 500);
+    }
+
+    let updated = 0;
+    let model = '@cf/baai/bge-base-en-v1.5';
+    for (const rec of listed.value) {
+      const meta = rec.meta as { content?: string; tags?: readonly string[] };
+      const text = `${meta.content ?? ''} ${Array.isArray(meta.tags) ? meta.tags.join(' ') : ''}`.trim();
+      if (!text) continue;
+      const embRes = await ai.generateEmbedding(text);
+      model = embRes.model;
+      if (
+        embRes.model !== 'none' &&
+        embRes.embedding.length === 768 &&
+        embRes.embedding.some((n) => n !== 0)
+      ) {
+        const up = await storage.updateEmbedding(rec.id, embRes.embedding);
+        if (up.isOk()) updated += 1;
+      }
+    }
+
+    return c.json(
+      { ok: true, processed: listed.value.length, updated, model },
+      200
     );
   });
 
