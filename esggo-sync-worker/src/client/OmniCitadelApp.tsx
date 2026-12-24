@@ -3249,130 +3249,59 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                 </div>
               </div>
 
-              {/* Row 2：純圖示微資源單排條（min-w-0 max-w-full 防止撐破行動端 390px 寬度） */}
-              <div className="min-w-0 max-w-full flex items-center justify-between gap-1 flex-nowrap overflow-x-auto no-scrollbar text-[10px] citadel-sans font-bold">
-                <div className="flex items-center gap-1 flex-nowrap shrink-0 tabular-nums">
-                  <span
-                    className="px-1.5 py-0.5 rounded-full border border-cyan-500/70 bg-cyan-50 text-cyan-900"
-                    title={`元素水晶 ${state.elementalCrystals}/${CRYSTAL_MAX_CAP}（在線 2× 回復：${energyNextSec}s）`}
-                  >
-                    💎{state.elementalCrystals}
-                  </span>
-                  <span
-                    className="px-1.5 py-0.5 rounded-full border border-indigo-400/70 bg-indigo-50 text-indigo-900"
-                    title={`精靈法力 ${state.spriteMana}/${MANA_MAX_CAP}（施放星盤主動技）`}
-                  >
-                    🔷{state.spriteMana}
-                  </span>
-                  <span
-                    className="px-1.5 py-0.5 rounded-full border border-amber-400/70 bg-amber-50 text-amber-900"
-                    title="萬能元素碎片（主神供養＆血誓）"
-                  >
-                    ✨{state.omniElementShards}
-                  </span>
-                  <span
-                    className="px-1.5 py-0.5 rounded-full border border-violet-400/70 bg-violet-50 text-violet-900"
-                    title="星盤碎片（點亮 60 技能星盤）"
-                  >
-                    🌠{state.starChartShards}
-                  </span>
-                  <span
-                    className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--gold-dark)]"
-                    title={`星輝 ${state.starlight}/9`}
-                  >
-                    ✦{state.starlight}
-                  </span>
-                  <span
-                    className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-purple-800"
-                    title={`魂能 ${state.soulEnergy}/9`}
-                  >
-                    ◈{state.soulEnergy}
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full border ${
-                      domainSync.isSynchronized4
-                        ? 'border-[var(--accent)] bg-[rgba(0,168,198,0.14)] text-[var(--accent-dark)]'
-                        : 'border-[var(--border-line)] bg-[#fffdf7] text-[var(--ink-muted)]'
-                    }`}
-                    title={`四神域同調 ${domainSync.count}/4`}
-                  >
-                    🗺{domainSync.count}
-                  </span>
-                  {maatBalance.balanced && (
-                    <span
-                      className="px-1.5 py-0.5 rounded-full border border-emerald-600 bg-emerald-50 text-emerald-800"
-                      title="天秤均衡已達成"
-                    >
-                      ⚖
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1 flex-nowrap shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setOrderLampOpen(true)}
-                    className={`px-1.5 py-0.5 rounded-full border cursor-pointer hover:brightness-95 ${
-                      isSystemModuleActive(state, 'order_pomodoro_lamp')
-                        ? 'border-[#1e3a8a] bg-[#eff6ff] text-[#1e3a8a]'
-                        : 'border-[var(--border-line)] bg-[#f4efe4] text-[var(--ink-muted)] opacity-70'
-                    }`}
-                    title="開啟雅典娜・秩序蕃茄燈（全螢幕專注桌燈／白噪音／Alt+P）"
-                    aria-label="開啟秩序蕃茄燈"
-                  >
-                    🏮
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStarChartOpen(true)}
-                    className="px-1.5 py-0.5 rounded-full border border-[var(--gold-dark)] bg-[#fffdf7] text-[var(--gold-dark)] cursor-pointer hover:brightness-95"
-                    title={`英雄星盤：荷米斯${activeAllyFaction ? `＋${activeAllyFaction.shortName}` : ''}`}
-                    aria-label="開啟英雄星盤"
-                  >
-                    🌌{activeAllyFaction ? activeAllyFaction.glyph : ''}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCycleDifficultyMode}
-                    className="px-1.5 py-0.5 rounded-full border border-rose-400 bg-rose-50 text-rose-900 cursor-pointer hover:brightness-95"
-                    title={`${difficultyDef.name} (${difficultyDef.rewardMult}×)：${difficultyDef.desc}`}
-                    aria-label="切換難易度"
-                  >
-                    {difficultyDef.glyph}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => trySwitchTab('gennie')}
-                    className={`lg:hidden px-1.5 py-0.5 rounded-full border font-bold cursor-pointer hover:brightness-95 ${
-                      tab === 'gennie'
-                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                        : 'border-[var(--gold-dark)] bg-[#fffdf7] text-[var(--gold-dark)]'
-                    }`}
-                    title={tc('commandDeckTitle', locale)}
-                    aria-label={tc('commandDeckTitle', locale)}
-                    aria-pressed={tab === 'gennie'}
-                  >
-                    ✨{locale === 'en' ? 'Gennie' : '精靈'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSaasModalOpen(true)}
-                    className="px-1.5 py-0.5 rounded-full border border-[var(--accent)] bg-[rgba(0,168,198,0.1)] text-[var(--accent-dark)] font-bold cursor-pointer hover:brightness-95"
-                    title={locale === 'en' ? 'SaaS Account, Plan & Compliance' : 'SaaS 租戶帳號、方案與合規'}
-                    aria-label="SaaS 方案與帳號"
-                  >
-                    SaaS
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSettingsOpen(true)}
-                    className="px-1.5 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--ink)] font-bold cursor-pointer hover:brightness-95"
-                    title={locale === 'en' ? 'System Settings & Preferences' : '系統設置與玩家偏好中心'}
-                    aria-label="系統設置與玩家偏好"
-                  >
-                    ⚙
-                  </button>
-                </div>
+              {/* Row 2：極簡 8 貨幣狀態列（僅顯示 8 種核心貨幣） */}
+              <div
+                className="min-w-0 max-w-full grid grid-cols-8 gap-1 text-[10px] citadel-sans font-bold tabular-nums"
+                aria-label="8 大核心貨幣狀態列"
+              >
+                <span
+                  className="px-1 py-0.5 rounded-full border border-cyan-500/70 bg-cyan-50 text-cyan-900 text-center truncate"
+                  title={`元素水晶 ${state.elementalCrystals}/${CRYSTAL_MAX_CAP}（在線回復：${energyNextSec}s）`}
+                >
+                  💎{state.elementalCrystals}
+                </span>
+                <span
+                  className="px-1 py-0.5 rounded-full border border-indigo-400/70 bg-indigo-50 text-indigo-900 text-center truncate"
+                  title={`精靈法力 ${state.spriteMana}/${MANA_MAX_CAP}`}
+                >
+                  🔷{state.spriteMana}
+                </span>
+                <span
+                  className="px-1 py-0.5 rounded-full border border-amber-400/70 bg-amber-50 text-amber-900 text-center truncate"
+                  title="萬能元素碎片"
+                >
+                  ✨{state.omniElementShards}
+                </span>
+                <span
+                  className="px-1 py-0.5 rounded-full border border-violet-400/70 bg-violet-50 text-violet-900 text-center truncate"
+                  title="星盤碎片"
+                >
+                  🌠{state.starChartShards}
+                </span>
+                <span
+                  className="px-1 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-[var(--gold-dark)] text-center truncate"
+                  title={`星輝 ${state.starlight}/9`}
+                >
+                  ✦{state.starlight}
+                </span>
+                <span
+                  className="px-1 py-0.5 rounded-full border border-[var(--border-line)] bg-[#fffdf7] text-purple-800 text-center truncate"
+                  title={`魂能 ${state.soulEnergy}/9`}
+                >
+                  ◈{state.soulEnergy}
+                </span>
+                <span
+                  className="px-1 py-0.5 rounded-full border border-amber-500/60 bg-[#fffaf0] text-amber-900 text-center truncate"
+                  title={`碎片貨幣 ${state.shards}`}
+                >
+                  🪙{state.shards}
+                </span>
+                <span
+                  className="px-1 py-0.5 rounded-full border border-emerald-500/60 bg-emerald-50 text-emerald-900 text-center truncate"
+                  title={`神域產能 ${Math.floor(state.idleDomains.energy)}`}
+                >
+                  ⚡{Math.floor(state.idleDomains.energy)}
+                </span>
               </div>
             </header>
 
