@@ -11,3 +11,15 @@ test('sync endpoint requires auth', async ({ request }) => {
   const res = await request.post('/api/sync', { data: {} });
   expect(res.status()).toBe(401);
 });
+
+test('rpg character endpoint requires auth', async ({ request }) => {
+  const res = await request.get('/api/rpg/character');
+  expect(res.status()).toBe(401);
+});
+
+test('sprite think endpoint requires auth', async ({ request }) => {
+  const res = await request.post('/api/sprite/think', {
+    data: { prompt: 'ping', valence: 0 },
+  });
+  expect(res.status()).toBe(401);
+});
