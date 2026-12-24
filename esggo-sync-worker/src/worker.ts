@@ -386,21 +386,21 @@ export function createWorkerApp(
         user_id: userId,
         xp,
         level: Math.max(1, Math.floor(xp / 100) + 1),
-        sprite_xp: gennieXp,
-        sprite_level: Math.max(1, Math.floor(gennieXp / 100) + 1),
+        gennie_xp: gennieXp,
+        gennie_level: Math.max(1, Math.floor(gennieXp / 100) + 1),
         worldview: 'omnikey-origin',
       });
       if (insErr) throw new Error(`character insert failed: ${insErr.message}`);
     } else {
       const newXp = Number(ch.xp ?? 0) + amount;
       const newLevel = Math.max(1, Math.floor(newXp / 100) + 1);
-      const newGennieXp = Number(ch.sprite_xp ?? 0) + gennieAmount;
+      const newGennieXp = Number(ch.gennie_xp ?? ch.sprite_xp ?? 0) + gennieAmount;
       const newGennieLevel = Math.max(1, Math.floor(newGennieXp / 100) + 1);
       const { error: updErr } = await sb.from('rpg_characters').update({
         xp: newXp,
         level: newLevel,
-        sprite_xp: newGennieXp,
-        sprite_level: newGennieLevel,
+        gennie_xp: newGennieXp,
+        gennie_level: newGennieLevel,
         updated_at: new Date().toISOString(),
       }).eq('user_id', userId);
       if (updErr) throw new Error(`character update failed: ${updErr.message}`);
@@ -888,7 +888,7 @@ export function createWorkerApp(
   const handleGetGennieInsights = async (c: any) => {
     const userId = c.get('userId');
     const sb = makeRpgClient(c);
-    const { data, error } = await sb.from('rpg_sprite_insights').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
+    const { data, error } = await sb.from('rpg_gennie_insights').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
     if (error) return dbError(c, 'get_gennie_insights', error);
     return c.json({ ok: true, insights: data ?? [] }, 200);
   };
@@ -900,7 +900,7 @@ export function createWorkerApp(
     }
     const insight = body.insight.trim();
     const sb = makeRpgClient(c);
-    const { error: insErr } = await sb.from('rpg_sprite_insights').insert({ user_id: userId, insight });
+    const { error: insErr } = await sb.from('rpg_gennie_insights').insert({ user_id: userId, insight });
     if (insErr) return dbError(c, 'insert_gennie_insight', insErr);
     // 更新目前世界觀的體悟紀錄
     const { data: ch, error: chErr } = await sb.from('rpg_characters').select('worldview').eq('user_id', userId).maybeSingle();

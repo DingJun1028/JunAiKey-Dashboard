@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   ACHIEVEMENT_DEFS,
   COLLECTION_CATALOG,
@@ -10,6 +10,7 @@ import {
   addHabit,
   addOath,
   addQuest,
+  askKnowledgeCloneCloudOrLocal,
   checkinHabit,
   completePomodoro,
   computeLevelInfo,
@@ -1556,6 +1557,61 @@ describe('OmniGennie 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     expect(creditClaim.error).toBeUndefined();
     expect(creditClaim.alliance.stats.pendingCredit).toBe(0);
     expect(creditClaim.alliance.rewardClaims.length).toBe(3);
+  });
+
+  it('merges /api/search/semantic citations into askKnowledgeCloneCloudOrLocal when authenticated', async () => {
+    const state = createInitialRpgState();
+    const prevStorage = globalThis.localStorage;
+    const prevFetch = globalThis.fetch;
+    const store = new Map<string, string>([['esggo_auth_token', 'test-jwt']]);
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+        removeItem: (k: string) => store.delete(k),
+      },
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          results: [
+            {
+              id: 'vec-note-1',
+              meta: {
+                title: '荷米斯雙星盤實戰筆記',
+                summary: '以雅典娜護盾搭配 Q3 閃電戰快速破局',
+                tags: ['#pgvector', '#雙星盤'],
+              },
+              similarity: 0.92,
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          reply: '根據語意記憶庫，建議先開啟雅典娜護盾再執行 Q3 閃電戰。',
+        }),
+      });
+    Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetchMock });
+
+    try {
+      const ans = await askKnowledgeCloneCloudOrLocal('雙星盤破局建議', state, 'test-jwt');
+      expect(ans.source).toBe('workers-ai-rag');
+      expect(ans.citations.some((c) => c.title === '荷米斯雙星盤實戰筆記')).toBe(true);
+      expect(ans.answer).toContain('雅典娜護盾');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/api/search/semantic');
+      expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/gennie/think');
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: prevStorage });
+      Object.defineProperty(globalThis, 'fetch', { configurable: true, value: prevFetch });
+    }
   });
 });
 

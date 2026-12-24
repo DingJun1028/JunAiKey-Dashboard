@@ -4011,16 +4011,64 @@ export function queryKnowledgeClone(query: string, state: RpgAppState): Knowledg
 
 export async function askKnowledgeCloneCloudOrLocal(
   query: string,
-  state: RpgAppState
+  state: RpgAppState,
+  tokenOverride?: string
 ): Promise<KnowledgeCloneAnswer> {
   const local = queryKnowledgeClone(query, state);
-  const token = await getCloudToken();
+  const token = tokenOverride ?? (await getCloudToken());
   if (!token) return local;
+
+  let mergedCitations = [...local.citations];
+  try {
+    const semRes = await fetch(`${API_BASE}/api/search/semantic`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        query,
+        entityType: 'second_brain',
+        threshold: 0.72,
+        count: 3,
+      }),
+    });
+    if (semRes.ok) {
+      const semJson = (await semRes.json()) as {
+        ok?: boolean;
+        results?: Array<{
+          id: string;
+          meta?: { title?: string; content?: string; summary?: string; tags?: string[] };
+          similarity?: number;
+        }>;
+      };
+      if (semJson.ok && Array.isArray(semJson.results)) {
+        const seenTitles = new Set(mergedCitations.map((c) => c.title));
+        for (const r of semJson.results) {
+          const title = String(r.meta?.title ?? r.id);
+          if (seenTitles.has(title)) continue;
+          seenTitles.add(title);
+          const excerpt = String(r.meta?.summary ?? r.meta?.content ?? '').slice(0, 140);
+          if (excerpt) {
+            mergedCitations.push({
+              sourceType: 'omninote',
+              title,
+              tags: Array.isArray(r.meta?.tags) ? r.meta!.tags! : ['#pgvector'],
+              excerpt,
+            });
+          }
+        }
+      }
+    }
+  } catch {
+    // non-blocking semantic search fallback
+  }
 
   try {
     const contextLines =
-      local.citations.length > 0
-        ? local.citations
+      mergedCitations.length > 0
+        ? mergedCitations
+            .slice(0, 5)
             .map((c, idx) => `[${idx + 1}] ${c.title} (${c.tags.join(' ')}): ${c.excerpt}`)
             .join('\n')
         : '（目前第二大腦無直接命中片段，請以萬能知識分身角色回答並引導補充 OmniNote）';
@@ -4042,7 +4090,7 @@ export async function askKnowledgeCloneCloudOrLocal(
       if (json.ok && json.reply && !json.reply.startsWith('[AI ')) {
         return {
           answer: json.reply.trim(),
-          citations: local.citations,
+          citations: mergedCitations,
           source: 'workers-ai-rag',
         };
       }
@@ -4050,7 +4098,7 @@ export async function askKnowledgeCloneCloudOrLocal(
   } catch {
     // fallback cleanly
   }
-  return local;
+  return { ...local, citations: mergedCitations };
 }
 
 // ============================================================

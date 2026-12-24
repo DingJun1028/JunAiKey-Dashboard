@@ -257,6 +257,6 @@ describe('RPG endpoints (focused)', () => {
     const chAfter = await (await app.request('/api/rpg/character', { headers: authHeaders }, env)).json() as any;
     expect(chAfter.character.xp).toBe(180); // 60 + 100 + 20
     expect(chAfter.character.level).toBe(2);
-    expect(chAfter.character.sprite_xp).toBe(60); // 5 + 25 + 30
+    expect(chAfter.character.gennie_xp).toBe(60); // 5 + 25 + 30
   });
 });
