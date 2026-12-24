@@ -16,8 +16,8 @@
     "smoke:prod": "node -e \"process.env.WORKER_URL='https://omniesggo-sync-worker.dingjunhong1028.workers.dev'; import('./esggo-sync-worker/scripts/smoke-test.mjs')\"",
     "test:e2e": "npm --prefix esggo-sync-worker exec -- playwright test --config=esggo-sync-worker/playwright.config.ts --reporter=list",
     "deploy": "npm --prefix esggo-sync-worker run deploy",
-    "junaikey:awaken": "\"C:/Program Files/Git/bin/bash.exe\" scripts/junaikey.sh awaken",
-    "junaikey:doctor": "\"C:/Program Files/Git/bin/bash.exe\" scripts/junaikey.sh doctor",
+    "junaikey:awaken": "call \"C:\\Program Files\\Git\\bin\\bash.exe\" scripts/junaikey.sh awaken",
+    "junaikey:doctor": "call \"C:\\Program Files\\Git\\bin\\bash.exe\" scripts/junaikey.sh doctor",
     "env:sync": "node scripts/sync-env.mjs"
   }
 }
