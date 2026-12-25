@@ -393,7 +393,7 @@ export function LifeTrackerTab({
         )}
       </div>
 
-      {/* 模組開關與 6 色主題快選（MindKit 功能與視圖哲學） */}
+      {/* 模組開關與 6 色主題快選 */}
       {showSettingsDrawer && (
         <div className="citadel-panel space-y-2 border-[var(--gold)] bg-[#fffef9]">
           <div className="text-xs font-bold text-[var(--gold-dark)]">⚙️ 追蹤功能開關與主題色</div>
@@ -1008,7 +1008,7 @@ export function LifeTrackerTab({
                       />
                     </div>
 
-                    {/* 完整復刻 MindKit 目標快捷推進選單：+1 / +5 / +10 / 手動更新 / 番茄鐘 / 正計時 */}
+                    {/* 目標快捷推進選單：+1 / +5 / +10 / 手動更新 / 番茄鐘 / 正計時 */}
                     {menuOpen && (
                       <div className="pt-1.5 border-t border-[var(--border-line)] space-y-1.5">
                         <div className="grid grid-cols-3 gap-1">

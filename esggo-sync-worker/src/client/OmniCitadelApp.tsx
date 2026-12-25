@@ -1579,7 +1579,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     [showToast]
   );
 
-  // ---- MindKit 融合：生命星盤儀 (OM01-017) ＋ 記憶方舟盒 (OM01-018) Handlers ----
+  // ---- 全方位生活規劃：生命星盤儀 (OM01-017) ＋ 記憶方舟盒 (OM01-018) Handlers ----
   const handleUpsertMood = useCallback(
     (payload: { dateKey: string; level: MoodLevel; text: string; photoDataUrl?: string }) => {
       setState((prev) => {

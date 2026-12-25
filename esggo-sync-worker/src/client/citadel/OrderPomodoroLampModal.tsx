@@ -586,7 +586,7 @@ export function OrderPomodoroLampModal({
           </div>
         </div>
 
-        {/* 雙模式切換膠囊：番茄鐘 | 正計時（MindKit 融合） */}
+        {/* 雙模式切換膠囊：番茄鐘 | 正計時 */}
         <div
           className="grid grid-cols-2 p-1 rounded-full border border-[#c9a14a]/45 bg-black/35 shrink-0"
           role="tablist"

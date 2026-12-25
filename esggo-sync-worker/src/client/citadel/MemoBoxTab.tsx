@@ -135,7 +135,7 @@ export function MemoBoxTab({
 
   return (
     <div className="citadel-fade space-y-3">
-      {/* MindKit 2×2 精選備忘卡：心願 / 紀念時刻 / 奇思妙想 / 提醒事項 */}
+      {/* 2×2 精選備忘卡：心願 / 紀念時刻 / 奇思妙想 / 提醒事項 */}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

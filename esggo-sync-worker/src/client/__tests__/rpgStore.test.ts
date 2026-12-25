@@ -1264,7 +1264,7 @@ describe('OmniGennie 360° AI Brain, Canon Hero Faction Frames & 48 SVG Icon Reg
     expect(summarized.text).toContain('摘要濃縮');
   });
 
-  it('supports MindKit-inspired Life Tracker (OM01-017), Memo Vault (OM01-018), safe ledger calculator, goal progress, and global search', async () => {
+  it('supports Life Tracker (OM01-017), Memo Vault (OM01-018), safe ledger calculator, goal progress, and global search', async () => {
     const {
       addAnniversaryItem,
       addIdeaItem,
