@@ -156,7 +156,7 @@
   box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
   display: flex;
   flex-direction: column;
-  height: clamp(600px, calc(100dvh - 54px), 940px);
+  height: clamp(600px, calc(100svh - 54px), 940px);
   transition: max-width 0.25s ease;
 }
 .citadel-shell[data-playmat="true"] .citadel-frame-outer {
@@ -170,7 +170,7 @@
     margin: 0 auto;
     border-radius: 18px 18px 14px 14px;
     padding: 4px;
-    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    height: calc(100svh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }
@@ -181,7 +181,7 @@
     max-width: 100%;
     border-radius: 16px 16px 12px 12px;
     padding: 3px;
-    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    height: calc(100svh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }
@@ -191,7 +191,7 @@
   .citadel-shell[data-playmat="true"] .citadel-frame-outer {
     border-radius: 14px;
     padding: 2px;
-    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    height: calc(100svh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }
@@ -223,7 +223,7 @@
   padding: 5px;
   box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
   flex-direction: column;
-  height: clamp(600px, calc(100dvh - 54px), 940px);
+  height: clamp(600px, calc(100svh - 54px), 940px);
   transition: max-width 0.25s ease;
 }
 .citadel-shell[data-playmat="true"] .citadel-side-outer {
