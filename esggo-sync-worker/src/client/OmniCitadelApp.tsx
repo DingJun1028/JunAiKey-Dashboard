@@ -695,6 +695,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           isLayoutLocked,
           prevSnapshot: prevMerkleRef.current,
           persistToIndexedDb: true,
+          userId: cloudUser?.id,
         }).then((report) => {
           if (cancelled) return;
           prevMerkleRef.current = report.snapshot;
@@ -706,7 +707,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [state, isLayoutLocked]);
+  }, [state, isLayoutLocked, cloudUser?.id]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -1913,6 +1914,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         isLayoutLocked,
         prevSnapshot: prevMerkleRef.current,
         persistToIndexedDb: true,
+        userId: cloudUser?.id,
       }).then((report) => {
         prevMerkleRef.current = report.snapshot;
         setKernelReport(report);
@@ -1937,6 +1939,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         isLayoutLocked,
         prevSnapshot: prevMerkleRef.current,
         persistToIndexedDb: true,
+        userId: cloudUser?.id,
       }).then((report) => {
         prevMerkleRef.current = report.snapshot;
         setKernelReport(report);

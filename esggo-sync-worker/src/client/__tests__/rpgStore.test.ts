@@ -421,6 +421,24 @@ describe('OmniNote AI Compiler, OmniTag, Knowledge Clone & Ex Nihilo 12 Wu-Zi Ke
     // Zero rejected envelopes manifests 《無作妙德》
     expect(bookStatuses.find((b) => b.book.name === '無作妙德')?.manifested).toBe(true);
   });
+
+  it('scopes all projected envelope IDs by userId to prevent cross-user PK overwrites while keeping legacy unscoped default', () => {
+    const state = createInitialRpgState();
+    const legacy = projectStateToCoreEnvelopes(state);
+    expect(legacy.envelopes.some((e) => e.id === 'rpg-economy-xp')).toBe(true);
+    expect(legacy.envelopes.some((e) => e.id === 'rpg-layout-citadel')).toBe(true);
+
+    const alice = projectStateToCoreEnvelopes(state, false, undefined, 'alice-01');
+    const bob = projectStateToCoreEnvelopes(state, false, undefined, 'bob-02');
+    expect(alice.rejectedCount).toBe(0);
+    expect(bob.rejectedCount).toBe(0);
+    const aliceIds = new Set(alice.envelopes.map((e) => e.id));
+    expect(aliceIds.has('u-alice-01-rpg-economy-xp')).toBe(true);
+    expect(aliceIds.has('u-alice-01-rpg-layout-citadel')).toBe(true);
+    for (const env of bob.envelopes) {
+      expect(aliceIds.has(env.id)).toBe(false);
+    }
+  });
 });
 
 import { tc } from '../citadelI18n';

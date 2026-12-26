@@ -53,20 +53,23 @@ export interface ExNihiloKernelReport {
 export function projectStateToCoreEnvelopes(
   state: RpgAppState,
   isLayoutLocked = false,
-  clock: HlcClock = kernelClock
+  clock: HlcClock = kernelClock,
+  userId?: string
 ): KernelProjectionResult {
   const hlc = clock.tick();
   const now = Date.now();
   const wv = resolveWorldview(state);
   const weekly = buildWeeklyEvolutionReport(state);
   const allRunes = getAllRunes(state);
+  const safeUserId = userId?.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+  const scopeId = (baseId: string) => (safeUserId ? `u-${safeUserId}-${baseId}` : baseId);
 
   const candidates: unknown[] = [];
 
   // 1. quest_dispatch ← 加密特急件（含四象限、屬性與動態獎賞）
   for (const q of state.quests) {
     candidates.push({
-      id: `rpg-quest-${q.id}`,
+      id: scopeId(`rpg-quest-${q.id}`),
       entityType: 'quest_dispatch',
       origin: ORIGIN,
       timestamp: now,
@@ -83,7 +86,7 @@ export function projectStateToCoreEnvelopes(
 
   // 2. economy_pulse ← 五大貨幣曲線與個人成長量化指標
   candidates.push({
-    id: 'rpg-economy-xp',
+    id: scopeId('rpg-economy-xp'),
     entityType: 'economy_pulse',
     origin: ORIGIN,
     timestamp: now,
@@ -97,7 +100,7 @@ export function projectStateToCoreEnvelopes(
     },
   });
   candidates.push({
-    id: 'rpg-economy-starlight',
+    id: scopeId('rpg-economy-starlight'),
     entityType: 'economy_pulse',
     origin: ORIGIN,
     timestamp: now,
@@ -113,7 +116,7 @@ export function projectStateToCoreEnvelopes(
 
   // 3. citadel_layout ← 主堡空間與 6 座異界符文插槽
   candidates.push({
-    id: 'rpg-layout-citadel',
+    id: scopeId('rpg-layout-citadel'),
     entityType: 'citadel_layout',
     origin: ORIGIN,
     timestamp: now,
@@ -132,7 +135,7 @@ export function projectStateToCoreEnvelopes(
       OMNI_12_ELEMENTS.findIndex((e) => e.id === c.elementId)
     );
     candidates.push({
-      id: `rpg-card-${c.id}`,
+      id: scopeId(`rpg-card-${c.id}`),
       entityType: 'omnicard_tcg',
       origin: ORIGIN,
       timestamp: now,
@@ -152,7 +155,7 @@ export function projectStateToCoreEnvelopes(
   // 5. karma_truth_log ← 5T 真相鎖與業力稽核軌跡
   for (const lock of state.truthLocks.slice(0, 6)) {
     candidates.push({
-      id: `rpg-karma-${lock.id}`,
+      id: scopeId(`rpg-karma-${lock.id}`),
       entityType: 'karma_truth_log',
       origin: ORIGIN,
       timestamp: now,
@@ -170,7 +173,7 @@ export function projectStateToCoreEnvelopes(
   // 6. second_brain ← 萬能筆記 OmniNote (semantic) + 主堡日誌 (chronicle) + 精力快照 (emotion)
   for (const note of state.omniNotes) {
     candidates.push({
-      id: `rpg-omninote-${note.id}`,
+      id: scopeId(`rpg-omninote-${note.id}`),
       entityType: 'second_brain',
       origin: ORIGIN,
       timestamp: now,
@@ -186,7 +189,7 @@ export function projectStateToCoreEnvelopes(
     const content = [ch.highlight, ch.lesson, ch.release].filter(Boolean).join('｜');
     if (content) {
       candidates.push({
-        id: `rpg-chronicle-${ch.id}`,
+        id: scopeId(`rpg-chronicle-${ch.id}`),
         entityType: 'second_brain',
         origin: ORIGIN,
         timestamp: now,
@@ -200,7 +203,7 @@ export function projectStateToCoreEnvelopes(
     }
   }
   candidates.push({
-    id: 'rpg-emotion-valence',
+    id: scopeId('rpg-emotion-valence'),
     entityType: 'second_brain',
     origin: ORIGIN,
     timestamp: now,
@@ -220,7 +223,7 @@ export function projectStateToCoreEnvelopes(
     const rune = allRunes.find((r) => r.id === runeId);
     if (!rune) continue;
     candidates.push({
-      id: `rpg-rune-${rune.id}`,
+      id: scopeId(`rpg-rune-${rune.id}`),
       entityType: 'rune_gennie_signal',
       origin: ORIGIN,
       timestamp: now,
@@ -237,7 +240,7 @@ export function projectStateToCoreEnvelopes(
 
   // 8. entropy_evolution ← 每週熵減煉金、協力週 Boss 與星盤演化
   candidates.push({
-    id: 'rpg-evolution-weekly',
+    id: scopeId('rpg-evolution-weekly'),
     entityType: 'entropy_evolution',
     origin: ORIGIN,
     timestamp: now,
@@ -304,12 +307,14 @@ export async function runExNihiloKernelAudit(
     prevSnapshot?: MerkleSnapshot | null;
     persistToIndexedDb?: boolean;
     clock?: HlcClock;
+    userId?: string;
   }
 ): Promise<ExNihiloKernelReport> {
   const projected = projectStateToCoreEnvelopes(
     state,
     Boolean(opts?.isLayoutLocked),
-    opts?.clock ?? kernelClock
+    opts?.clock ?? kernelClock,
+    opts?.userId
   );
 
   const snapshot = await buildMerkleSnapshot(projected.envelopes);
