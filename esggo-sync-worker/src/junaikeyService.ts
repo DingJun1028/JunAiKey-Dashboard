@@ -19,6 +19,29 @@ export interface ModuleExecutionResult {
   readonly error?: string;
 }
 
+// 對齊 omniesggo_master 八實體 CHECK 約束（chk_omniesggo_master_entity_type_v2）
+const ENTITY_MODULE_HEALTH = 'entropy_evolution' as const;
+const ENTITY_OMNI_MEMORY = 'second_brain' as const;
+const ENTITY_TASK_FLOW = 'quest_dispatch' as const;
+
+function logPersistenceError(scope: string, error: unknown): void {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message: unknown }).message)
+        : String(error);
+  console.warn(
+    JSON.stringify({
+      level: 'warn',
+      event: 'junaikey_supabase_error',
+      scope,
+      message,
+      timestamp: new Date().toISOString(),
+    })
+  );
+}
+
 // ---- JunAiKey 服務 ----
 export class JunAiKeyService {
   private moduleHealth: Map<ModuleId, ModuleHealth> = new Map();
@@ -26,7 +49,7 @@ export class JunAiKeyService {
   private readonly ai: AiService;
   private readonly supabase: SupabaseClient | null;
 
-    private healthLoaded = false;
+  private healthLoaded = false;
 
   constructor(aiService?: AiService, supabaseUrl?: string, supabaseKey?: string) {
     this.ai = aiService ?? new AiService({});
@@ -63,11 +86,16 @@ export class JunAiKeyService {
       const { data, error } = await (this.supabase as any)
         .from('omniesggo_master')
         .select('id, meta')
-        .eq('entity_type', 'module_health')
-        .limit(50);
-      if (error || !data) return;
+        .eq('entity_type', ENTITY_MODULE_HEALTH)
+        .limit(100);
+      if (error) {
+        logPersistenceError('load_module_health', error);
+        return;
+      }
+      if (!data) return;
       for (const row of data as Array<{ id: string; meta: Record<string, unknown> }>) {
         const meta = row.meta;
+        if (meta?.subType !== 'module_health') continue;
         const moduleId = meta.moduleId as ModuleId;
         if (this.moduleHealth.has(moduleId)) {
           this.moduleHealth.set(moduleId, {
@@ -81,8 +109,8 @@ export class JunAiKeyService {
           });
         }
       }
-    } catch {
-      // 載入失敗，使用預設值
+    } catch (e) {
+      logPersistenceError('load_module_health', e);
     }
   }
 
@@ -92,16 +120,17 @@ export class JunAiKeyService {
     const health = this.moduleHealth.get(moduleId);
     if (!health) return;
     try {
-      await (this.supabase as any).from('omniesggo_master').upsert({
+      const { error } = await (this.supabase as any).from('omniesggo_master').upsert({
         id: `health-${moduleId}`,
-        entity_type: 'module_health',
+        entity_type: ENTITY_MODULE_HEALTH,
         origin: { region: 'worker', nodeId: 'junaikey' },
         timestamp: Date.now(),
-        meta: { ...health },
+        meta: { subType: 'module_health', ...health },
         updated_at: new Date().toISOString(),
       }, { onConflict: 'id' });
-    } catch {
-      // 持久化失敗不影響回應
+      if (error) logPersistenceError('persist_module_health', error);
+    } catch (e) {
+      logPersistenceError('persist_module_health', e);
     }
   }
 
@@ -344,33 +373,40 @@ export class JunAiKeyService {
       };
       this.memoryStore.set(id, entry);
 
-      // 持久化到 Supabase
+      // 持久化到 Supabase（對齊八實體 second_brain）
+      let persisted = false;
       if (this.supabase) {
         try {
-          await (this.supabase as any).from('omniesggo_master').upsert({
+          const { error } = await (this.supabase as any).from('omniesggo_master').upsert({
             id,
-            entity_type: 'omni_memory',
+            entity_type: ENTITY_OMNI_MEMORY,
             origin: { region: 'worker', nodeId: 'junaikey' },
             timestamp: Date.now(),
-            meta: { memoryType: data.memoryType, tags: data.tags, importance: data.importance, content: data.content },
+            meta: { subType: 'omni_memory', memoryType: data.memoryType, tags: data.tags, importance: data.importance, content: data.content },
             updated_at: new Date().toISOString(),
           }, { onConflict: 'id' });
-        } catch {
-          // 持久化失敗不影響回應
+          if (error) {
+            logPersistenceError('persist_omni_memory', error);
+          } else {
+            persisted = true;
+          }
+        } catch (e) {
+          logPersistenceError('persist_omni_memory', e);
         }
       }
 
       // 使用 AI 生成嵌入向量並存入 embedding 欄位
-      if (this.supabase && this.ai.isAvailable) {
+      if (persisted && this.supabase && this.ai.isAvailable) {
         try {
           const embResult = await this.ai.generateEmbedding(JSON.stringify(data.content));
-          await (this.supabase as any).from('omniesggo_master').update({ embedding: embResult.embedding }).eq('id', id);
-        } catch {
-          // 嵌入生成失敗不影響回應
+          const { error } = await (this.supabase as any).from('omniesggo_master').update({ embedding: embResult.embedding }).eq('id', id);
+          if (error) logPersistenceError('embed_omni_memory', error);
+        } catch (e) {
+          logPersistenceError('embed_omni_memory', e);
         }
       }
 
-      return { id, stored: true, memoryType: data.memoryType, persisted: !!this.supabase };
+      return { id, stored: true, memoryType: data.memoryType, persisted };
     }
     // query
     const data = input as { query: string; memoryTypes?: string[]; tags?: string[]; limit?: number };
@@ -380,16 +416,16 @@ export class JunAiKeyService {
     // 從 Supabase 載入持久化的記憶
     if (this.supabase) {
       try {
-        let query = (this.supabase as any).from('omniesggo_master').select('id, meta, timestamp').eq('entity_type', 'omni_memory');
-        if (data.memoryTypes && data.memoryTypes.length > 0) {
-          // Supabase 不支援 array contains 直接過濾，先載入再過濾
-        }
+        const query = (this.supabase as any).from('omniesggo_master').select('id, meta, timestamp').eq('entity_type', ENTITY_OMNI_MEMORY);
         const fetchLimit = Math.min(Math.max(limit * 3, 20), 100);
         const { data: rows, error } = await query.order('timestamp', { ascending: false }).limit(fetchLimit);
-        if (!error && rows) {
+        if (error) {
+          logPersistenceError('query_omni_memory', error);
+        } else if (rows) {
           const typedRows = rows as Array<{ id: string; meta: Record<string, unknown>; timestamp: number }>;
           for (const row of typedRows) {
-            const meta = row.meta as { memoryType?: string; tags?: string[]; content?: unknown };
+            const meta = row.meta as { subType?: string; memoryType?: string; tags?: string[]; content?: unknown };
+            if (meta.subType !== 'omni_memory') continue;
             if (data.memoryTypes && meta.memoryType && !data.memoryTypes.includes(meta.memoryType)) continue;
             if (data.tags && meta.tags && !data.tags.some((t) => meta.tags!.includes(t))) continue;
             const contentStr = JSON.stringify(meta.content ?? '').toLowerCase();
@@ -404,8 +440,8 @@ export class JunAiKeyService {
             });
           }
         }
-      } catch {
-        // Supabase 查詢失敗，使用記憶體中的資料
+      } catch (e) {
+        logPersistenceError('query_omni_memory', e);
       }
     }
 
@@ -694,19 +730,20 @@ export class JunAiKeyService {
       };
       this.taskFlows.set(requestId, completedFlow);
 
-      // 持久化任務流程到 Supabase
+      // 持久化任務流程到 Supabase（對齊八實體 quest_dispatch）
       if (this.supabase) {
         try {
-          await (this.supabase as any).from('omniesggo_master').upsert({
+          const { error } = await (this.supabase as any).from('omniesggo_master').upsert({
             id: requestId,
-            entity_type: 'task_flow',
+            entity_type: ENTITY_TASK_FLOW,
             origin: { region: 'worker', nodeId: 'junaikey' },
             timestamp: Date.now(),
-            meta: { userId, input, modules, status: 'completed', result: completedFlow.result, startTime: completedFlow.startTime, endTime: completedFlow.endTime },
+            meta: { subType: 'task_flow', userId, input, modules, status: 'completed', result: completedFlow.result, startTime: completedFlow.startTime, endTime: completedFlow.endTime },
             updated_at: new Date().toISOString(),
           }, { onConflict: 'id' });
-        } catch {
-          // 持久化失敗不影響回應
+          if (error) logPersistenceError('persist_task_flow', error);
+        } catch (e) {
+          logPersistenceError('persist_task_flow', e);
         }
       }
 
@@ -738,9 +775,14 @@ export class JunAiKeyService {
     if (cached) return cached;
     if (!this.supabase) return undefined;
     try {
-      const { data, error } = await (this.supabase as any).from('omniesggo_master').select('meta').eq('id', requestId).eq('entity_type', 'task_flow').single();
-      if (error || !data) return undefined;
+      const { data, error } = await (this.supabase as any).from('omniesggo_master').select('meta').eq('id', requestId).eq('entity_type', ENTITY_TASK_FLOW).single();
+      if (error) {
+        logPersistenceError('load_task_flow', error);
+        return undefined;
+      }
+      if (!data) return undefined;
       const meta = (data as { meta: Record<string, unknown> }).meta;
+      if (meta.subType !== 'task_flow') return undefined;
       const flow: TaskFlow = {
         requestId,
         userId: meta.userId as string,
@@ -753,7 +795,8 @@ export class JunAiKeyService {
       };
       this.taskFlows.set(requestId, flow);
       return flow;
-    } catch {
+    } catch (e) {
+      logPersistenceError('load_task_flow', e);
       return undefined;
     }
   }

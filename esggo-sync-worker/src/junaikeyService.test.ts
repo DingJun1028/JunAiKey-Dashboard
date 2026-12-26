@@ -164,4 +164,92 @@ describe('JunAiKeyService', () => {
       expect(status.modules.length).toBe(12);
     });
   });
+
+  describe('Supabase 8-entity contract & error visibility', () => {
+    const ALLOWED_ENTITIES = new Set([
+      'quest_dispatch',
+      'economy_pulse',
+      'citadel_layout',
+      'omnicard_tcg',
+      'karma_truth_log',
+      'second_brain',
+      'rune_gennie_signal',
+      'entropy_evolution',
+    ]);
+
+    it('maps module_health, omni_memory, and task_flow into allowed 8-entity types with subType', async () => {
+      const upserts: Array<{ entity_type: string; meta: Record<string, unknown> }> = [];
+      const svc = new JunAiKeyService();
+      (svc as any).supabase = {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              limit: async () => ({ data: [], error: null }),
+              order: () => ({ limit: async () => ({ data: [], error: null }) }),
+            }),
+          }),
+          upsert: async (row: { entity_type: string; meta: Record<string, unknown> }) => {
+            upserts.push(row);
+            return { error: null };
+          },
+          update: () => ({ eq: async () => ({ error: null }) }),
+        }),
+      };
+
+      const memRes = await svc.executeModule('omni_memory', {
+        memoryType: 'semantic',
+        content: { note: '8-entity check' },
+        tags: ['test'],
+        importance: 0.8,
+      });
+      expect(memRes.isOk()).toBe(true);
+      if (memRes.isOk()) {
+        expect((memRes.value.output as { persisted: boolean }).persisted).toBe(true);
+      }
+      await svc.executeTaskFlow('flow-8e-1', 'user-1', 'verify 8 entities', ['omni_govern']);
+
+      expect(upserts.length).toBeGreaterThanOrEqual(3);
+      for (const row of upserts) {
+        expect(ALLOWED_ENTITIES.has(row.entity_type)).toBe(true);
+        expect(typeof row.meta.subType).toBe('string');
+      }
+      expect(upserts.some((r) => r.entity_type === 'second_brain' && r.meta.subType === 'omni_memory')).toBe(true);
+      expect(upserts.some((r) => r.entity_type === 'entropy_evolution' && r.meta.subType === 'module_health')).toBe(true);
+      expect(upserts.some((r) => r.entity_type === 'quest_dispatch' && r.meta.subType === 'task_flow')).toBe(true);
+    });
+
+    it('logs structured warning and reports persisted=false when Supabase upsert fails', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const svc = new JunAiKeyService();
+        (svc as any).supabase = {
+          from: () => ({
+            select: () => ({
+              eq: () => ({
+                limit: async () => ({ data: null, error: { message: 'db down' } }),
+              }),
+            }),
+            upsert: async () => ({ error: { message: 'check constraint violation' } }),
+          }),
+        };
+
+        const memRes = await svc.executeModule('omni_memory', {
+          memoryType: 'semantic',
+          content: { note: 'fail check' },
+          tags: ['test'],
+          importance: 0.5,
+        });
+        expect(memRes.isOk()).toBe(true);
+        if (memRes.isOk()) {
+          expect((memRes.value.output as { persisted: boolean }).persisted).toBe(false);
+        }
+        expect(warnSpy).toHaveBeenCalled();
+        const logged = String(warnSpy.mock.calls.map((c) => c[0]).join('\n'));
+        expect(logged).toContain('junaikey_supabase_error');
+        expect(logged).toContain('persist_omni_memory');
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+  });
 });
