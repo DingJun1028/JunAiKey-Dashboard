@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { JunAiKeyService } from './junaikeyService';
+import { describe, it, expect, vi } from 'vitest';
+import { JunAiKeyService, JUNAIKEY_ENTITY_MAP } from './junaikeyService';
 import { AiService } from './aiService';
 
 describe('JunAiKeyService', () => {
@@ -162,6 +162,117 @@ describe('JunAiKeyService', () => {
       const status = service.getSystemStatus();
       expect(['healthy', 'degraded', 'critical']).toContain(status.status);
       expect(status.modules.length).toBe(12);
+    });
+  });
+
+  describe('Supabase 8-entity persistence mapping', () => {
+    const ALLOWED_ENTITIES = new Set([
+      'quest_dispatch',
+      'economy_pulse',
+      'citadel_layout',
+      'omnicard_tcg',
+      'karma_truth_log',
+      'second_brain',
+      'rune_gennie_signal',
+      'entropy_evolution',
+    ]);
+
+    it('maps all JunAiKey entity types inside the 8-entity CHECK constraint', () => {
+      expect(ALLOWED_ENTITIES.has(JUNAIKEY_ENTITY_MAP.moduleHealth.entityType)).toBe(true);
+      expect(ALLOWED_ENTITIES.has(JUNAIKEY_ENTITY_MAP.omniMemory.entityType)).toBe(true);
+      expect(ALLOWED_ENTITIES.has(JUNAIKEY_ENTITY_MAP.taskFlow.entityType)).toBe(true);
+    });
+
+    it('persists omni_memory under second_brain with meta.kind and marks persisted=false on Supabase error', async () => {
+      const upserts: Array<Record<string, unknown>> = [];
+      let nextError: { message: string } | null = null;
+      const mockSupabase = {
+        from: () => ({
+          upsert: async (row: Record<string, unknown>) => {
+            upserts.push(row);
+            return { error: nextError };
+          },
+          select: () => ({
+            eq: () => ({
+              limit: async () => ({ data: [], error: null }),
+              order: () => ({
+                limit: async () => ({
+                  data: [
+                    { id: 'mem-ok', meta: { kind: 'omni_memory', memoryType: 'semantic', content: 'mapped match', tags: [] }, timestamp: 1700000000000 },
+                    { id: 'note-other', meta: { kind: 'plain_note', content: 'mapped match' }, timestamp: 1700000001000 },
+                  ],
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        }),
+      };
+
+      const svc = new JunAiKeyService(new AiService({}));
+      (svc as any).supabase = mockSupabase;
+
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const okStore = await svc.executeModule('omni_memory', { memoryType: 'semantic', content: 'ok', tags: ['t'], importance: 0.5 });
+      expect(okStore.isOk()).toBe(true);
+      if (okStore.isOk()) {
+        expect((okStore.value.output as { persisted: boolean }).persisted).toBe(true);
+      }
+
+      expect(upserts.some((r) => r.entity_type === 'second_brain' && (r.meta as Record<string, unknown>)?.kind === 'omni_memory')).toBe(true);
+      expect(upserts.some((r) => r.entity_type === 'rune_gennie_signal' && (r.meta as Record<string, unknown>)?.kind === 'module_health')).toBe(true);
+
+      nextError = { message: 'CHECK constraint violation' };
+      const errStore = await svc.executeModule('omni_memory', { memoryType: 'semantic', content: 'fail', tags: ['t'], importance: 0.5 });
+      expect(errStore.isOk()).toBe(true);
+      if (errStore.isOk()) {
+        expect((errStore.value.output as { persisted: boolean }).persisted).toBe(false);
+      }
+      expect(warnSpy).toHaveBeenCalled();
+
+      const query = await svc.executeModule('omni_memory', { query: 'mapped', limit: 5 });
+      expect(query.isOk()).toBe(true);
+      if (query.isOk()) {
+        const ids = (query.value.output as { results: Array<{ id: string }> }).results.map((r) => r.id);
+        expect(ids).toContain('mem-ok');
+        expect(ids).not.toContain('note-other');
+      }
+      warnSpy.mockRestore();
+    });
+
+    it('persists task_flow under quest_dispatch with meta.kind and filters unrelated rows on async read', async () => {
+      const upserts: Array<Record<string, unknown>> = [];
+      const mockSupabase = {
+        from: () => ({
+          upsert: async (row: Record<string, unknown>) => {
+            upserts.push(row);
+            return { error: null };
+          },
+          select: () => ({
+            eq: (_col: string, val: string) => ({
+              eq: () => ({
+                single: async () => ({
+                  data: val === 'req-wrong-kind'
+                    ? { meta: { kind: 'other', userId: 'u', input: 'x', modules: [], status: 'completed', result: {}, startTime: '', endTime: '' } }
+                    : { meta: { kind: 'task_flow', userId: 'u1', input: 'ESG', modules: ['omni_create'], status: 'completed', result: { ok: true }, startTime: 't0', endTime: 't1' } },
+                  error: null,
+                }),
+              }),
+              limit: async () => ({ data: [], error: null }),
+            }),
+          }),
+        }),
+      };
+
+      const svc = new JunAiKeyService(new AiService({}));
+      (svc as any).supabase = mockSupabase;
+
+      await svc.executeTaskFlow('req-mapped-1', 'u1', 'ESG check', ['omni_create']);
+      expect(upserts.some((r) => r.id === 'req-mapped-1' && r.entity_type === 'quest_dispatch' && (r.meta as Record<string, unknown>)?.kind === 'task_flow')).toBe(true);
+
+      expect(await svc.getTaskFlowAsync('req-wrong-kind')).toBeUndefined();
+      const loaded = await svc.getTaskFlowAsync('req-from-db');
+      expect(loaded?.requestId).toBe('req-from-db');
     });
   });
 });
