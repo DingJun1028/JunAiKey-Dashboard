@@ -42,6 +42,10 @@ jobs:
         working-directory: esggo-sync-worker
         run: npx vitest run
 
+      - name: Run Schema backward-compat gate
+        working-directory: esggo-sync-worker
+        run: npm run schema:export && npm run schema:check
+
   deploy:
     name: Deploy Cloudflare Worker
     needs: verify
