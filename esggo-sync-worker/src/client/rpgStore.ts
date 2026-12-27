@@ -383,10 +383,13 @@ export interface RpgAppState {
   readonly difficultyMode: DifficultyModeId;
   // 主角荷米斯五大素質（依完成任務神域／功能種類動態成長：力量/體力/智力/智慧/幸運）
   readonly heroStats: HeroCoreStats;
-  // 漫畫式新手 Onboarding 逐步實操解鎖進度（1..6；v2 支援互動實操導覽）
+  // 漫畫式新手 Onboarding 逐步實操解鎖進度（1..6；v2 支援互動實操導覽＋漫畫典藏＋免費三連抽）
   readonly onboardingStage: number;
   readonly onboardingCompleted: boolean;
   readonly onboardingVersion?: number;
+  readonly savedOnboardingComics?: readonly number[];
+  readonly onboardingBonusPackClaimed?: boolean;
+  readonly onboardingBonusCardIds?: readonly string[];
   // 每日筆記 × 互動月曆 × 活動待辦 × 智慧提醒（由系統神具 OM01-012..014 驅動）
   readonly dailyNotes: Readonly<Record<string, DailyNoteEntry>>;
   readonly calendarItems: readonly CalendarScheduleItem[];
@@ -1175,6 +1178,19 @@ export function loadRpgState(): RpgAppState {
             ? parsed.onboardingCompleted
             : false,
         onboardingVersion: ONBOARDING_VERSION,
+        savedOnboardingComics: Array.isArray(parsed.savedOnboardingComics)
+          ? Array.from(
+              new Set(
+                parsed.savedOnboardingComics.filter(
+                  (n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 6
+                )
+              )
+            )
+          : [],
+        onboardingBonusPackClaimed: Boolean(parsed.onboardingBonusPackClaimed),
+        onboardingBonusCardIds: Array.isArray(parsed.onboardingBonusCardIds)
+          ? parsed.onboardingBonusCardIds.filter((id): id is string => typeof id === 'string')
+          : [],
         dailyNotes:
           parsed.dailyNotes && typeof parsed.dailyNotes === 'object' ? parsed.dailyNotes : {},
         calendarItems: Array.isArray(parsed.calendarItems) ? parsed.calendarItems : [],
@@ -2034,6 +2050,109 @@ export function completeAllOnboarding(state: RpgAppState): RpgAppState {
     onboardingVersion: ONBOARDING_VERSION,
     omniElementShards: gifted.state.omniElementShards + 35,
     starChartShards: gifted.state.starChartShards + 10,
+  };
+}
+
+/** 儲存／取消儲存指定章節（1..6）之一頁式四格漫畫至典藏庫 */
+export function toggleSaveOnboardingComicStage(
+  state: RpgAppState,
+  stage: number
+): { state: RpgAppState; saved: boolean } {
+  const clamped = Math.max(1, Math.min(6, Math.floor(stage)));
+  const prev = state.savedOnboardingComics ?? [];
+  const exists = prev.includes(clamped);
+  const nextSaved = exists ? prev.filter((s) => s !== clamped) : [...prev, clamped].sort((a, b) => a - b);
+  return {
+    state: {
+      ...state,
+      savedOnboardingComics: nextSaved,
+    },
+    saved: !exists,
+  };
+}
+
+/**
+ * 新手教學畢業獎勵：免費抽取 3 張不重複實圖卡牌（保底 1 張 SSR/UR/SEC ＋ 1 張 SR+），
+ * 寫入收藏並贈送 +50 XP、+30 ✦ 原初碎片與 +2 LUK（防止重複領獎，已領過可重溫原 3 張卡面）。
+ */
+export function claimOnboardingBonusThreePack(
+  state: RpgAppState,
+  rng: () => number = Math.random,
+  todayStr = getTodayKey()
+): {
+  state: RpgAppState;
+  pulled: readonly CatalogItem[];
+  alreadyClaimed: boolean;
+  newlyUnlocked: readonly string[];
+} {
+  if (state.onboardingBonusPackClaimed && (state.onboardingBonusCardIds?.length ?? 0) === 3) {
+    const prevCards = (state.onboardingBonusCardIds ?? [])
+      .map((id) => COLLECTION_CATALOG.find((c) => c.id === id))
+      .filter((c): c is CatalogItem => Boolean(c));
+    return {
+      state,
+      pulled: prevCards.length === 3 ? prevCards : COLLECTION_CATALOG.slice(0, 3),
+      alreadyClaimed: true,
+      newlyUnlocked: [],
+    };
+  }
+
+  const pickDistinct = (pool: readonly CatalogItem[], exclude: Set<string>): CatalogItem => {
+    const filtered = pool.filter((c) => !exclude.has(c.id));
+    const usable = filtered.length > 0 ? filtered : COLLECTION_CATALOG.filter((c) => !exclude.has(c.id));
+    const finalPool = usable.length > 0 ? usable : COLLECTION_CATALOG;
+    const picked = finalPool[Math.floor(rng() * finalPool.length) % finalPool.length]!;
+    exclude.add(picked.id);
+    return picked;
+  };
+
+  const pickedIds = new Set<string>();
+  const highPool = COLLECTION_CATALOG.filter(
+    (c) => c.rarity === 'SSR' || c.rarity === 'UR' || c.rarity === 'SEC'
+  );
+  const midPool = COLLECTION_CATALOG.filter((c) => c.rarity === 'SR' || c.rarity === 'SSR');
+
+  const card1 = pickDistinct(highPool, pickedIds);
+  const card2 = pickDistinct(midPool, pickedIds);
+  const roll = rng() * 100;
+  const thirdPool =
+    roll < 15
+      ? COLLECTION_CATALOG.filter((c) => c.rarity === 'UR' || c.rarity === 'SEC')
+      : roll < 45
+        ? COLLECTION_CATALOG.filter((c) => c.rarity === 'SSR')
+        : roll < 80
+          ? COLLECTION_CATALOG.filter((c) => c.rarity === 'SR')
+          : COLLECTION_CATALOG.filter((c) => c.rarity === 'R' || c.rarity === 'C');
+  const card3 = pickDistinct(thirdPool, pickedIds);
+
+  const pulled: readonly CatalogItem[] = [card1, card2, card3];
+  const nextCollection: Record<string, number> = { ...state.collection };
+  for (const card of pulled) {
+    nextCollection[card.id] = (nextCollection[card.id] ?? 0) + 1;
+  }
+
+  let next: RpgAppState = {
+    ...state,
+    xp: state.xp + 50,
+    shards: state.shards + 30,
+    gennieXp: state.gennieXp + 25,
+    heroStats: gainHeroStat(state.heroStats, 'luk', 2),
+    collection: nextCollection,
+    dailyLog: recordDailyActivity(state.dailyLog, { xp: 50 }, todayStr),
+    onboardingStage: 6,
+    onboardingCompleted: true,
+    onboardingVersion: ONBOARDING_VERSION,
+    onboardingBonusPackClaimed: true,
+    onboardingBonusCardIds: pulled.map((c) => c.id),
+  };
+
+  const ach = checkAndUnlockAchievements(next);
+  next = ach.state;
+  return {
+    state: next,
+    pulled,
+    alreadyClaimed: false,
+    newlyUnlocked: ach.newlyUnlocked,
   };
 }
 
