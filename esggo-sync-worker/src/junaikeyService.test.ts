@@ -274,5 +274,37 @@ describe('JunAiKeyService', () => {
       const loaded = await svc.getTaskFlowAsync('req-from-db');
       expect(loaded?.requestId).toBe('req-from-db');
     });
+
+    it('attaches valid UUID user_id on task_flow upsert and retries without it pre-migration', async () => {
+      const uid = '11111111-2222-3333-4444-555555555555';
+      const upserts: Array<Record<string, unknown>> = [];
+      let shouldFailMissingCol = true;
+      const mockSupabase = {
+        from: () => ({
+          upsert: async (row: Record<string, unknown>) => {
+            upserts.push(row);
+            if (shouldFailMissingCol && 'user_id' in row) {
+              shouldFailMissingCol = false;
+              return { error: { code: '42703', message: 'column "user_id" does not exist' } };
+            }
+            return { error: null };
+          },
+          select: () => ({
+            eq: () => ({
+              limit: async () => ({ data: [], error: null }),
+            }),
+          }),
+        }),
+      };
+
+      const svc = new JunAiKeyService(new AiService({}));
+      (svc as any).supabase = mockSupabase;
+
+      await svc.executeTaskFlow('req-uid-flow', uid, 'owner isolation check', ['omni_create']);
+      const flowUpserts = upserts.filter((r) => r.id === 'req-uid-flow');
+      expect(flowUpserts).toHaveLength(2);
+      expect(flowUpserts[0]?.user_id).toBe(uid);
+      expect(flowUpserts[1]).not.toHaveProperty('user_id');
+    });
   });
 });

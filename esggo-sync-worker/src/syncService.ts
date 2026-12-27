@@ -22,7 +22,8 @@ export interface ListByTypeOptions {
 export interface SyncStorage {
   put<K extends EntityType>(
     record: Immutable<EntityEnvelopeMap[K]>,
-    embedding?: readonly number[]
+    embedding?: readonly number[],
+    userId?: string
   ): Promise<Result<void, DomainError>>;
   listByType<K extends EntityType>(
     entityType: K,
@@ -45,14 +46,15 @@ export class SyncService {
   async upsertValidated<K extends EntityType>(
     entityType: K,
     rawEnvelope: unknown,
-    embedding?: readonly number[]
+    embedding?: readonly number[],
+    userId?: string
   ): Promise<Result<Immutable<EntityEnvelopeMap[K]>, DomainError>> {
     const validated = validateWithMeta(entityType, rawEnvelope);
     if (validated.isErr()) {
       return err(validated.error);
     }
 
-    const writeRes = await this.storage.put(validated.value, embedding);
+    const writeRes = await this.storage.put(validated.value, embedding, userId);
     if (writeRes.isErr()) {
       return err(writeRes.error);
     }

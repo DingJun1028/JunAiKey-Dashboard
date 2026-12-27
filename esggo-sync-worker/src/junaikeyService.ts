@@ -26,17 +26,34 @@ export const JUNAIKEY_ENTITY_MAP = {
   taskFlow: { entityType: 'quest_dispatch', kind: 'task_flow' },
 } as const;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeUuid(value?: string): string | undefined {
+  return value && UUID_RE.test(value) ? value : undefined;
+}
+
+function isMissingUserIdColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: string; message?: string };
+  if (e.code === '42703' || e.code === 'PGRST204') {
+    return /user_id/i.test(e.message ?? '');
+  }
+  return /user_id/i.test(e.message ?? '') && /does not exist|schema cache|Could not find/i.test(e.message ?? '');
+}
+
 // ---- JunAiKey 服務 ----
 export class JunAiKeyService {
   private moduleHealth: Map<ModuleId, ModuleHealth> = new Map();
   private taskFlows: Map<string, TaskFlow> = new Map();
   private readonly ai: AiService;
   private readonly supabase: SupabaseClient | null;
+  private readonly ownerUserId?: string;
 
-    private healthLoaded = false;
+  private healthLoaded = false;
 
-  constructor(aiService?: AiService, supabaseUrl?: string, supabaseKey?: string) {
+  constructor(aiService?: AiService, supabaseUrl?: string, supabaseKey?: string, ownerUserId?: string) {
     this.ai = aiService ?? new AiService({});
+    this.ownerUserId = normalizeUuid(ownerUserId);
     if (supabaseUrl && supabaseKey) {
       this.supabase = createWorkersSupabaseClient(supabaseUrl, supabaseKey);
     } else {
@@ -60,6 +77,24 @@ export class JunAiKeyService {
         tasksCompleted: 0,
       });
     }
+  }
+
+  private async upsertMasterWithOptionalUserId(
+    row: Record<string, unknown>,
+    userId?: string
+  ): Promise<{ error: { message?: string; code?: string } | null }> {
+    const validUserId = normalizeUuid(userId ?? this.ownerUserId);
+    const client = this.supabase as any;
+    if (!validUserId) {
+      return await client.from('omniesggo_master').upsert(row, { onConflict: 'id' });
+    }
+    const first = await client
+      .from('omniesggo_master')
+      .upsert({ ...row, user_id: validUserId }, { onConflict: 'id' });
+    if (first.error && isMissingUserIdColumnError(first.error)) {
+      return await client.from('omniesggo_master').upsert(row, { onConflict: 'id' });
+    }
+    return first;
   }
 
   /** 從 Supabase 載入持久化的模組健康狀態 */
@@ -363,14 +398,14 @@ export class JunAiKeyService {
       let persisted = false;
       if (this.supabase) {
         try {
-          const { error } = await (this.supabase as any).from('omniesggo_master').upsert({
+          const { error } = await this.upsertMasterWithOptionalUserId({
             id,
             entity_type: JUNAIKEY_ENTITY_MAP.omniMemory.entityType,
             origin: { region: 'worker', nodeId: 'junaikey' },
             timestamp: Date.now(),
             meta: { kind: JUNAIKEY_ENTITY_MAP.omniMemory.kind, memoryType: data.memoryType, tags: data.tags, importance: data.importance, content: data.content },
             updated_at: new Date().toISOString(),
-          }, { onConflict: 'id' });
+          });
           if (error) {
             console.warn('[JunAiKeyService] omni_memory persist failed:', id, error.message ?? error);
           } else {
@@ -724,14 +759,14 @@ export class JunAiKeyService {
       // 持久化任務流程到 Supabase
       if (this.supabase) {
         try {
-          const { error } = await (this.supabase as any).from('omniesggo_master').upsert({
+          const { error } = await this.upsertMasterWithOptionalUserId({
             id: requestId,
             entity_type: JUNAIKEY_ENTITY_MAP.taskFlow.entityType,
             origin: { region: 'worker', nodeId: 'junaikey' },
             timestamp: Date.now(),
             meta: { kind: JUNAIKEY_ENTITY_MAP.taskFlow.kind, userId, input, modules, status: 'completed', result: completedFlow.result, startTime: completedFlow.startTime, endTime: completedFlow.endTime },
             updated_at: new Date().toISOString(),
-          }, { onConflict: 'id' });
+          }, userId);
           if (error) {
             console.warn('[JunAiKeyService] task_flow persist failed:', requestId, error.message ?? error);
           }

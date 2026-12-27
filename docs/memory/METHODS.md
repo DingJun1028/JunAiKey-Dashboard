@@ -27,15 +27,8 @@
 
 ## 已驗證方法
 
-### JunAiKey 分支整合 PR-ONLY 巡檢流程
-- **解決的問題**：在 `main` 會自動觸發 Cloudflare Worker 與 GitHub Pages 正式部署的前提下，安全整合多條遠端分支而不造成跨 repo 污染、無關歷史衝突或未審核部署。
-- **方案 / 倉庫**：`DingJun1028/JunAiKey-Dashboard`（搭配遠端排程 `0 9 * * *` `Asia/Taipei`）
-- **用法**：`git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune` → 排除 `gh-pages`／無共同祖先／跨 repo 污染分支 → 語意擷取至新分支 → 於 `esggo-sync-worker/` 跑 `node scripts/verify-all.mjs`（6/6，不覆蓋 `schemas/baseline.schema.json`）→ 僅開 PR，待 CI 全綠由人核准合併。
-- **限制**：須遵守 `scripts/junaikey-loop.mjs` 紅線（不自動合併、不刪未合併／受保護分支）；若無安全淨差異則不產空 PR。
-- **使用次數**：4
-- **改進次數**：2
-- **最後更新**：2026-12-27
-- **升級狀態**：未達門檻（使用 4/5，改進 2/2；主要改進：2026-12-27 修復 `verify-all.mjs` 不覆蓋 baseline；2026-12-27 於 `pages.yml` 補齊 PR Tailwind/Vite 建置檢查與 `main` Branch Protection）
+### JunAiKey 分支整合 PR-ONLY 巡檢流程 → 已升級為 skill：junaikey-branch-inspector
+- **說明**：累計使用滿 5 次且改進滿 2 次，已於 2026-12-27 獲使用者核准升級為獨立自訂技能 `junaikey-branch-inspector`（封裝八步巡檢、紅線防護、merge-tree 查驗與 6/6 驗證閘門）。
 
 ### JunAiKey 服務八實體持久化映射（零 DB Migration）
 - **解決的問題**：`esggo-sync-worker/src/junaikeyService.ts` 原寫入 `module_health` / `omni_memory` / `task_flow`，不在 `omniesggo_master` 8 實體 `CHECK` 限制內且靜默吞錯。
