@@ -60,7 +60,7 @@
 | **OmniManga 萬能漫畫** | `frontend/omnimanga.html` | 《萬能元鑰・始源》互動漫畫閱讀器（自動播放、翻頁音效），換話時廣播閱讀進度至主城 |
 | **Edge API** | `esggo-sync-worker/src/` | Hono 路由、Workers AI 推理、單表同步、RPG API；`/api/junaikey/*` 提供 JunAiKey 核心服務 |
 
-其他靜態頁：`ai-chat.html`（AI 對話測試頁）、`404.html`、`privacy.html`、`terms.html`、`robots.txt`、`sitemap.xml`、`manifest.json`、`art/`（英雄與精靈 WebP 立繪）。
+其他靜態頁：`ai-chat.html`（AI 對話測試頁）、`404.html`、`privacy.html`、`terms.html`、`robots.txt`、`sitemap.xml`、`manifest.json`、`art/`（英雄與精靈 WebP 立繪）、`cards/`（20 張 OmniCard_TCG 實繪 WebP 卡面）。
 
 ---
 
@@ -72,7 +72,7 @@
 
 | 分頁 | 快捷鍵 | 功能 |
 | :--- | :--- | :--- |
-| **主堡中樞 (`hub`)** | `Alt+1` | 每日燈塔校準、連續天數倍率、英雄等級與五維 (`STR/INT/VIT/CHA/WIS`)、今日聚焦與神域總覽 |
+| **主堡中樞 (`hub`)** | `Alt+1` | 每日燈塔校準、連續天數倍率、英雄等級與五維 (`STR/INT/VIT/CHA/WIS`)、今日聚焦與神域總覽；新手導覽 6 話一頁式 4 格漫畫（支援 PNG 下載／儲存）與畢業免費 3 連抽獎勵包 (`OnboardingComicModal`／`OnboardingRewardModal`) |
 | **特急件 (`quests`)** | `Alt+2` | 艾森豪四象限 (`Q1`–`Q4`)、任務星盤印記自動偵測、每日習慣連鎖打卡、OmniCard_TCG 遭遇戰 (`TcgEncounterModal`，含被動協同徽章) |
 | **奉獻契約 (`oaths`)** | `Alt+3` | 承諾立約與兌現、冥河破緘儀式、公開見證分享與 5T 雜湊戰報卡 (`BattleReportCardModal`) |
 | **神域建設 (`domains`)** | `Alt+4` | 四大神域被動建築（奧林匹斯燈塔、瓦爾哈拉反應爐、星辰古國方尖碑、高天原千本鳥居）擴建與 8 小時離線巡航收割 |
