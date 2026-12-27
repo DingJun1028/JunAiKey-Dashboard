@@ -286,7 +286,7 @@ export function IconGuideModal({
       aria-label={tc('iconGuideTitle', locale)}
     >
       <div
-        className="w-full max-w-[660px] max-h-[88dvh] flex flex-col rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] shadow-2xl overflow-hidden"
+        className="w-full max-w-[660px] max-h-[88svh] flex flex-col rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 頂部標題與三頁籤總覽 */}

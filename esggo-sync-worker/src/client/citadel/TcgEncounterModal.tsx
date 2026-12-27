@@ -110,7 +110,7 @@ export function TcgEncounterModal({
       aria-label="任務動態出牌遭遇戰"
     >
       <div
-        className="w-full max-w-[470px] max-h-[90dvh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3"
+        className="w-full max-w-[470px] max-h-[90svh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 頂部標題與雙能量即時條 */}

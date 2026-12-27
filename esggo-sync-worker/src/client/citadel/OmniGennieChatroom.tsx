@@ -420,7 +420,7 @@ export const OmniGennieChatroom = memo(function OmniGennieChatroom({
 
       {/* 對話訊息串流區 */}
       <div
-        className="citadel-panel !p-2.5 space-y-2.5 min-h-[260px] max-h-[46dvh] overflow-y-auto citadel-scroll bg-gradient-to-b from-[#fffdf8]/95 to-[#f6efe0]/90"
+        className="citadel-panel !p-2.5 space-y-2.5 min-h-[260px] max-h-[46svh] overflow-y-auto citadel-scroll bg-gradient-to-b from-[#fffdf8]/95 to-[#f6efe0]/90"
         role="log"
         aria-live="polite"
         aria-label="OmniGennie Chat Messages"

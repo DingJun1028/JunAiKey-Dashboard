@@ -523,7 +523,7 @@ export function OrderPomodoroLampModal({
         className={`relative overflow-y-auto text-[#f6f0e2] transition-all duration-300 flex flex-col ${
           deskFullscreen
             ? 'w-full h-full max-w-[540px] px-5 py-6 justify-between'
-            : 'w-full max-w-[450px] max-h-[92dvh] rounded-[24px] border-2 border-[#c9a14a] p-4 shadow-[0_24px_80px_rgba(0,0,0,0.75)] space-y-3'
+            : 'w-full max-w-[450px] max-h-[92svh] rounded-[24px] border-2 border-[#c9a14a] p-4 shadow-[0_24px_80px_rgba(0,0,0,0.75)] space-y-3'
         }`}
         style={
           deskFullscreen
