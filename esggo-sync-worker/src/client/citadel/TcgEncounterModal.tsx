@@ -177,6 +177,19 @@ export function TcgEncounterModal({
               )}
             </div>
           )}
+          {starBonuses.activePassiveSkills && starBonuses.activePassiveSkills.length > 0 && (
+            <div className="flex items-center justify-center flex-wrap gap-1 text-[9px] citadel-sans">
+              {starBonuses.activePassiveSkills.map((ps) => (
+                <span
+                  key={ps.id}
+                  className="px-1.5 py-0.5 rounded-full bg-[#fefce8] text-[#854d0e] border border-[#fde047] font-semibold"
+                  title={ps.desc}
+                >
+                  ⚡ [{ps.badge}] {ps.name}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* 系統依難度打出的敵方阻礙牌組（1～4 張） */}
