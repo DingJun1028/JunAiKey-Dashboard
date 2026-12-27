@@ -114,10 +114,12 @@ Deno.serve(async (req: Request) => {
     }
     const digest = buildDigest(rawText, body.title);
     let savedId: string | null = null;
+    let saved = false;
+    let saveError: string | undefined;
 
     if (body.saveToBrain) {
       const localId = body.localNoteId || `edge-${Date.now()}`;
-      const { data: upserted } = await userClient
+      const { data: upserted, error: upsertErr } = await userClient
         .from("omni_brain_fragments")
         .upsert(
           {
@@ -134,14 +136,31 @@ Deno.serve(async (req: Request) => {
         )
         .select("id")
         .single();
-      savedId = upserted?.id ?? null;
+      if (upsertErr) {
+        saveError = upsertErr.message;
+        console.warn(JSON.stringify({ level: "warn", event: "omni_cloud_hub_save_error", message: upsertErr.message }));
+      } else if (upserted?.id) {
+        savedId = upserted.id;
+        saved = true;
+      }
     }
 
-    return jsonRes({ ok: true, digest, savedId, userId: user.id });
+    return jsonRes({
+      ok: true,
+      digest,
+      savedId,
+      saved,
+      ...(saveError ? { saveError } : {}),
+      userId: user.id,
+    });
   }
 
   if (req.method === "POST" && path === "/weekly-report") {
-    const [{ data: snap }, { data: notes }, { count: masterCount }] = await Promise.all([
+    const [
+      { data: snap, error: snapErr },
+      { data: notes, error: notesErr },
+      { count: masterCount, error: countErr },
+    ] = await Promise.all([
       userClient
         .from("omni_citadel_snapshots")
         .select("hero_level, total_xp, completed_quests, star_nodes_unlocked, device_label, updated_at")
@@ -158,6 +177,18 @@ Deno.serve(async (req: Request) => {
         .select("id", { count: "exact", head: true })
         .eq("user_id", user.id),
     ]);
+
+    const warnings: string[] = [];
+    for (const [scope, err] of [
+      ["omni_citadel_snapshots", snapErr],
+      ["omni_brain_fragments", notesErr],
+      ["omniesggo_master", countErr],
+    ] as const) {
+      if (err) {
+        warnings.push(`${scope}: ${err.message}`);
+        console.warn(JSON.stringify({ level: "warn", event: "omni_cloud_hub_query_error", scope, message: err.message }));
+      }
+    }
 
     const dateStr = new Date().toISOString().slice(0, 10);
     const noteLines = (notes ?? []).map(
@@ -188,6 +219,7 @@ Deno.serve(async (req: Request) => {
       ok: true,
       date: dateStr,
       markdown,
+      ...(warnings.length > 0 ? { warnings } : {}),
       stats: {
         heroLevel: snap?.hero_level ?? 1,
         totalXp: snap?.total_xp ?? 0,

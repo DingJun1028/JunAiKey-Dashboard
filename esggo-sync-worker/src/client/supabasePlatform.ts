@@ -68,6 +68,8 @@ export interface EdgeAiDigestResult {
     actionQuest: string;
   };
   savedId?: string | null;
+  saved?: boolean;
+  saveError?: string;
   error?: string;
   message?: string;
 }
@@ -76,6 +78,7 @@ export interface EdgeWeeklyReportResult {
   ok: boolean;
   date?: string;
   markdown?: string;
+  warnings?: string[];
   stats?: {
     heroLevel: number;
     totalXp: number;
