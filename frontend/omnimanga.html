@@ -1330,6 +1330,17 @@
         renderPanel(forceChime || changedCh);
         if (!forceChime && !changedCh) playSound('page');
         scheduleNext();
+        if (changedCh) {
+          try {
+            const progressPayload = { chapter: chIdx + 1, chapterId: CHAPTERS[chIdx]?.id, totalChapters: CHAPTERS.length, timestamp: Date.now() };
+            localStorage.setItem('omnimanga_progress_v1', JSON.stringify(progressPayload));
+            if (typeof BroadcastChannel !== 'undefined') {
+              const bc = new BroadcastChannel('omnikey-unified-bridge');
+              bc.postMessage({ type: 'manga_progress', ...progressPayload });
+              bc.close();
+            }
+          } catch {}
+        }
       }
 
       function step(delta, loopChapter = true) {
