@@ -79,6 +79,7 @@ import {
 export const STORAGE_KEY = 'omnikey_rpg_app_v4';
 export const LEGACY_V3_KEY = 'omnikey_all_in_one_v3';
 export const BRIDGE_STORAGE_KEY = 'omnikey_unified_bridge_v1';
+export const MANGA_PROGRESS_STORAGE_KEY = 'omnimanga_progress_v1';
 export const API_BASE =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ||
   'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
@@ -1415,6 +1416,52 @@ export function readRpgBridgeSnapshot(): UnifiedBridgeSnapshot | null {
     const raw = localStorage.getItem(BRIDGE_STORAGE_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as UnifiedBridgeSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+export interface MangaProgressSnapshot {
+  readonly chapter: number;
+  readonly chapterId?: string;
+  readonly totalChapters: number;
+  readonly timestamp: number;
+}
+
+export function parseMangaProgressPayload(input: unknown): MangaProgressSnapshot | null {
+  if (!input || typeof input !== 'object') return null;
+  const data = input as Record<string, unknown>;
+  const chapter = data.chapter;
+  const totalChapters = data.totalChapters;
+  const timestamp = data.timestamp;
+  if (
+    typeof chapter !== 'number' ||
+    !Number.isInteger(chapter) ||
+    chapter < 1 ||
+    typeof totalChapters !== 'number' ||
+    !Number.isInteger(totalChapters) ||
+    totalChapters < 1 ||
+    chapter > totalChapters ||
+    typeof timestamp !== 'number' ||
+    !Number.isFinite(timestamp)
+  ) {
+    return null;
+  }
+  const chapterId = typeof data.chapterId === 'string' && data.chapterId.length > 0 ? data.chapterId : undefined;
+  return {
+    chapter,
+    ...(chapterId ? { chapterId } : {}),
+    totalChapters,
+    timestamp,
+  };
+}
+
+export function readMangaProgressSnapshot(): MangaProgressSnapshot | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(MANGA_PROGRESS_STORAGE_KEY);
+    if (!raw) return null;
+    return parseMangaProgressPayload(JSON.parse(raw));
   } catch {
     return null;
   }
