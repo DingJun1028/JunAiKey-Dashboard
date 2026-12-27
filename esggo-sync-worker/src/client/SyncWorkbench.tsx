@@ -24,6 +24,13 @@ import {
 } from './rpgStore';
 import { OmniSvgIcon } from './citadel/OmniIcons';
 import { useSwipeNav } from './useSwipeNav';
+import {
+  MANGA_PROGRESS_STORAGE_KEY,
+  type MangaProgress,
+  mangaProgressPercent,
+  parseMangaProgressMessage,
+  readMangaProgress,
+} from './mangaProgress';
 import type { Immutable, EntityEnvelopeMap, EntityType } from '../domain/registry';
 
 const SupabaseCloudModal = lazy(() =>
@@ -215,6 +222,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
 
   const [rpgBridge, setRpgBridge] = useState<UnifiedBridgeSnapshot | null>(() => readRpgBridgeSnapshot());
   const rpgLiveState = useMemo(() => loadRpgState(), [rpgBridge]);
+  const [mangaProgress, setMangaProgress] = useState<MangaProgress | null>(() => readMangaProgress());
 
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return;
@@ -222,9 +230,22 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     bc.onmessage = (ev) => {
       if (ev.data?.type === 'rpg_snapshot' && ev.data.snapshot) {
         setRpgBridge(ev.data.snapshot as UnifiedBridgeSnapshot);
+        return;
       }
+      const manga = parseMangaProgressMessage(ev.data);
+      if (manga) setMangaProgress(manga);
     };
     return () => bc.close();
+  }, []);
+
+  // 跨分頁備援：BroadcastChannel 不可用時仍可透過 storage 事件同步漫畫進度
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === MANGA_PROGRESS_STORAGE_KEY) setMangaProgress(readMangaProgress());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   // 全表 Merkle Root 完整性校驗
@@ -1043,6 +1064,18 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
                 </button>
               )}
             </div>
+            {mangaProgress && (
+              <a
+                href="omnimanga.html"
+                className="flex items-center justify-between gap-1 text-[10px] text-sky-200/90 hover:text-sky-100 truncate"
+                title={locale === 'en' ? 'OmniManga reading progress' : 'OmniManga 萬能漫畫閱讀進度'}
+              >
+                <span className="truncate">
+                  📖 {locale === 'en' ? 'OmniManga' : '萬能漫畫'} {mangaProgress.chapter}/{mangaProgress.totalChapters}
+                </span>
+                <span className="tabular-nums shrink-0">{mangaProgressPercent(mangaProgress)}%</span>
+              </a>
+            )}
           </div>
 
           {/* KPI 4：精力模式與 SHA-256 真相鎖 */}
