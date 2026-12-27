@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { InnovationsPanel } from './citadel/InnovationsPanel';
+import { OnboardingRewardModal } from './citadel/OnboardingRewardModal';
 import { computeValenceWeather, parseRelicDeepLink } from './omniInnovations';
 import {
   ACHIEVEMENT_DEFS,
@@ -28,6 +29,7 @@ import {
   checkCloudConnection,
   checkinHabit,
   cheerCommunityPost,
+  claimOnboardingBonusThreePack,
   completeAllOnboarding,
   completePomodoro,
   computeLevelInfo,
@@ -76,6 +78,7 @@ import {
   toggleHabitDateCheckin,
   toggleQuestStep,
   toggleReminderDone,
+  toggleSaveOnboardingComicStage,
   trainSkill,
   transitionOath,
   unsocketRune,
@@ -420,6 +423,11 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [onboardingTargetStage, setOnboardingTargetStage] = useState<number | undefined>(() =>
     state.onboardingCompleted ? undefined : (state.onboardingStage ?? 1)
   );
+  const [onboardingRewardModal, setOnboardingRewardModal] = useState<{
+    open: boolean;
+    cards: readonly CatalogItem[];
+    alreadyClaimed: boolean;
+  }>({ open: false, cards: [], alreadyClaimed: false });
   const [activeDueReminder, setActiveDueReminder] = useState<SmartReminderItem | null>(null);
   const [orderLampOpen, setOrderLampOpen] = useState(false);
   const [orderLampTimerMode, setOrderLampTimerMode] = useState<OrderLampTimerMode>('pomodoro');
@@ -2485,6 +2493,34 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast(`🍃 已自 Q4 斷捨離歸檔【${res.questTitle}】，獎勵 +${res.elementShardsGain} ❖ 元素碎片！`);
   };
 
+  const handleOpenOnboardingRewardPack = (baseState?: RpgAppState) => {
+    const source = baseState ?? state;
+    const reward = claimOnboardingBonusThreePack(source);
+    setState(reward.state);
+    setLastPulled(reward.pulled);
+    playHarmonicChime(988, 0.3);
+    announceAchievements(reward.newlyUnlocked);
+    setOnboardingRewardModal({
+      open: true,
+      cards: reward.pulled,
+      alreadyClaimed: reward.alreadyClaimed,
+    });
+    if (!reward.alreadyClaimed) {
+      triggerBurst('🎁 畢業大禮：免費 3 連抽實圖卡包 (+50 XP · +30✦)');
+    }
+  };
+
+  const handleToggleSaveOnboardingComic = (stage: number) => {
+    const res = toggleSaveOnboardingComicStage(state, stage);
+    setState(res.state);
+    playHarmonicChime(res.saved ? 700 : 440, 0.16);
+    showToast(
+      res.saved
+        ? `★ 已將第 ${stage} 話一頁式漫畫儲存至典藏庫（隨時可回顧與下載 PNG）！`
+        : `已將第 ${stage} 話漫畫移出收藏`
+    );
+  };
+
   const handleAdvanceOnboardingStage = (nextStage: number) => {
     const res = advanceOnboardingStage(state, nextStage);
     setState(res.state);
@@ -2492,7 +2528,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       playHarmonicChime(784, 0.24);
       if (res.completedAll) {
         triggerBurst('👑 新手啟程全解鎖 +50❖ +15✪');
-        showToast('👑 恭喜完成 6 話實操教學！全套基本牌組＋雙神器＋四大系統神具已全數就位！');
+        showToast('👑 恭喜完成 6 話實操教學！立即開啟你的免費 3 連抽實圖卡包！');
+        if (!res.state.onboardingBonusPackClaimed) {
+          handleOpenOnboardingRewardPack(res.state);
+        }
       } else {
         triggerBurst(`🎁 第 ${nextStage - 1} 話卡禮已發`);
         showToast(
@@ -2508,7 +2547,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     const next = completeAllOnboarding(state);
     setState(next);
     playHarmonicChime(880, 0.22);
-    showToast('✦ 已全數解鎖並補發全套 6 話基本牌組、雙神器與四大系統神具！');
+    showToast('✦ 已全數解鎖並補發全套 6 話基本牌組，馬上開啟免費 3 連抽實圖卡包！');
+    handleOpenOnboardingRewardPack(next);
   };
 
   const handleResetFreshInit = () => {
@@ -5176,7 +5216,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         </Suspense>
       )}
 
-      {/* 新藝術漫畫 6 幕逐步實操解鎖新手導覽劇院 */}
+      {/* 新藝術漫畫 6 幕逐步實操解鎖新手導覽劇院（含一頁式 4 格漫畫下載／儲存） */}
       {onboardingOpen && (
         <Suspense fallback={null}>
           <OnboardingComicModal
@@ -5187,9 +5227,27 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             onAdvanceStage={handleAdvanceOnboardingStage}
             onCompleteAll={handleCompleteAllOnboarding}
             onResetFreshInit={handleResetFreshInit}
+            onToggleSaveComic={handleToggleSaveOnboardingComic}
+            onOpenRewardPack={() => handleOpenOnboardingRewardPack()}
+            onShowToast={showToast}
             onClose={() => setOnboardingOpen(false)}
           />
         </Suspense>
+      )}
+
+      {/* 新手教學畢業大禮：免費 3 連抽 3D 翻牌實圖開箱大典 */}
+      {onboardingRewardModal.open && (
+        <OnboardingRewardModal
+          open={onboardingRewardModal.open}
+          cards={onboardingRewardModal.cards}
+          alreadyClaimed={onboardingRewardModal.alreadyClaimed}
+          onOpenComics={() => {
+            setOnboardingRewardModal((prev) => ({ ...prev, open: false }));
+            setOnboardingTargetStage(6);
+            setOnboardingOpen(true);
+          }}
+          onClose={() => setOnboardingRewardModal((prev) => ({ ...prev, open: false }))}
+        />
       )}
 
       {/* 雅典娜・秩序蕃茄燈（由神具 OM01-016 驅動：番茄鐘 × 正計時 × 琉璃桌燈 × 白噪音） */}

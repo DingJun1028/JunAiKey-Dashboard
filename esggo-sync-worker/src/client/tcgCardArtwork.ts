@@ -1,31 +1,46 @@
 import type { TcgMasterCard } from './tcgMaster124';
 
 /**
- * 實體已產製的 WebP 原畫映射（frontend/art/*.webp）
+ * 實體已產製的 WebP 原畫映射（frontend/cards/*.webp ＋ frontend/art/*.webp）
  * 其餘卡牌由下方「新藝術 SVG 紋章繪圖引擎」即時生成專屬縮圖與大圖，
  * 後續若有新增 AI 原畫，僅需於此表登記即可無縫覆蓋。
  */
+export const OMNI_SPRITE_GUIDE_ART = './cards/omni-sprite-guide.webp';
+
 export const CARD_WEBP_ART_MAP: Readonly<Record<string, string>> = {
-  'DC01-001': './art/hero-01-hermes.webp',
-  'DC01-002': './art/hero-01-hermes.webp',
-  'DC01-003': './art/hero-01-hermes.webp',
-  'DC01-004': './art/hero-01-hermes.webp',
+  'OMNI-CORE-01': './cards/omni-core-01.webp',
+  'DC01-001': './cards/dc01-001.webp',
+  'DC01-002': './cards/dc01-002.webp',
+  'DC01-003': './cards/dc01-003.webp',
+  'DC01-004': './cards/dc01-004.webp',
   'DC01-005': './art/hero-01-hermes.webp',
-  'DC01-011': './art/hero-02-athena.webp',
+  'DC01-006': './cards/dc01-006.webp',
+  'DC01-007': './cards/dc01-007.webp',
+  'DC01-008': './cards/dc01-008.webp',
+  'DC01-009': './cards/dc01-009.webp',
+  'DC01-011': './cards/dc01-011.webp',
   'DC01-012': './art/hero-02-athena.webp',
+  'DC01-013': './cards/dc01-013.webp',
+  'DC01-014': './cards/dc01-014.webp',
+  'DC01-017': './cards/dc01-017.webp',
+  'DC01-023': './cards/dc01-023.webp',
+  'DC01-032': './cards/dc01-032.webp',
+  'DC01-033': './cards/dc01-033.webp',
+  'DC05-003': './cards/dc05-003.webp',
   'DC05-005': './art/hero-02-athena.webp',
   'NS01-003': './art/hero-14-thor.webp',
-  'NS01-006': './art/hero-01-hermes.webp',
+  'NS01-006': './cards/dc01-001.webp',
   'EG01-001': './art/hero-09-ra.webp',
-  'EG01-006': './art/hero-01-hermes.webp',
+  'EG01-006': './cards/dc01-003.webp',
+  'EG01-015': './cards/eg01-015.webp',
   'TK01-001': './art/hero-15-amaterasu.webp',
-  'TK01-007': './art/hero-01-hermes.webp',
+  'TK01-007': './cards/dc01-004.webp',
   'TK01-015': './art/hero-15-amaterasu.webp',
   'OM01-001': './art/genie-00.webp',
-  'OM01-002': './art/genie-00.webp',
-  'OM01-003': './art/hero-01-hermes.webp',
+  'OM01-002': './cards/om01-002.webp',
+  'OM01-003': './cards/dc01-001.webp',
   'OM01-007': './art/hero-09-ra.webp',
-  'OM01-008': './art/hero-02-athena.webp',
+  'OM01-008': './cards/dc01-011.webp',
 };
 
 const THEME_PALETTES: Readonly<
@@ -70,6 +85,18 @@ function escapeXml(raw: string): string {
     .replace(/'/g, '&apos;');
 }
 
+/** 將含前綴卡號（如 courier:DC01-001 / item:DC01-006 / omni:OMNI-CORE-01）正規化為標準卡碼 */
+export function normalizeArtworkCardCode(cardId: string): string {
+  const idx = cardId.indexOf(':');
+  return (idx >= 0 ? cardId.slice(idx + 1) : cardId).trim().toUpperCase();
+}
+
+/** 依卡號（支援前綴）取得對應的實體 WebP 真實卡面圖片，保證檔案庫與抽卡皆有真實插畫 */
+export function getCatalogCardArtworkUrl(cardId: string): string {
+  const code = normalizeArtworkCardCode(cardId);
+  return CARD_WEBP_ART_MAP[code] ?? './cards/omni-core-01.webp';
+}
+
 /** 檢查該卡牌是否已在玩家收藏庫中擁有 */
 export function isCardOwnedInCollection(
   collection: Readonly<Record<string, number>>,
@@ -84,12 +111,12 @@ export function isCardOwnedInCollection(
 
 /** 判斷是否具備獨立實體 WebP 原畫 */
 export function hasDedicatedWebpArt(cardId: string): boolean {
-  return Boolean(CARD_WEBP_ART_MAP[cardId]);
+  return Boolean(CARD_WEBP_ART_MAP[normalizeArtworkCardCode(cardId)]);
 }
 
 /** 取得卡牌視覺圖繪 URL（優先回傳實體 WebP，否則生成專屬新藝術 SVG 紋章原畫） */
 export function getCardArtworkUrl(card: TcgMasterCard): string {
-  const realArt = CARD_WEBP_ART_MAP[card.id];
+  const realArt = CARD_WEBP_ART_MAP[normalizeArtworkCardCode(card.id)];
   if (realArt) return realArt;
 
   const palette = THEME_PALETTES[card.themeStyle] ?? DEFAULT_PALETTE;

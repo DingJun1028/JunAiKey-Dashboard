@@ -22,7 +22,11 @@ describe('tcgCardArtwork & Collection Album Dossier', () => {
     for (const card of TCG_MASTER_124) {
       const url = getCardArtworkUrl(card);
       expect(url.length).toBeGreaterThan(10);
-      expect(url.startsWith('./art/') || url.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+      expect(
+        url.startsWith('./art/') ||
+          url.startsWith('./cards/') ||
+          url.startsWith('data:image/svg+xml;utf8,')
+      ).toBe(true);
     }
   });
 
@@ -30,7 +34,7 @@ describe('tcgCardArtwork & Collection Album Dossier', () => {
     expect(hasDedicatedWebpArt('DC01-001')).toBe(true);
     expect(hasDedicatedWebpArt('OM01-001')).toBe(true);
     const hermes = TCG_MASTER_124.find((c) => c.id === 'DC01-001')!;
-    expect(getCardArtworkUrl(hermes)).toBe('./art/hero-01-hermes.webp');
+    expect(getCardArtworkUrl(hermes)).toBe('./cards/dc01-001.webp');
   });
 
   it('provides tactical guide and background lore for every card', () => {
