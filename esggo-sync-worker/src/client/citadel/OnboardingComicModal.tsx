@@ -306,7 +306,7 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
       {/* 新藝術雙金框漫畫捲軸卡片（#F5ECD7 象牙底 ＋ 古金外框，向右滑下一話／向左滑上一話） */}
       <div
         {...swipeHandlers}
-        className="w-full max-w-[700px] max-h-[92dvh] flex flex-col rounded-[24px] p-[6px] shadow-2xl overflow-hidden"
+        className="w-full max-w-[700px] max-h-[92svh] flex flex-col rounded-[24px] p-[6px] shadow-2xl overflow-hidden"
         style={{
           background: `linear-gradient(155deg, ${chapter.frameColor}, #f5ecd7 55%, ${chapter.frameColor})`,
         }}

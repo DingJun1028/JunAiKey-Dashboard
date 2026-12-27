@@ -362,7 +362,7 @@ export function OmniWritingStudio({
         disabled={disabled}
         placeholder={placeholder}
         className={`citadel-textarea w-full bg-[#fffef9] !text-[15px] !leading-[1.75] tracking-[0.01em] text-[#221d16] !p-3.5 rounded-xl border-[1.5px] border-[var(--gold)]/70 focus:border-[var(--accent)] shadow-inner resize-y ${
-          isFull ? 'flex-1 min-h-[52dvh]' : 'min-h-[225px]'
+          isFull ? 'flex-1 min-h-[52svh]' : 'min-h-[225px]'
         }`}
       />
 
@@ -426,7 +426,7 @@ export function OmniWritingStudio({
           aria-modal="true"
           aria-label="萬能全螢幕沉浸撰寫空間"
         >
-          <div className="w-full max-w-[780px] h-[94dvh] rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f7f1e3] p-3.5 sm:p-5 shadow-2xl flex flex-col gap-2.5">
+          <div className="w-full max-w-[780px] h-[94svh] rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f7f1e3] p-3.5 sm:p-5 shadow-2xl flex flex-col gap-2.5">
             <div className="flex items-center justify-between border-b border-[var(--border-line)] pb-2 shrink-0">
               <div>
                 <div className="text-[9.5px] citadel-sans font-bold tracking-[2px] text-[var(--accent-dark)]">

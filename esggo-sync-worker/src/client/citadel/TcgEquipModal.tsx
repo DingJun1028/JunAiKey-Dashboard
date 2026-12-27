@@ -59,7 +59,7 @@ export function TcgEquipModal({
       }
     >
       <div
-        className="w-full max-w-[460px] max-h-[86dvh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-2.5"
+        className="w-full max-w-[460px] max-h-[86svh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-2.5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-line)] pb-2">
