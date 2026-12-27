@@ -36,5 +36,45 @@ describe('junaikeySlashClient', () => {
     const audit = await runJunAiKeySlashCommand('/junaikey audit', state);
     expect(audit.ok).toBe(true);
     expect(audit.summaryText).toContain('5T 稽核快篩');
+
+    const learn = await runJunAiKeySlashCommand('/junaikey learn', state);
+    expect(learn.ok).toBe(true);
+    expect(learn.summaryText).toContain('主動學習協議');
+    expect(learn.summaryText).toContain('使用 ≥ 5 次');
+
+    const manga = await runJunAiKeySlashCommand('/junaikey manga', state);
+    expect(manga.ok).toBe(true);
+    expect(manga.summaryText).toContain('omnimanga.html');
+
+    const status = await runJunAiKeySlashCommand('/junaikey status', state);
+    expect(status.ok).toBe(true);
+    expect(status.summaryText).toContain('跨面總覽');
+    expect(status.summaryText).toContain('PR-ONLY');
+    expect(help.summaryText).toContain('/junaikey learn');
+    expect(help.summaryText).toContain('/junaikey manga');
+    expect(help.summaryText).toContain('/junaikey status');
+  });
+
+  it('sends valid ModuleIdSchema omni_* IDs on /junaikey flow cloud requests', async () => {
+    const state = createInitialRpgState();
+    const capturedBodies: Array<Record<string, unknown>> = [];
+    const origFetch = globalThis.fetch;
+    const origStorage = (globalThis as any).localStorage;
+    (globalThis as any).localStorage = {
+      getItem: (k: string) => (k === 'esggo_auth_token' ? 'fake-jwt-for-test' : null),
+    };
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      if (init?.body) capturedBodies.push(JSON.parse(String(init.body)));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) } as Response;
+    }) as typeof fetch;
+
+    try {
+      const res = await runJunAiKeySlashCommand('/junaikey flow 驗證雲端編排', state);
+      expect(res.mode).toBe('cloud-worker');
+      expect(capturedBodies[0]?.modules).toEqual(['omni_cognition', 'omni_coord', 'omni_govern']);
+    } finally {
+      globalThis.fetch = origFetch;
+      (globalThis as any).localStorage = origStorage;
+    }
   });
 });

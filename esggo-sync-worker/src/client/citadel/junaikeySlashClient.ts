@@ -59,6 +59,9 @@ export async function runJunAiKeySlashCommand(
         '• `/junaikey flow <目標>` — 啟動 7 階段 Superpowers 任務流編排',
         '• `/junaikey locks` — 旋開七道鎖並輸出本地狀態即時健檢',
         '• `/junaikey audit` — 執行 5T 稽核快篩（Merkle 真相鎖 / 任務 / 智庫）',
+        '• `/junaikey learn` — 檢視主動學習四步流程、5/2 升級門檻與方法庫',
+        '• `/junaikey manga` — 開啟 OmniManga 萬能漫畫閱讀器（第 1～6 話）',
+        '• `/junaikey status` — 跨面總覽（Worker / 本地 / 漫畫 / 主動學習 / 紅線）',
       ].join('\n'),
     };
   }
@@ -115,7 +118,7 @@ export async function runJunAiKeySlashCommand(
           },
           body: JSON.stringify({
             input: goal,
-            modules: ['knowledge', 'tactical', '5t'],
+            modules: ['omni_cognition', 'omni_coord', 'omni_govern'],
           }),
         });
         if (res.ok) {
@@ -182,6 +185,66 @@ export async function runJunAiKeySlashCommand(
     };
   }
 
+  if (sub === 'learn') {
+    return {
+      ok: true,
+      mode: 'local-kernel',
+      summaryText: [
+        '🔑 JunAikey 主動學習協議 (/junaikey learn)',
+        '• 流程：1. 判斷邊界 → 2. 先查方法庫／去敏後搜尋 → 3. 確認後試用與驗收 → 4. 沉澱記帳',
+        '• 升級門檻：同一方法「使用 ≥ 5 次」且「改進 ≥ 2 次」後才提議升級為獨立 skill',
+        '• 協議與方法庫：`docs/ACTIVE_LEARNING_PROTOCOL.md` / `docs/memory/METHODS.md`',
+        '• 紅線禁區：deploy、DB migration、密鑰異動、破壞性刪除、付款、PR 合併須人工核准',
+      ].join('\n'),
+    };
+  }
+
+  if (sub === 'manga') {
+    return {
+      ok: true,
+      mode: 'local-kernel',
+      summaryText: [
+        '🔑 JunAikey · OmniManga 萬能漫畫閱讀器 (/junaikey manga)',
+        '• 入口頁面：`omnimanga.html`（https://dingjun1028.github.io/JunAiKey-Dashboard/omnimanga.html）',
+        '• 收錄話數：第 1～5 話（預設第 5 話〈零下六十八度的特急件〉）＋ BONUS 第 6 話〈塵世巨蟒的真實身分〉',
+        '• 支援功能：自動連播（4.5s／Space）、鍵盤翻頁、Web Audio 音效、拖放匯入 AI 分鏡圖',
+      ].join('\n'),
+    };
+  }
+
+  if (sub === 'status') {
+    const levelInfo = computeLevelInfo(state.xp, resolveWorldview(state));
+    const activeQuests = state.quests.filter((q) => q.status === 'active').length;
+    const ownedCards = Object.values(state.collection ?? {}).filter((n) => n > 0).length;
+    let mode: 'cloud-worker' | 'local-kernel' = 'local-kernel';
+    let workerNote = '本地離線核心（未載入雲端 JWT）';
+    if (token && typeof fetch === 'function') {
+      try {
+        const res = await fetch(`${API_BASE}/api/junaikey/capabilities`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          mode = 'cloud-worker';
+          workerNote = 'Cloudflare Edge Worker 已連線（/api/junaikey/capabilities）';
+        }
+      } catch {
+        workerNote = 'Worker 連線失敗（自動降級本地核心）';
+      }
+    }
+    return {
+      ok: true,
+      mode,
+      summaryText: [
+        '🔑 JunAikey 跨面總覽 (/junaikey status)',
+        `• Edge Worker：${workerNote}`,
+        `• 主城與圖鑑：Lv.${levelInfo.level}｜XP ${state.xp}｜待辦 ${activeQuests}｜卡牌 ${ownedCards}/124`,
+        '• 跨面觸及：`index.html`（主城）· `os.html`（junaikeyOS）· `omnimanga.html`（萬能漫畫）· `/api/junaikey/*`',
+        '• 主動學習：`docs/ACTIVE_LEARNING_PROTOCOL.md`（5 次使用 / 2 次改進升級制）',
+        '• 保護策略：PR-ONLY（main 分支保護要求 `Typecheck & Vitest` 與 `build`）',
+      ].join('\n'),
+    };
+  }
+
   let cloudStatus = '本地離線核心（未登入雲端 JWT）';
   let mode: 'cloud-worker' | 'local-kernel' = 'local-kernel';
   let liveModules: string[] | null = null;
@@ -231,7 +294,7 @@ export async function runJunAiKeySlashCommand(
     `• 5T 協定狀態：Truth / Goodness / Beauty / Trust / Transferful 全閘門就緒`,
     `• 已掛載 12 大模組：`,
     ...moduleLines.map((m) => `  - ${m}`),
-    sub === 'modules' ? '' : '  - （輸入 `/junaikey modules`、`/junaikey cost`、`/junaikey flow <目標>` 或 `/junaikey help`）',
+    sub === 'modules' ? '' : '  - （輸入 `/junaikey status`、`/junaikey learn`、`/junaikey manga`、`/junaikey flow <目標>` 或 `/junaikey help`）',
   ].filter(Boolean);
 
   return {
