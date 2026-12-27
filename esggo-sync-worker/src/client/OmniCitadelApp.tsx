@@ -414,6 +414,26 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [guideHighlightIcon, setGuideHighlightIcon] = useState<OmniIconName | null>(null);
   const [equipModalSlot, setEquipModalSlot] = useState<ArtifactEquipSlot | null>(null);
   const [playmatView, setPlaymatView] = useState(false);
+  const [uiTheme, setUiTheme] = useState<'v3-light' | 'v1-dark'>(() => {
+    try {
+      const saved = window.localStorage.getItem('junaikey_ui_theme_v3');
+      return saved === 'v1-dark' ? 'v1-dark' : 'v3-light';
+    } catch {
+      return 'v3-light';
+    }
+  });
+  const handleToggleUiTheme = () => {
+    setUiTheme((prev) => {
+      const next = prev === 'v3-light' ? 'v1-dark' : 'v3-light';
+      try {
+        window.localStorage.setItem('junaikey_ui_theme_v3', next);
+      } catch {
+        // ignore storage errors
+      }
+      showToast(next === 'v3-light' ? '☀️ 已切換至 V3 暖象牙羊皮紙模式' : '🌙 已切換至 V1 深色聖殿夜幕模式');
+      return next;
+    });
+  };
   const [battleCardOpen, setBattleCardOpen] = useState(false);
   const [starChartOpen, setStarChartOpen] = useState(false);
   const [toolbarMoreOpen, setToolbarMoreOpen] = useState(false);
@@ -3123,15 +3143,16 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       data-form={currentForm.id}
       data-playmat={playmatView ? 'true' : 'false'}
       data-weather={valenceWeather.mode}
+      data-theme={uiTheme}
     >
-      {/* 頂部全域單排極簡快捷列（高對比膠囊底＋不溢出橫向捲動，確保桌機與手機皆清晰可見） */}
-      <div className="citadel-stage mx-auto mb-1.5 flex items-center justify-between gap-2 px-2 py-1 rounded-xl border border-[#c9a14a]/45 bg-[#1a1610]/85 backdrop-blur-md flex-nowrap relative z-30">
+      {/* 頂部全域單排極簡快捷列（V3 暖象牙／V1 深色雙主題支援） */}
+      <div className="citadel-stage citadel-topbar mx-auto mb-1.5 flex items-center justify-between gap-2 px-2 py-1 rounded-xl border border-[#c9a14a]/45 bg-[#1a1610]/85 backdrop-blur-md flex-nowrap relative z-30">
         <div className="flex items-center gap-1.5 min-w-0 shrink">
-          <span className="text-xs sm:text-sm font-bold tracking-wider text-[#ebd49a] truncate">
+          <span className="citadel-topbar-title text-xs sm:text-sm font-bold tracking-wider text-[#ebd49a] truncate">
             ⚿ {locale === 'en' ? tc('appBadge', locale) : `《${wv.name.split('：')[0]}》`}
           </span>
           <span
-            className="hidden sm:inline-flex text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-[#c9a14a]/40 text-[#ebd49a]/90 bg-black/30 shrink-0"
+            className="citadel-topbar-status hidden sm:inline-flex text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-[#c9a14a]/40 text-[#ebd49a]/90 bg-black/30 shrink-0"
             title={cloudReady ? tc('statusCloud', locale) : tc('statusLocal', locale)}
           >
             {cloudReady ? tc('statusCloud', locale) : tc('statusLocal', locale)}
@@ -3148,6 +3169,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           role="toolbar"
           aria-label={tc('appBadge', locale)}
         >
+          <button
+            type="button"
+            onClick={handleToggleUiTheme}
+            aria-label={uiTheme === 'v3-light' ? '切換至 V1 深色夜幕模式' : '切換至 V3 暖象牙羊皮紙模式'}
+            title={uiTheme === 'v3-light' ? '目前：V3 暖象牙羊皮紙（點擊切換 V1 深色）' : '目前：V1 深色聖殿（點擊切換 V3 羊皮紙）'}
+            className="citadel-toolbar-icon shrink-0 px-2 text-[11px] font-bold"
+          >
+            {uiTheme === 'v3-light' ? '☀️' : '🌙'}
+          </button>
           <OmniIconButton
             icon="icon-cmd-palette"
             variant="toolbar"
