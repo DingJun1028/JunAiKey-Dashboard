@@ -1263,3 +1263,36 @@ body,
     repeating-linear-gradient(45deg, var(--faction-color) 0 1px, transparent 1px 5px),
     repeating-linear-gradient(-45deg, var(--faction-color) 0 1px, transparent 1px 5px);
 }
+
+/* V3 羊皮紙亮色模式：內部面板與按鈕語意統一 */
+.citadel-shell[data-theme="v3-light"] .citadel-panel {
+  background: #FFFFFF;
+  border: 1px solid #C0C9C3;
+  box-shadow: 0 2px 8px rgba(42, 36, 28, 0.04);
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-primary {
+  background: #00362A;
+  border-color: #00241C;
+  color: #FFF9ED;
+  box-shadow: 0 2px 6px rgba(0, 54, 42, 0.18);
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-primary:hover {
+  background: #004A39;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-accent {
+  background: #FFEFD7;
+  border-color: #B8860B;
+  color: #673C2A;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-accent:hover {
+  background: #FDE5BF;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-divider-title {
+  color: #00362A;
+  border-color: rgba(184, 134, 11, 0.45);
+}
