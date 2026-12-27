@@ -36,7 +36,7 @@ describe('inject-sw-precache.mjs', () => {
     execFileSync(process.execPath, [SCRIPT_PATH, siteA], { stdio: 'pipe' });
     const outA = fs.readFileSync(path.join(siteA, 'sw.js'), 'utf8');
 
-    expect(outA).toMatch(/const CACHE = "omnicitadel-v24-[0-9a-f]{8}";/);
+    expect(outA).toMatch(/const CACHE = "omnicitadel-v\d+-[0-9a-f]{8}";/);
     expect(outA).toContain('./assets/chunk.js');
     expect(outA).toContain('./assets/main.js');
     expect(outA).toContain('./css/tailwind.css');

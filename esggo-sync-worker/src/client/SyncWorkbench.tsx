@@ -18,8 +18,11 @@ import {
   addQuest,
   askGennieCloudOrLocal,
   loadRpgState,
+  parseMangaProgressPayload,
+  readMangaProgressSnapshot,
   readRpgBridgeSnapshot,
   saveRpgState,
+  type MangaProgressSnapshot,
   type UnifiedBridgeSnapshot,
 } from './rpgStore';
 import { OmniSvgIcon } from './citadel/OmniIcons';
@@ -214,6 +217,9 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   );
 
   const [rpgBridge, setRpgBridge] = useState<UnifiedBridgeSnapshot | null>(() => readRpgBridgeSnapshot());
+  const [mangaProgress, setMangaProgress] = useState<MangaProgressSnapshot | null>(() =>
+    readMangaProgressSnapshot()
+  );
   const rpgLiveState = useMemo(() => loadRpgState(), [rpgBridge]);
 
   useEffect(() => {
@@ -222,6 +228,9 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     bc.onmessage = (ev) => {
       if (ev.data?.type === 'rpg_snapshot' && ev.data.snapshot) {
         setRpgBridge(ev.data.snapshot as UnifiedBridgeSnapshot);
+      } else if (ev.data?.type === 'manga_progress') {
+        const parsed = parseMangaProgressPayload(ev.data);
+        if (parsed) setMangaProgress(parsed);
       }
     };
     return () => bc.close();
@@ -1013,6 +1022,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
             <div className="flex items-center justify-between gap-1 pt-0.5">
               <span className="text-[10px] text-slate-300 truncate">
                 {rpgBridge ? `7日 +${rpgBridge.weeklyEvolution.totalXp} XP` : '本地即時同步'}
+                {mangaProgress ? ` · 📖 ${mangaProgress.chapter}/${mangaProgress.totalChapters}` : ''}
               </span>
               {rpgBridge && (
                 <button

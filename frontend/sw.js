@@ -1,4 +1,4 @@
-const CACHE = "omnicitadel-v24";
+const CACHE = "omnicitadel-v25";
 const CORE_ASSETS = [
   "./",
   "./index.html",
