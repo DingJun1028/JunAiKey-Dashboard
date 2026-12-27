@@ -309,7 +309,12 @@ export function createWorkerApp(
 
     const storage = storageFactory(c.env);
     const service = new SyncService(storage);
-    const saved = await service.upsertValidated(routed.value.entityType, routed.value, autoEmbedding);
+    const saved = await service.upsertValidated(
+      routed.value.entityType,
+      routed.value,
+      autoEmbedding,
+      c.get('userId')
+    );
 
     return saved.match(
       (record) => c.json({ ok: true, id: record.id, entityType: record.entityType }, 202),

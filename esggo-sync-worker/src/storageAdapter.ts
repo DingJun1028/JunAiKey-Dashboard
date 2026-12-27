@@ -22,6 +22,21 @@ interface MasterRow {
   readonly meta: Record<string, unknown>;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeUuid(value?: string): string | undefined {
+  return value && UUID_RE.test(value) ? value : undefined;
+}
+
+function isMissingUserIdSchemaError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: string; message?: string };
+  if (e.code === 'PGRST202' || e.code === 'PGRST204' || e.code === '42703') {
+    return /user_id|p_user_id/i.test(e.message ?? '');
+  }
+  return /user_id|p_user_id/i.test(e.message ?? '') && /does not exist|schema cache|Could not find/i.test(e.message ?? '');
+}
+
 /**
  * 單表多實體 Supabase 儲存適配器
  */
@@ -36,21 +51,30 @@ export function createSupabaseStorage(
   return {
     async put<K extends EntityType>(
       record: Immutable<EntityEnvelopeMap[K]>,
-      embedding?: readonly number[]
+      embedding?: readonly number[],
+      userId?: string
     ): Promise<Result<void, DomainError>> {
       const validEmbedding =
         embedding && embedding.length === 768 && embedding.every((n) => Number.isFinite(n))
           ? embedding
           : undefined;
+      const validUserId = normalizeUuid(userId);
       try {
-        // 原子衝突檢查：優先使用 DB RPC，失敗時退回條件式更新
-        const { data: rpcRes, error: rpcErr } = await supabase.rpc('upsert_omniesggo_if_newer', {
+        // 原子衝突檢查：優先使用 DB RPC，若 migration 尚未套用則自動退回 5 參數簽章
+        const baseRpcArgs = {
           p_id: record.id as string,
           p_entity_type: record.entityType,
           p_origin: record.origin,
           p_timestamp: record.timestamp as number,
           p_meta: record.meta,
-        });
+        };
+        let { data: rpcRes, error: rpcErr } = await supabase.rpc(
+          'upsert_omniesggo_if_newer',
+          validUserId ? { ...baseRpcArgs, p_user_id: validUserId } : baseRpcArgs
+        );
+        if (rpcErr && validUserId && isMissingUserIdSchemaError(rpcErr)) {
+          ({ data: rpcRes, error: rpcErr } = await supabase.rpc('upsert_omniesggo_if_newer', baseRpcArgs));
+        }
 
         if (!rpcErr) {
           if (rpcRes === 'CONFLICT') {
@@ -91,15 +115,21 @@ export function createSupabaseStorage(
           return err({ code: 'CONFLICT', message: 'Record was modified by another client' } as DomainError);
         }
 
-        const { error } = await supabase.from(table).insert({
-            id: record.id as string,
-            entity_type: record.entityType,
-            origin: record.origin,
-            timestamp: record.timestamp as number,
-            meta: record.meta,
-            ...(validEmbedding ? { embedding: validEmbedding } : {}),
-            updated_at: new Date().toISOString(),
-          });
+        const baseInsertRow = {
+          id: record.id as string,
+          entity_type: record.entityType,
+          origin: record.origin,
+          timestamp: record.timestamp as number,
+          meta: record.meta,
+          ...(validEmbedding ? { embedding: validEmbedding } : {}),
+          updated_at: new Date().toISOString(),
+        };
+        let { error } = await supabase
+          .from(table)
+          .insert(validUserId ? { ...baseInsertRow, user_id: validUserId } : baseInsertRow);
+        if (error && validUserId && isMissingUserIdSchemaError(error)) {
+          ({ error } = await supabase.from(table).insert(baseInsertRow));
+        }
 
         if (error) {
           const isDup =

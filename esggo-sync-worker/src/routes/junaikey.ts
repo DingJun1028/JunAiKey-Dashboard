@@ -26,7 +26,8 @@ export function createJunAiKeyRouter<E extends JunAiKeyRouteEnv>() {
     new JunAiKeyService(
       new AiService({ ai: c.env.AI }),
       c.env.SUPABASE_URL,
-      c.env.SUPABASE_SERVICE_ROLE_KEY
+      c.env.SUPABASE_SERVICE_ROLE_KEY,
+      c.get?.('userId')
     );
 
   router.get('/junaikey/health', async (c) => {
