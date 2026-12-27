@@ -13,6 +13,7 @@ import {
 } from '../domain/merkle';
 import { encodePacket } from '../domain/codec';
 import { indexedDbAdapter } from './indexedDbAdapter';
+import { sanitizeUserScopeId } from './userScope';
 import { OMNI_12_ELEMENTS, RUNE_SLOT_COUNT } from './rpgCatalog';
 import {
   buildWeeklyEvolutionReport,
@@ -61,7 +62,7 @@ export function projectStateToCoreEnvelopes(
   const wv = resolveWorldview(state);
   const weekly = buildWeeklyEvolutionReport(state);
   const allRunes = getAllRunes(state);
-  const safeUserId = userId?.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeUserId = sanitizeUserScopeId(userId);
   const scopeId = (baseId: string) => (safeUserId ? `u-${safeUserId}-${baseId}` : baseId);
 
   const candidates: unknown[] = [];
