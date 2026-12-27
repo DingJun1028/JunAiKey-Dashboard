@@ -356,6 +356,7 @@ import {
   runExNihiloKernelAudit,
   WU_ZI_12_BOOKS,
 } from '../omniCoreKernel';
+import { isRecordInUserScope } from '../userScope';
 
 describe('OmniNote AI Compiler, OmniTag, Knowledge Clone & Ex Nihilo 12 Wu-Zi Kernel', () => {
   it('compiles pasted article into title, knowledge snippets, and OmniTags, builds cross-links, and answers via Knowledge Clone', () => {
@@ -420,6 +421,37 @@ describe('OmniNote AI Compiler, OmniTag, Knowledge Clone & Ex Nihilo 12 Wu-Zi Ke
     expect(bookStatuses.find((b) => b.book.name === '無盡藏海')?.manifested).toBe(true);
     // Zero rejected envelopes manifests 《無作妙德》
     expect(bookStatuses.find((b) => b.book.name === '無作妙德')?.manifested).toBe(true);
+  });
+
+  it('scopes all projected envelope IDs by userId to prevent cross-user PK overwrites while keeping legacy unscoped default', () => {
+    const state = createInitialRpgState();
+    const legacy = projectStateToCoreEnvelopes(state);
+    expect(legacy.envelopes.some((e) => e.id === 'rpg-economy-xp')).toBe(true);
+    expect(legacy.envelopes.some((e) => e.id === 'rpg-layout-citadel')).toBe(true);
+
+    const alice = projectStateToCoreEnvelopes(state, false, undefined, 'alice-01');
+    const bob = projectStateToCoreEnvelopes(state, false, undefined, 'bob-02');
+    expect(alice.rejectedCount).toBe(0);
+    expect(bob.rejectedCount).toBe(0);
+    const aliceIds = new Set(alice.envelopes.map((e) => e.id));
+    expect(aliceIds.has('u-alice-01-rpg-economy-xp')).toBe(true);
+    expect(aliceIds.has('u-alice-01-rpg-layout-citadel')).toBe(true);
+    for (const env of bob.envelopes) {
+      expect(aliceIds.has(env.id)).toBe(false);
+    }
+  });
+
+  it('filters offline fallback records by the active user scope', () => {
+    // Signed-in: only own scoped records; legacy and other users excluded.
+    expect(isRecordInUserScope('u-alice-01-rpg-economy-xp', 'alice-01')).toBe(true);
+    expect(isRecordInUserScope('u-bob-02-rpg-economy-xp', 'alice-01')).toBe(false);
+    expect(isRecordInUserScope('rpg-economy-xp', 'alice-01')).toBe(false);
+    // Guest: legacy retained, scoped records excluded.
+    expect(isRecordInUserScope('rpg-economy-xp')).toBe(true);
+    expect(isRecordInUserScope('u-alice-01-rpg-economy-xp')).toBe(false);
+    expect(isRecordInUserScope('u-alice-01-rpg-economy-xp', null)).toBe(false);
+    // Sanitizer parity with projection IDs.
+    expect(isRecordInUserScope('u-alice_01-rpg-economy-xp', 'alice.01')).toBe(true);
   });
 });
 

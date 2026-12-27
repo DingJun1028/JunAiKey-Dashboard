@@ -695,6 +695,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           isLayoutLocked,
           prevSnapshot: prevMerkleRef.current,
           persistToIndexedDb: true,
+          userId: cloudUser?.id,
         }).then((report) => {
           if (cancelled) return;
           prevMerkleRef.current = report.snapshot;
@@ -706,7 +707,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [state, isLayoutLocked]);
+  }, [state, isLayoutLocked, cloudUser?.id]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -1907,12 +1908,13 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast(`⚗️ 元素合成成功！獲得【${res.card?.title}】(+30 XP · +15 碎片)`);
   };
 
-  const handleTruthLock = () => {
+  const handleTruthLock = useCallback(() => {
     void loadExNihiloKernel().then(({ runExNihiloKernelAudit }) =>
       runExNihiloKernelAudit(state, {
         isLayoutLocked,
         prevSnapshot: prevMerkleRef.current,
         persistToIndexedDb: true,
+        userId: cloudUser?.id,
       }).then((report) => {
         prevMerkleRef.current = report.snapshot;
         setKernelReport(report);
@@ -1929,14 +1931,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         );
       })
     );
-  };
+  }, [state, isLayoutLocked, cloudUser?.id, showToast]);
 
-  const handleAutoOrganize = () => {
+  const handleAutoOrganize = useCallback(() => {
     void loadExNihiloKernel().then(({ runExNihiloKernelAudit }) =>
       runExNihiloKernelAudit(state, {
         isLayoutLocked,
         prevSnapshot: prevMerkleRef.current,
         persistToIndexedDb: true,
+        userId: cloudUser?.id,
       }).then((report) => {
         prevMerkleRef.current = report.snapshot;
         setKernelReport(report);
@@ -1949,7 +1952,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         );
       })
     );
-  };
+  }, [state, isLayoutLocked, cloudUser?.id, showToast]);
 
   // ---- 異界符文系統 Handlers ----
   const handleSocketRune = (runeId: string, slotIdx = -1) => {
@@ -3034,6 +3037,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       cycleForm,
       handleToggleLocale,
       handleToggleSound,
+      handleAutoOrganize,
+      handleTruthLock,
       onSwitchToWorkbench,
     ]
   );

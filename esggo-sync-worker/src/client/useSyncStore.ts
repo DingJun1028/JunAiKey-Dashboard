@@ -3,7 +3,10 @@ import { LocalSyncClient } from './localSyncClient';
 import type { EntityType, EntityEnvelopeMap, Immutable } from '../domain/registry';
 
 // 模組頂層單例，全應用共享同一條同步狀態與離線佇列
-export const syncClient = new LocalSyncClient('https://sync.esggo.co');
+const SYNC_BASE_URL =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ||
+  'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
+export const syncClient = new LocalSyncClient(SYNC_BASE_URL);
 
 export function useSyncStore() {
   const items: Immutable<EntityEnvelopeMap[EntityType]>[] = useSyncExternalStore(
