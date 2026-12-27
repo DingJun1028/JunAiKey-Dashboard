@@ -1018,12 +1018,15 @@ body,
   min-width: 0;
 }
 
-/* 新手畢業免費 3 連抽 3D 翻牌動畫 */
+/* 新手畢業免費 3 連抽 3D 翻牌動畫（Grid 疊層：隨最長文字自動撐高不裁切） */
 .onboarding-flip-scene {
   perspective: 1200px;
   min-height: 410px;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 .onboarding-flip-card {
+  display: grid;
   position: relative;
   min-height: 410px;
   height: 100%;
@@ -1034,14 +1037,32 @@ body,
   transform: rotateY(180deg);
 }
 .onboarding-flip-face {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 .onboarding-flip-front {
   transform: rotateY(180deg);
 }
+
+/* 跨頁／列印保護：卡片與漫畫分鏡盡量不跨頁截斷 */
+.no-break-inside {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@media print {
+  .no-break-inside,
+  .citadel-panel,
+  .tcg-foil-card,
+  .onboarding-flip-scene {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .onboarding-flip-card {
     transition: none !important;
