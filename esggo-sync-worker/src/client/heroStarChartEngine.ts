@@ -11,6 +11,7 @@ import {
   type AllyFactionId,
   type HeroFactionId,
   type HeroStarNodeDef,
+  type StarPassiveEffect,
   type StoryEpisodeDef,
 } from './heroStarChartCatalog';
 import { STRATEGY_HAND_CARDS } from './tcgRealityCatalog';
@@ -33,6 +34,59 @@ export function createInitialDeityDevotion(): DeityDevotionMap {
   };
 }
 
+export interface OmniPassiveSkillDef {
+  readonly id: 'active-learning-resonance' | 'dual-chart-bastion' | 'asgard-radar-focus' | 'jormungandr-memory-link';
+  readonly name: string;
+  readonly badge: string;
+  readonly desc: string;
+  readonly effect: StarPassiveEffect;
+  readonly isUnlocked: (counts: { hermesUnlockedCount: number; allyUnlockedCount: number; hasAllyBanner: boolean }) => boolean;
+}
+
+/** 跨星盤常駐被動共鳴技能（串聯主動學習、PR-ONLY 護盾與 OmniManga 英雄傳說） */
+export const OMNI_PASSIVE_SKILLS: readonly OmniPassiveSkillDef[] = [
+  {
+    id: 'active-learning-resonance',
+    name: '主動學習共鳴',
+    badge: 'LEARN',
+    desc: '本命星盤開啟 ≥ 2 節點：XP +5%、星盤碎片 +5%（先查記憶、驗收後沉澱）',
+    effect: { xpBonusPct: 5, starShardBonusPct: 5 },
+    isUnlocked: ({ hermesUnlockedCount }) => hermesUnlockedCount >= 2,
+  },
+  {
+    id: 'dual-chart-bastion',
+    name: '雙星盤元鑰護盾',
+    badge: 'GUARD',
+    desc: '高舉盟軍旗且盟軍星盤開啟 ≥ 1 節點：遭遇戰開場專注護盾、專注 XP +8%',
+    effect: { startFocusShield: true, focusXpPct: 8 },
+    isUnlocked: ({ hasAllyBanner, allyUnlockedCount }) => hasAllyBanner && allyUnlockedCount >= 1,
+  },
+  {
+    id: 'asgard-radar-focus',
+    name: '極北破隱雷達',
+    badge: 'ODIN',
+    desc: '本命星盤開啟 ≥ 3 節點：遭遇戰先攻 +10 XP、水晶回復 +6%',
+    effect: { encounterBonusXp: 10, crystalRegenPct: 6 },
+    isUnlocked: ({ hermesUnlockedCount }) => hermesUnlockedCount >= 3,
+  },
+  {
+    id: 'jormungandr-memory-link',
+    name: '耶夢加得記憶鏈',
+    badge: 'LINK',
+    desc: '雙星盤合計開啟 ≥ 6 節點：碎片收益 +10%、精靈法力減耗 -1',
+    effect: { shardBonusPct: 10, manaCostReduction: 1 },
+    isUnlocked: ({ hermesUnlockedCount, allyUnlockedCount }) => hermesUnlockedCount + allyUnlockedCount >= 6,
+  },
+] as const;
+
+export function evaluateOmniPassiveSkills(counts: {
+  hermesUnlockedCount: number;
+  allyUnlockedCount: number;
+  hasAllyBanner: boolean;
+}): readonly OmniPassiveSkillDef[] {
+  return OMNI_PASSIVE_SKILLS.filter((skill) => skill.isUnlocked(counts));
+}
+
 export interface AggregatedStarChartBonuses {
   readonly xpBonusPct: number;
   readonly crystalRegenPct: number;
@@ -47,10 +101,11 @@ export interface AggregatedStarChartBonuses {
   readonly hermesUnlockedCount: number;
   readonly allyUnlockedCount: number;
   readonly activeFactionIds: readonly HeroFactionId[];
+  readonly activePassiveSkills?: readonly OmniPassiveSkillDef[];
 }
 
 /**
- * 計算玩家當下生效的「荷米斯本尊星盤 ＋ 血誓同盟盟軍化身星盤」全部被動能力總和！
+ * 計算玩家當下生效的「荷米斯本尊星盤 ＋ 血誓同盟盟軍化身星盤 ＋ 跨星盤被動共鳴技能」全部被動能力總和！
  * 荷米斯（光輝陣營）永遠駐留於玩家身上；若萬能精靈高舉某盟軍英雄陣營旗，該盟軍星盤全部能力同步疊加！
  */
 export function computeActiveStarChartBonuses(
@@ -96,6 +151,25 @@ export function computeActiveStarChartBonuses(
     }
   }
 
+  // 套用跨星盤常駐被動共鳴技能
+  const activePassiveSkills = evaluateOmniPassiveSkills({
+    hermesUnlockedCount,
+    allyUnlockedCount,
+    hasAllyBanner: Boolean(state.alliedBannerFactionId),
+  });
+  for (const skill of activePassiveSkills) {
+    xpBonusPct += skill.effect.xpBonusPct ?? 0;
+    crystalRegenPct += skill.effect.crystalRegenPct ?? 0;
+    manaCostReduction += skill.effect.manaCostReduction ?? 0;
+    shardBonusPct += skill.effect.shardBonusPct ?? 0;
+    starShardBonusPct += skill.effect.starShardBonusPct ?? 0;
+    focusXpPct += skill.effect.focusXpPct ?? 0;
+    encounterBonusXp += skill.effect.encounterBonusXp ?? 0;
+    startArmorShred += skill.effect.startArmorShred ?? 0;
+    if (skill.effect.startFocusShield) startFocusShield = true;
+    crystalDiscount += skill.effect.crystalDiscount ?? 0;
+  }
+
   return {
     xpBonusPct,
     crystalRegenPct,
@@ -110,6 +184,7 @@ export function computeActiveStarChartBonuses(
     hermesUnlockedCount,
     allyUnlockedCount,
     activeFactionIds,
+    activePassiveSkills,
   };
 }
 
