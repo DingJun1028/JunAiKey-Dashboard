@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getCatalogCardArtworkUrl, OMNI_SPRITE_GUIDE_ART } from '../tcgCardArtwork';
+import { formatCanonicalCardRef, getPrimaryFactionFrame } from '../tcgFactionFrames';
 import type { CatalogItem } from '../rpgCatalog';
 import { playHarmonicChime } from '../rpgStore';
+import { FactionFrameBadge } from './FactionFrameBadge';
 
 interface OnboardingRewardModalProps {
   readonly open: boolean;
@@ -123,6 +125,8 @@ export function OnboardingRewardModal({
               const flipped = flippedIndices.includes(idx);
               const artUrl = getCatalogCardArtworkUrl(card.id);
               const badgeGrad = RARITY_GLOW[card.rarity] ?? RARITY_GLOW.R;
+              const isAwakened = Boolean(card.cardType?.includes('覺醒'));
+              const primaryFaction = getPrimaryFactionFrame(card.faction);
 
               return (
                 <div key={`${card.id}-${idx}`} className="onboarding-flip-scene no-break-inside">
@@ -134,21 +138,25 @@ export function OnboardingRewardModal({
                       flipped ? 'is-flipped' : ''
                     }`}
                   >
-                    {/* 卡背 */}
-                    <div className="onboarding-flip-face onboarding-flip-back rounded-[18px] border-2 border-[#d4af37] bg-gradient-to-br from-[#231c14] via-[#17130f] to-[#2c2116] p-4 flex flex-col items-center justify-between shadow-2xl">
-                      <div className="w-full flex items-center justify-between text-[10px] citadel-sans font-bold text-[#ebd49a]/80">
+                    {/* 雙版卡背：主牌庫深靛藍黑 #0F172A ／ 覺醒月白 #F8FAFC */}
+                    <div
+                      className={`onboarding-flip-face onboarding-flip-back rounded-[18px] border-2 p-4 flex flex-col items-center justify-between shadow-2xl ${
+                        isAwakened ? 'v3-cardback-awakened' : 'v3-cardback-main'
+                      }`}
+                    >
+                      <div className="w-full flex items-center justify-between text-[10px] citadel-sans font-bold opacity-85">
                         <span>PACK #{idx + 1}</span>
-                        <span>OMNI CITADEL</span>
+                        <span>{isAwakened ? '覺醒・月白' : '信使紋'}</span>
                       </div>
                       <div className="flex flex-col items-center gap-3 my-auto">
-                        <div className="w-24 h-24 rounded-full border-2 border-[#d4af37] bg-[radial-gradient(circle,rgba(0,210,240,0.28),rgba(201,161,74,0.08))] flex items-center justify-center shadow-[0_0_28px_rgba(212,175,55,0.45)] animate-pulse">
-                          <span className="text-4xl text-[#ebd49a]">⚿</span>
+                        <div className="w-24 h-24 rounded-full border-2 border-[#B8860B] bg-[radial-gradient(circle,rgba(0,168,198,0.28),rgba(184,134,11,0.1))] flex items-center justify-center shadow-[0_0_28px_rgba(184,134,11,0.42)] animate-pulse">
+                          <span className="text-4xl">⚿</span>
                         </div>
                         <div className="text-center space-y-1">
-                          <div className="text-xs font-bold tracking-widest text-[#fffdf7]">
+                          <div className="text-xs font-bold tracking-widest">
                             點擊翻開命運卡面
                           </div>
-                          <div className="text-[10px] citadel-sans text-[#67e8f9]">
+                          <div className={`text-[10px] citadel-sans font-bold ${isAwakened ? 'text-[#006F85]' : 'text-[#67e8f9]'}`}>
                             {idx === 0
                               ? '★ 保底 SSR / UR / SEC'
                               : idx === 1
@@ -157,14 +165,15 @@ export function OnboardingRewardModal({
                           </div>
                         </div>
                       </div>
-                      <div className="w-full text-center text-[10px] citadel-sans text-[#c9a14a]/80 border-t border-[#c9a14a]/30 pt-2">
+                      <div className="w-full text-center text-[10px] citadel-sans opacity-80 border-t border-[#B8860B]/35 pt-2">
                         《萬能卡牌・維度信使》正典實圖
                       </div>
                     </div>
 
-                    {/* 卡面（全幅真實插畫） */}
+                    {/* 卡面（V3 一體成型 3px 陣營框＋四重無障礙徽記＋全幅實圖不裁切） */}
                     <div
-                      className={`onboarding-flip-face onboarding-flip-front rounded-[18px] border-2 bg-gradient-to-b from-[#fbf6ea] to-[#ebd9b3] overflow-hidden flex flex-col shadow-2xl rarity-${card.rarity}`}
+                      className={`onboarding-flip-face onboarding-flip-front v3-faction-card-frame rounded-[18px] overflow-hidden flex flex-col shadow-2xl rarity-${card.rarity}`}
+                      style={{ ['--faction-primary' as string]: primaryFaction.color }}
                     >
                       <div className="relative h-[240px] w-full overflow-hidden shrink-0 bg-[#1a1510]">
                         <img
@@ -175,11 +184,14 @@ export function OnboardingRewardModal({
                         <div className="absolute inset-0 bg-gradient-to-t from-[#1a1510] via-transparent to-black/45 pointer-events-none" />
 
                         <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] citadel-sans font-extrabold bg-gradient-to-r shadow ${badgeGrad}`}
-                          >
-                            {card.rarity}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <FactionFrameBadge faction={card.faction} />
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] citadel-sans font-extrabold bg-gradient-to-r shadow ${badgeGrad}`}
+                            >
+                              {card.rarity}
+                            </span>
+                          </div>
                           {card.manaCost != null && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] citadel-sans font-bold bg-black/75 text-[#67e8f9] border border-[#00d2f0]/50">
                               💎 費 {card.manaCost}
@@ -188,11 +200,10 @@ export function OnboardingRewardModal({
                         </div>
 
                         <div className="absolute bottom-2 left-2.5 right-2.5">
-                          <div className="text-[9.5px] citadel-sans font-bold text-[#ebd49a] drop-shadow">
-                            {card.faction ? `${card.faction} · ` : ''}
-                            {card.cardType}
+                          <div className="text-[9.5px] citadel-sans font-bold text-[#ebd49a] drop-shadow break-words">
+                            {formatCanonicalCardRef(card.id, card.faction ? `${card.faction} · ${card.cardType}` : card.cardType)}
                           </div>
-                          <div className="text-sm font-bold text-white drop-shadow leading-snug">
+                          <div className="text-sm font-bold text-white drop-shadow leading-snug break-words">
                             {card.name}
                           </div>
                         </div>

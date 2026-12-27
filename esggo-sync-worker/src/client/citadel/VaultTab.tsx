@@ -19,6 +19,8 @@ import {
   type StarlightSummonResultItem,
 } from '../rpgStore';
 import { getCatalogCardArtworkUrl } from '../tcgCardArtwork';
+import { formatCanonicalCardRef, getPrimaryFactionFrame } from '../tcgFactionFrames';
+import { FactionFrameBadge } from './FactionFrameBadge';
 import { OtherworldRunesTab } from './OtherworldRunesTab';
 import { OmniSvgIcon } from './OmniIcons';
 
@@ -240,12 +242,15 @@ export function VaultTab({
               <div className="pt-2 border-t border-[var(--border-line)]">
                 <div className="text-[11px] font-bold text-[var(--accent-dark)] mb-1.5">✦ 本次開啟結果（點擊檢視卡面）</div>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {lastPulled.map((card, idx) => (
+                  {lastPulled.map((card, idx) => {
+                    const primaryFaction = getPrimaryFactionFrame(card.faction);
+                    return (
                     <button
                       key={`${card.id}-${idx}`}
                       type="button"
                       onClick={() => setInspectedCard(card)}
-                      className={`tcg-foil-card no-break-inside text-left rounded-xl border-2 bg-[#fffdf7] overflow-hidden transition cursor-pointer rarity-${card.rarity}`}
+                      style={{ borderColor: primaryFaction.color }}
+                      className={`tcg-foil-card no-break-inside text-left rounded-xl border-2 bg-[#F5ECD7] overflow-hidden transition cursor-pointer rarity-${card.rarity}`}
                     >
                       <div className="relative h-24 w-full bg-[#1a1510]">
                         <img
@@ -254,24 +259,31 @@ export function VaultTab({
                           loading="lazy"
                           className="w-full h-full object-cover object-top"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
-                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[#ebd49a] text-[9px] font-bold citadel-sans">
-                          {card.rarity}
-                        </span>
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
+                        <div className="absolute top-1 left-1 right-1 flex items-center justify-between gap-1">
+                          <span className="px-1.5 py-0.5 rounded bg-black/75 text-[#ebd49a] text-[9px] font-bold citadel-sans">
+                            {card.rarity}
+                          </span>
+                          <FactionFrameBadge faction={card.faction} compact />
+                        </div>
                       </div>
                       <div className="p-1.5">
                         <div className="text-[10.5px] font-bold text-[var(--ink)] leading-snug break-words">{card.name}</div>
                         <div className="text-[8.5px] citadel-sans text-[var(--ink-muted)] mt-0.5 leading-snug break-words">{card.cardType}</div>
                       </div>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
           {inspectedCard && (
-            <div className={`citadel-panel !p-0 overflow-hidden border-2 rarity-${inspectedCard.rarity}`}>
+            <div
+              style={{ ['--faction-primary' as string]: getPrimaryFactionFrame(inspectedCard.faction).color }}
+              className={`citadel-panel v3-faction-card-frame !p-0 overflow-hidden rarity-${inspectedCard.rarity}`}
+            >
               <div className="relative h-48 w-full bg-[#1a1510]">
                 <img
                   src={getCatalogCardArtworkUrl(inspectedCard.id)}
@@ -279,6 +291,9 @@ export function VaultTab({
                   className="w-full h-full object-cover object-top"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/35" />
+                <div className="absolute top-2 left-2">
+                  <FactionFrameBadge faction={inspectedCard.faction} showLabel />
+                </div>
                 <button
                   type="button"
                   onClick={() => setInspectedCard(null)}
@@ -287,43 +302,44 @@ export function VaultTab({
                   ✕
                 </button>
                 <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                  <div className="text-[10px] citadel-sans font-bold text-[#ebd49a]">
-                    [{inspectedCard.rarity}] {inspectedCard.cardType}
-                    {inspectedCard.faction ? ` · ${inspectedCard.faction}` : ''}
+                  <div className="text-[10px] citadel-sans font-bold text-[#ebd49a] break-words">
+                    [{inspectedCard.rarity}] {formatCanonicalCardRef(inspectedCard.id, inspectedCard.cardType)}
                     {inspectedCard.manaCost != null ? ` · 費用 ${inspectedCard.manaCost}` : ''}
                     {inspectedCard.attack != null ? ` · 攻 ${inspectedCard.attack} / 血 ${inspectedCard.health}` : ''}
                   </div>
-                  <div className="text-sm font-bold leading-snug">{inspectedCard.name}</div>
+                  <div className="text-sm font-bold leading-snug break-words">{inspectedCard.name}</div>
                 </div>
               </div>
-              <div className="p-3 space-y-1.5">
+              <div className="p-3 space-y-1.5 bg-[#FFFDF8]">
                 {inspectedCard.rulesText && (
-                  <p className="text-[11.5px] citadel-sans text-[var(--ink)] leading-relaxed">{inspectedCard.rulesText}</p>
+                  <p className="text-[11.5px] citadel-sans text-[var(--ink)] leading-relaxed break-words">{inspectedCard.rulesText}</p>
                 )}
                 {inspectedCard.productivityBuff && (
-                  <p className="text-[11.5px] citadel-sans text-[var(--accent-dark)] font-bold leading-relaxed">
+                  <p className="text-[11.5px] citadel-sans text-[#006F85] font-bold leading-relaxed break-words">
                     ⚡ 生產力增益：{inspectedCard.productivityBuff}
                   </p>
                 )}
-                <p className="text-[10.5px] italic text-[var(--ink-muted)]">「{inspectedCard.flavorText}」</p>
+                <p className="text-[10.5px] italic text-[var(--ink-muted)] break-words">「{inspectedCard.flavorText}」</p>
               </div>
             </div>
           )}
 
           <div>
-            <div className="citadel-divider-title !my-2">檔案庫圖鑑（實圖卡面・點擊檢視效果）</div>
+            <div className="citadel-divider-title !my-2">檔案庫圖鑑（四重編碼陣營框・點擊檢視效果）</div>
             <div className="grid grid-cols-2 gap-1.5">
               {COLLECTION_CATALOG.map((item) => {
                 const count = state.collection[item.id] ?? 0;
                 const owned = count > 0;
+                const primaryFaction = getPrimaryFactionFrame(item.faction);
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setInspectedCard(item)}
-                    className={`tcg-foil-card no-break-inside flex flex-col text-left rounded-xl border overflow-hidden transition cursor-pointer ${
+                    style={owned ? { borderColor: primaryFaction.color } : undefined}
+                    className={`tcg-foil-card no-break-inside flex flex-col text-left rounded-xl border-2 overflow-hidden transition cursor-pointer ${
                       owned
-                        ? `bg-[#fffdf7] rarity-${item.rarity}`
+                        ? `bg-[#F5ECD7] rarity-${item.rarity}`
                         : 'bg-[rgba(236,226,204,0.4)] border-[var(--border-line)] opacity-70'
                     }`}
                   >
@@ -335,18 +351,21 @@ export function VaultTab({
                         className={`w-full h-full object-cover object-top ${owned ? '' : 'grayscale opacity-75'}`}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
-                      <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-center text-[9.5px] citadel-sans">
-                        <strong className="px-1.5 py-0.5 rounded bg-black/75 text-[#ebd49a]">[{item.rarity}]</strong>
+                      <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-center text-[9.5px] citadel-sans gap-1">
+                        <span className="inline-flex items-center gap-1">
+                          <FactionFrameBadge faction={item.faction} compact />
+                          <strong className="px-1.5 py-0.5 rounded bg-black/75 text-[#ebd49a]">[{item.rarity}]</strong>
+                        </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded font-bold ${
-                            owned ? 'bg-[#00a8c6]/90 text-white' : 'bg-black/65 text-slate-300'
+                          className={`px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                            owned ? 'bg-[#00362A]/95 text-[#FFF9ED]' : 'bg-black/65 text-slate-300'
                           }`}
                         >
                           {owned ? `x${count}` : '未收錄'}
                         </span>
                       </div>
                     </div>
-                    <div className="px-2 py-1.5 flex-1 flex flex-col justify-between gap-0.5">
+                    <div className="px-2 py-1.5 flex-1 flex flex-col justify-between gap-0.5 bg-[#FFFDF8]">
                       <div className="text-[11px] font-bold text-[var(--ink)] leading-snug break-words">
                         {item.name}
                       </div>
