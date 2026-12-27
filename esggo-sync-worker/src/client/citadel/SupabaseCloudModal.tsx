@@ -250,7 +250,15 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
             tags: res.digest.omniTags,
           });
         }
-        notify(`⚡ Edge Function 編撰完成並寫入雲端智庫（印記：${res.digest.starSeal}）`);
+        const saveFailed =
+          Boolean(res.saveError) || res.saved === false || (!res.saved && res.savedId === null);
+        if (saveFailed) {
+          notify(
+            `⚠️ Edge 編撰完成，但雲端智庫寫入失敗：${res.saveError || '未知錯誤'}（印記：${res.digest.starSeal}）`,
+          );
+        } else {
+          notify(`⚡ Edge Function 編撰完成並寫入雲端智庫（印記：${res.digest.starSeal}）`);
+        }
         await refreshCloudOverview();
       } else {
         notify(`Edge 編撰失敗：${res.message || res.error}`);
@@ -342,7 +350,11 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
       const res = await invokeEdgeWeeklyReport();
       if (res.ok && res.markdown) {
         setWeeklyMd(res.markdown);
-        notify(`📜 Edge Function 已鑄造 ${res.date} 雲端週報！`);
+        if (res.warnings?.length) {
+          notify(`⚠️ 雲端週報已產生（${res.date}），但部分查詢失敗：${res.warnings.join('；')}`);
+        } else {
+          notify(`📜 Edge Function 已鑄造 ${res.date} 雲端週報！`);
+        }
       } else {
         notify(`週報產生失敗：${res.message || res.error}`);
       }
