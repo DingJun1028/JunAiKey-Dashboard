@@ -1017,3 +1017,33 @@ body,
 .citadel-main > * {
   min-width: 0;
 }
+
+/* 新手畢業免費 3 連抽 3D 翻牌動畫 */
+.onboarding-flip-scene {
+  perspective: 1200px;
+  min-height: 410px;
+}
+.onboarding-flip-card {
+  position: relative;
+  min-height: 410px;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.onboarding-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+.onboarding-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.onboarding-flip-front {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-flip-card {
+    transition: none !important;
+  }
+}
