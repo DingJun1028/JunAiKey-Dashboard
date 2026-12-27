@@ -245,7 +245,7 @@ export function VaultTab({
                       key={`${card.id}-${idx}`}
                       type="button"
                       onClick={() => setInspectedCard(card)}
-                      className={`tcg-foil-card text-left rounded-xl border-2 bg-[#fffdf7] overflow-hidden transition cursor-pointer rarity-${card.rarity}`}
+                      className={`tcg-foil-card no-break-inside text-left rounded-xl border-2 bg-[#fffdf7] overflow-hidden transition cursor-pointer rarity-${card.rarity}`}
                     >
                       <div className="relative h-24 w-full bg-[#1a1510]">
                         <img
@@ -260,8 +260,8 @@ export function VaultTab({
                         </span>
                       </div>
                       <div className="p-1.5">
-                        <div className="text-[10.5px] font-bold text-[var(--ink)] leading-snug line-clamp-1">{card.name}</div>
-                        <div className="text-[8.5px] citadel-sans text-[var(--ink-muted)] mt-0.5 truncate">{card.cardType}</div>
+                        <div className="text-[10.5px] font-bold text-[var(--ink)] leading-snug break-words">{card.name}</div>
+                        <div className="text-[8.5px] citadel-sans text-[var(--ink-muted)] mt-0.5 leading-snug break-words">{card.cardType}</div>
                       </div>
                     </button>
                   ))}
@@ -321,20 +321,20 @@ export function VaultTab({
                     key={item.id}
                     type="button"
                     onClick={() => setInspectedCard(item)}
-                    className={`tcg-foil-card text-left rounded-xl border overflow-hidden transition cursor-pointer ${
+                    className={`tcg-foil-card no-break-inside flex flex-col text-left rounded-xl border overflow-hidden transition cursor-pointer ${
                       owned
                         ? `bg-[#fffdf7] rarity-${item.rarity}`
                         : 'bg-[rgba(236,226,204,0.4)] border-[var(--border-line)] opacity-70'
                     }`}
                   >
-                    <div className="relative h-24 w-full bg-[#1a1510]">
+                    <div className="relative h-24 w-full shrink-0 bg-[#1a1510]">
                       <img
                         src={getCatalogCardArtworkUrl(item.id)}
                         alt={item.name}
                         loading="lazy"
                         className={`w-full h-full object-cover object-top ${owned ? '' : 'grayscale opacity-75'}`}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
                       <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between items-center text-[9.5px] citadel-sans">
                         <strong className="px-1.5 py-0.5 rounded bg-black/75 text-[#ebd49a]">[{item.rarity}]</strong>
                         <span
@@ -345,12 +345,14 @@ export function VaultTab({
                           {owned ? `x${count}` : '未收錄'}
                         </span>
                       </div>
-                      <div className="absolute bottom-1 left-2 right-2 text-[11px] font-bold text-white drop-shadow truncate">
+                    </div>
+                    <div className="px-2 py-1.5 flex-1 flex flex-col justify-between gap-0.5">
+                      <div className="text-[11px] font-bold text-[var(--ink)] leading-snug break-words">
                         {item.name}
                       </div>
-                    </div>
-                    <div className="px-2 py-1 text-[9.5px] citadel-sans text-[var(--ink-muted)] truncate">
-                      {item.cardType}
+                      <div className="text-[9.5px] citadel-sans text-[var(--ink-muted)] leading-snug break-words">
+                        {item.cardType}
+                      </div>
                     </div>
                   </button>
                 );

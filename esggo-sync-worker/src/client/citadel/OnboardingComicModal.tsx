@@ -369,7 +369,7 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
                   >
                     {chapter.actLabel} · {chapter.speakerCode}
                   </div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#2a241c] truncate">
+                  <h2 className="text-sm sm:text-base font-bold text-[#2a241c] leading-snug break-words">
                     {chapter.title}
                   </h2>
                 </div>
@@ -542,16 +542,17 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
                     return (
                       <article
                         key={panel.panelNumber}
-                        className="rounded-2xl border-2 border-[#2a241c] bg-[#1e1914] overflow-hidden shadow-lg flex flex-col"
+                        className="no-break-inside rounded-2xl border-2 border-[#2a241c] bg-[#1e1914] overflow-hidden shadow-lg flex flex-col"
                       >
-                        <div className="relative h-[225px] sm:h-[245px] w-full overflow-hidden">
+                        {/* 上方純插畫區：不壓字、不遮擋角色臉部 */}
+                        <div className="relative h-[196px] sm:h-[214px] w-full overflow-hidden shrink-0">
                           <img
                             src={artUrl}
                             alt={panel.cardLabel}
                             className={`w-full h-full object-cover ${posClass}`}
                           />
-                          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/85 pointer-events-none" />
-                          <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5">
+                          <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/80 pointer-events-none" />
+                          <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5 flex-wrap">
                             <span className="px-2 py-0.5 rounded-full bg-[#c9a14a] text-[#1a1510] text-[10px] citadel-sans font-extrabold shadow">
                               0{panel.panelNumber} · {panel.sceneTitle}
                             </span>
@@ -559,14 +560,18 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
                               {panel.sfx}
                             </span>
                           </div>
-                          <div className="absolute top-9 left-2.5 text-[9.5px] citadel-sans font-bold text-[#f8f0dc]/90 drop-shadow">
+                          <div className="absolute bottom-1.5 left-2.5 right-2.5 text-[9.5px] citadel-sans font-bold text-[#f8f0dc]/95 drop-shadow">
                             🎴 {panel.cardLabel}
                           </div>
+                        </div>
+
+                        {/* 中段對白區：完整顯示不截斷、不重疊圖片 */}
+                        <div className="flex-1 bg-[#1e1914] px-2.5 pt-4 pb-2.5 flex flex-col">
                           <div
-                            className={`absolute bottom-2.5 left-2.5 right-2.5 rounded-xl border-2 px-2.5 pt-3.5 pb-2 shadow-lg ${
+                            className={`relative flex-1 rounded-xl border-2 px-2.5 pt-3.5 pb-2 shadow-lg ${
                               panel.speakerRole === 'gennie'
-                                ? 'bg-[#ecfeff]/95 border-[#008ca5]'
-                                : 'bg-[#fffdf6]/95 border-[#8f6b28]'
+                                ? 'bg-[#ecfeff] border-[#008ca5]'
+                                : 'bg-[#fffdf6] border-[#c9a14a]'
                             }`}
                           >
                             <span
@@ -578,12 +583,14 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
                                 ? `✨ ${panel.speaker}（嚮導）`
                                 : `✦ ${panel.speaker}`}
                             </span>
-                            <p className="text-[11px] citadel-sans font-semibold text-[#241e17] leading-relaxed">
+                            <p className="text-[11px] citadel-sans font-semibold text-[#241e17] leading-relaxed break-words">
                               {panel.dialogue}
                             </p>
                           </div>
                         </div>
-                        <div className="bg-[#231d16] text-[#ebd49a] px-3 py-1.5 text-[10px] citadel-sans font-bold border-t border-[#c9a14a]/40">
+
+                        {/* 底部旁白條 */}
+                        <div className="bg-[#282119] text-[#ebd49a] px-3 py-1.5 text-[10px] citadel-sans font-bold border-t border-[#c9a14a]/40 leading-snug break-words">
                           ▸ {panel.caption}
                         </div>
                       </article>

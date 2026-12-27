@@ -439,26 +439,29 @@ function drawRoundedRect(
 function wrapCjkText(
   ctx: CanvasRenderingContext2D,
   text: string,
-  maxWidth: number,
-  maxLines = 4
+  maxWidth: number
 ): string[] {
   const chars = Array.from(text);
   const lines: string[] = [];
   let line = '';
   for (const ch of chars) {
+    if (ch === '\n') {
+      lines.push(line);
+      line = '';
+      continue;
+    }
     const test = line + ch;
     if (ctx.measureText(test).width > maxWidth && line.length > 0) {
       lines.push(line);
       line = ch;
-      if (lines.length >= maxLines) break;
     } else {
       line = test;
     }
   }
-  if (line && lines.length < maxLines) {
+  if (line.length > 0) {
     lines.push(line);
   }
-  return lines;
+  return lines.length > 0 ? lines : [''];
 }
 
 function drawCoverImage(
@@ -493,11 +496,92 @@ function drawCoverImage(
 }
 
 /**
- * 將指定章節之一頁式四格漫畫以高解析度 (1080×1560) 繪製到 Canvas 並匯出為 PNG 下載
+ * 將指定章節之一頁式四格漫畫以高解析度 (寬 1080px，高度依內文自動延展不截斷) 繪製到 Canvas 並匯出為 PNG
+ * - 插畫與對話框分離排版，不遮擋角色臉部
+ * - 標題、副標、對話、旁白與速查重點皆完整自動換行，絕不省略或壓縮文字
  */
 export async function exportOnboardingComicPagePng(meta: ComicStripPageMeta): Promise<void> {
   const W = 1080;
-  const H = 1560;
+  const measureCanvas = document.createElement('canvas');
+  measureCanvas.width = W;
+  measureCanvas.height = 100;
+  const mctx = measureCanvas.getContext('2d');
+  if (!mctx) throw new Error('Canvas context unavailable');
+
+  const padX = 50;
+  const headerTop = 46;
+  const headerTextX = 176;
+  const headerTextW = W - padX - headerTextX - 24;
+
+  mctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+  const eyebrowLines = wrapCjkText(
+    mctx,
+    `《萬能卡牌・維度信使》一頁式四格漫畫攻略 · CHAPTER 0${meta.stage} / 06`,
+    headerTextW
+  );
+  mctx.font = 'bold 34px "Noto Serif TC", Georgia, serif';
+  const titleLines = wrapCjkText(mctx, meta.pageTitle, headerTextW);
+  mctx.font = '600 19px "Noto Sans TC", sans-serif';
+  const subtitleLines = wrapCjkText(mctx, `嚮導：萬能精靈 ｜ ${meta.subtitle}`, headerTextW);
+
+  const headerContentH =
+    26 + eyebrowLines.length * 26 + 8 + titleLines.length * 42 + 8 + subtitleLines.length * 26 + 22;
+  const headerH = Math.max(138, headerContentH);
+
+  // 量測每格漫畫的文字高度（插畫固定 340px，對白與旁白置於插畫下方不遮擋不截斷）
+  const gap = 22;
+  const panelW = (W - padX * 2 - gap) / 2;
+  const artH = 340;
+  const bubblePadX = 16;
+  const bubbleW = panelW - bubblePadX * 2;
+  const dialogueLineH = 28;
+  const captionLineH = 25;
+
+  const panelMetrics = meta.panels.map((panel) => {
+    mctx.font = '600 19px "Noto Sans TC", sans-serif';
+    const dialogueLines = wrapCjkText(mctx, panel.dialogue, bubbleW - 30);
+    const bubbleH = Math.max(92, 40 + dialogueLines.length * dialogueLineH + 16);
+
+    mctx.font = 'bold 17px "Noto Sans TC", sans-serif';
+    const captionLines = wrapCjkText(mctx, `▸ ${panel.caption}`, panelW - 28);
+    const captionH = Math.max(48, 16 + captionLines.length * captionLineH + 12);
+
+    const dialogueZoneH = bubbleH + 34; // 含上方說話者標籤與上下留白
+    return {
+      panel,
+      dialogueLines,
+      bubbleH,
+      dialogueZoneH,
+      captionLines,
+      captionH,
+      totalH: artH + dialogueZoneH + captionH,
+    };
+  });
+
+  const row0H = Math.max(panelMetrics[0]!.totalH, panelMetrics[1]!.totalH);
+  const row1H = Math.max(panelMetrics[2]!.totalH, panelMetrics[3]!.totalH);
+  const gridTop = headerTop + headerH + 22;
+
+  // 量測底部速查表高度（雙欄自動換行，全數列出不截斷）
+  const footerTop = gridTop + row0H + gap + row1H + gap + 2;
+  const cheatColGap = 28;
+  const cheatColW = (W - padX * 2 - 48 - cheatColGap) / 2;
+  const cheatLineH = 27;
+
+  mctx.font = '600 18px "Noto Sans TC", sans-serif';
+  const cheatRows: { left: string[]; right: string[]; rowH: number }[] = [];
+  for (let i = 0; i < meta.cheatSheet.length; i += 2) {
+    const leftText = meta.cheatSheet[i];
+    const rightText = meta.cheatSheet[i + 1];
+    const left = leftText ? wrapCjkText(mctx, `• ${leftText}`, cheatColW) : [];
+    const right = rightText ? wrapCjkText(mctx, `• ${rightText}`, cheatColW) : [];
+    const maxLen = Math.max(left.length, right.length, 1);
+    cheatRows.push({ left, right, rowH: maxLen * cheatLineH + 14 });
+  }
+  const cheatBodyH = cheatRows.reduce((sum, r) => sum + r.rowH, 0);
+  const footerH = 56 + cheatBodyH + 42;
+  const H = footerTop + footerH + 44;
+
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -528,151 +612,168 @@ export async function exportOnboardingComicPagePng(meta: ComicStripPageMeta): Pr
   ctx.stroke();
 
   // 2. 頂部標題橫幅（含萬能精靈嚮導頭像）
-  const headerGrad = ctx.createLinearGradient(50, 48, W - 50, 178);
+  const headerGrad = ctx.createLinearGradient(padX, headerTop, W - padX, headerTop + headerH);
   headerGrad.addColorStop(0, '#1e1914');
   headerGrad.addColorStop(1, '#2c251d');
   ctx.fillStyle = headerGrad;
-  drawRoundedRect(ctx, 50, 48, W - 100, 134, 18);
+  drawRoundedRect(ctx, padX, headerTop, W - padX * 2, headerH, 18);
   ctx.fill();
   ctx.strokeStyle = '#c9a14a';
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
+  const avatarCy = headerTop + headerH / 2;
   if (gennieImg) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(114, 115, 42, 0, Math.PI * 2);
+    ctx.arc(114, avatarCy, 42, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    drawCoverImage(ctx, gennieImg, 72, 73, 84, 84, 'center');
+    drawCoverImage(ctx, gennieImg, 72, avatarCy - 42, 84, 84, 'center');
     ctx.restore();
     ctx.strokeStyle = '#00d2f0';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(114, 115, 42, 0, Math.PI * 2);
+    ctx.arc(114, avatarCy, 42, 0, Math.PI * 2);
     ctx.stroke();
   }
 
+  let hy = headerTop + 34;
   ctx.fillStyle = '#00d2f0';
   ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
-  ctx.fillText(
-    `《萬能卡牌・維度信使》一頁式四格漫畫攻略 · CHAPTER 0${meta.stage} / 06`,
-    176,
-    88
-  );
-
+  eyebrowLines.forEach((ln) => {
+    ctx.fillText(ln, headerTextX, hy);
+    hy += 26;
+  });
+  hy += 8;
   ctx.fillStyle = '#f8f0dc';
   ctx.font = 'bold 34px "Noto Serif TC", Georgia, serif';
-  ctx.fillText(meta.pageTitle, 176, 130);
-
+  titleLines.forEach((ln) => {
+    ctx.fillText(ln, headerTextX, hy);
+    hy += 42;
+  });
+  hy += 2;
   ctx.fillStyle = '#ebd49a';
   ctx.font = '600 19px "Noto Sans TC", sans-serif';
-  ctx.fillText(`嚮導：萬能精靈 ｜ ${meta.subtitle}`, 176, 162);
+  subtitleLines.forEach((ln) => {
+    ctx.fillText(ln, headerTextX, hy);
+    hy += 26;
+  });
 
-  // 3. 四格漫畫主體（2×2 高解析實圖格位）
-  const gridLeft = 50;
-  const gridTop = 202;
-  const gap = 22;
-  const panelW = (W - 100 - gap) / 2;
-  const panelH = 532;
-
-  meta.panels.forEach((panel, idx) => {
+  // 3. 四格漫畫主體（2×2 齊高對齊，插畫 / 對白 / 旁白完整分層不截斷）
+  panelMetrics.forEach((metric, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
-    const px = gridLeft + col * (panelW + gap);
-    const py = gridTop + row * (panelH + gap);
+    const rowH = row === 0 ? row0H : row1H;
+    const px = padX + col * (panelW + gap);
+    const py = gridTop + (row === 0 ? 0 : row0H + gap);
     const img = panelImgs[idx] ?? null;
+    const { panel, dialogueLines, captionLines, captionH } = metric;
 
     ctx.save();
-    drawRoundedRect(ctx, px, py, panelW, panelH, 16);
+    drawRoundedRect(ctx, px, py, panelW, rowH, 16);
     ctx.clip();
 
+    // 上方純插畫區
     if (img) {
-      drawCoverImage(ctx, img, px, py, panelW, panelH - 56, panel.focusCrop ?? 'center');
+      drawCoverImage(ctx, img, px, py, panelW, artH, panel.focusCrop ?? 'center');
     } else {
       ctx.fillStyle = '#241f1a';
-      ctx.fillRect(px, py, panelW, panelH - 56);
+      ctx.fillRect(px, py, panelW, artH);
     }
 
-    const topShade = ctx.createLinearGradient(px, py, px, py + 95);
-    topShade.addColorStop(0, 'rgba(15, 12, 9, 0.78)');
+    const topShade = ctx.createLinearGradient(px, py, px, py + 76);
+    topShade.addColorStop(0, 'rgba(15, 12, 9, 0.72)');
     topShade.addColorStop(1, 'rgba(15, 12, 9, 0)');
     ctx.fillStyle = topShade;
-    ctx.fillRect(px, py, panelW, 95);
+    ctx.fillRect(px, py, panelW, 76);
 
-    const botShade = ctx.createLinearGradient(px, py + panelH - 255, px, py + panelH - 54);
-    botShade.addColorStop(0, 'rgba(15, 12, 9, 0)');
-    botShade.addColorStop(1, 'rgba(15, 12, 9, 0.88)');
-    ctx.fillStyle = botShade;
-    ctx.fillRect(px, py + panelH - 255, panelW, 205);
+    const artBotShade = ctx.createLinearGradient(px, py + artH - 58, px, py + artH);
+    artBotShade.addColorStop(0, 'rgba(15, 12, 9, 0)');
+    artBotShade.addColorStop(1, 'rgba(26, 21, 16, 0.92)');
+    ctx.fillStyle = artBotShade;
+    ctx.fillRect(px, py + artH - 58, panelW, 58);
 
+    // 格號標籤 & SFX 貼紙
+    ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
+    const badgeLabel = `0${panel.panelNumber} · ${panel.sceneTitle}`;
+    const badgeW = Math.min(panelW - 160, ctx.measureText(badgeLabel).width + 26);
     ctx.fillStyle = '#c9a14a';
-    drawRoundedRect(ctx, px + 14, py + 14, 152, 34, 99);
+    drawRoundedRect(ctx, px + 14, py + 14, badgeW, 34, 99);
     ctx.fill();
     ctx.fillStyle = '#1b1610';
-    ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
-    ctx.fillText(`0${panel.panelNumber} · ${panel.sceneTitle}`, px + 26, py + 37);
+    ctx.fillText(badgeLabel, px + 27, py + 37);
 
-    ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
     const sfxW = Math.min(200, ctx.measureText(panel.sfx).width + 26);
-    ctx.fillStyle = 'rgba(0, 168, 198, 0.92)';
+    ctx.fillStyle = 'rgba(0, 168, 198, 0.94)';
     drawRoundedRect(ctx, px + panelW - sfxW - 14, py + 14, sfxW, 34, 10);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.fillText(panel.sfx, px + panelW - sfxW - 2, py + 37);
 
-    ctx.fillStyle = 'rgba(255, 253, 247, 0.9)';
+    // 卡牌出處標籤放在插畫底緣
+    ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
     ctx.font = '600 15px "Noto Sans TC", sans-serif';
-    ctx.fillText(`🎴 ${panel.cardLabel}`, px + 16, py + 72);
+    ctx.fillText(`🎴 ${panel.cardLabel}`, px + 14, py + artH - 14);
 
-    const bubbleX = px + 16;
-    const bubbleY = py + panelH - 208;
-    const bubbleW = panelW - 32;
-    const bubbleH = 140;
+    // 中段對話區（自動撐滿同列高度，對白完整不壓圖）
+    const dialogueZoneY = py + artH;
+    const dialogueZoneH = rowH - artH - captionH;
+    ctx.fillStyle = '#1f1914';
+    ctx.fillRect(px, dialogueZoneY, panelW, dialogueZoneH);
+
+    const bubbleX = px + bubblePadX;
+    const bubbleY = dialogueZoneY + 22;
+    const bubbleH = dialogueZoneH - 34;
     ctx.fillStyle =
-      panel.speakerRole === 'gennie' ? 'rgba(236, 252, 255, 0.96)' : 'rgba(255, 253, 246, 0.96)';
+      panel.speakerRole === 'gennie' ? '#ecfeff' : '#fffdf6';
     drawRoundedRect(ctx, bubbleX, bubbleY, bubbleW, bubbleH, 16);
     ctx.fill();
-    ctx.strokeStyle = panel.speakerRole === 'gennie' ? '#008ca5' : '#8f6b28';
+    ctx.strokeStyle = panel.speakerRole === 'gennie' ? '#008ca5' : '#c9a14a';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.fillStyle = panel.speakerRole === 'gennie' ? '#006f85' : '#2a241c';
+    // 說話者膠囊
     ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
     const spLabel =
       panel.speakerRole === 'gennie' ? `✨ ${panel.speaker}（嚮導）` : `✦ ${panel.speaker}`;
-    const spW = Math.min(260, ctx.measureText(spLabel).width + 24);
-    drawRoundedRect(ctx, bubbleX + 12, bubbleY - 16, spW, 30, 99);
+    const spW = Math.min(bubbleW - 24, ctx.measureText(spLabel).width + 24);
+    ctx.fillStyle = panel.speakerRole === 'gennie' ? '#006f85' : '#2a241c';
+    drawRoundedRect(ctx, bubbleX + 12, bubbleY - 15, spW, 30, 99);
     ctx.fill();
     ctx.fillStyle = '#fffdf7';
-    ctx.fillText(spLabel, bubbleX + 24, bubbleY + 5);
+    ctx.fillText(spLabel, bubbleX + 24, bubbleY + 6);
 
+    // 完整對白（不截斷）
     ctx.fillStyle = '#241e17';
     ctx.font = '600 19px "Noto Sans TC", sans-serif';
-    const lines = wrapCjkText(ctx, panel.dialogue, bubbleW - 30, 4);
-    lines.forEach((ln, li) => {
-      ctx.fillText(ln, bubbleX + 15, bubbleY + 42 + li * 27);
+    dialogueLines.forEach((ln, li) => {
+      ctx.fillText(ln, bubbleX + 15, bubbleY + 42 + li * dialogueLineH);
     });
 
-    ctx.fillStyle = '#231d16';
-    ctx.fillRect(px, py + panelH - 56, panelW, 56);
+    // 底部旁白條（完整換行不截斷）
+    const captionY = py + rowH - captionH;
+    ctx.fillStyle = '#2a2219';
+    ctx.fillRect(px, captionY, panelW, captionH);
+    ctx.fillStyle = '#c9a14a';
+    ctx.fillRect(px, captionY, panelW, 1.5);
     ctx.fillStyle = '#ebd49a';
     ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
-    ctx.fillText(`▸ ${panel.caption}`, px + 14, py + panelH - 22);
+    captionLines.forEach((ln, li) => {
+      ctx.fillText(ln, px + 14, captionY + 29 + li * captionLineH);
+    });
 
     ctx.restore();
 
     ctx.strokeStyle = '#2a241c';
     ctx.lineWidth = 3.5;
-    drawRoundedRect(ctx, px, py, panelW, panelH, 16);
+    drawRoundedRect(ctx, px, py, panelW, rowH, 16);
     ctx.stroke();
   });
 
-  // 4. 底部萬能精靈・本章參數速查表
-  const footerY = gridTop + panelH * 2 + gap + 20;
-  const footerH = H - footerY - 48;
-  ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
-  drawRoundedRect(ctx, 50, footerY, W - 100, footerH, 16);
+  // 4. 底部萬能精靈・本章參數速查表（完整換行不壓縮）
+  ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
+  drawRoundedRect(ctx, padX, footerTop, W - padX * 2, footerH, 16);
   ctx.fill();
   ctx.strokeStyle = '#8f6b28';
   ctx.lineWidth = 2.5;
@@ -680,21 +781,28 @@ export async function exportOnboardingComicPagePng(meta: ComicStripPageMeta): Pr
 
   ctx.fillStyle = '#006f85';
   ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
-  ctx.fillText(`✨ 萬能精靈・第 ${meta.stage} 話參數與功能速查重點`, 74, footerY + 38);
+  ctx.fillText(`✨ 萬能精靈・第 ${meta.stage} 話參數與功能速查重點`, padX + 24, footerTop + 38);
 
   ctx.fillStyle = '#2a241c';
-  ctx.font = '600 18.5px "Noto Sans TC", sans-serif';
-  meta.cheatSheet.slice(0, 4).forEach((item, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const ix = 74 + col * 475;
-    const iy = footerY + 76 + row * 38;
-    ctx.fillText(`• ${item}`, ix, iy, 455);
+  ctx.font = '600 18px "Noto Sans TC", sans-serif';
+  let cy = footerTop + 72;
+  cheatRows.forEach((row) => {
+    row.left.forEach((ln, li) => {
+      ctx.fillText(ln, padX + 24, cy + li * cheatLineH);
+    });
+    row.right.forEach((ln, li) => {
+      ctx.fillText(ln, padX + 24 + cheatColW + cheatColGap, cy + li * cheatLineH);
+    });
+    cy += row.rowH;
   });
 
   ctx.fillStyle = '#6e604b';
   ctx.font = '600 15px "Noto Sans TC", sans-serif';
-  ctx.fillText('《萬能元鑰・始源》OmniCitadel × 《萬能卡牌・維度信使》官方新手漫畫攻略頁', 74, H - 64);
+  ctx.fillText(
+    '《萬能元鑰・始源》OmniCitadel × 《萬能卡牌・維度信使》官方新手漫畫攻略頁',
+    padX + 24,
+    footerTop + footerH - 18
+  );
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('PNG export failed');

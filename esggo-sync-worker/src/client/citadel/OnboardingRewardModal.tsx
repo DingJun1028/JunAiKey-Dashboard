@@ -98,7 +98,7 @@ export function OnboardingRewardModal({
               <h2 className="text-base sm:text-lg font-bold text-[#fffdf7]">
                 🎁 《維度信使》啟程免費三連抽（真實插畫卡面）
               </h2>
-              <p className="text-[11px] citadel-sans text-[#ebd49a] truncate">
+              <p className="text-[11px] citadel-sans text-[#ebd49a] leading-snug break-words">
                 {alreadyClaimed
                   ? '已收錄於你的維度檔案庫，點擊卡面可再次欣賞 3D 翻牌與全幅插畫！'
                   : '已同時入帳：+50 XP · +30 ✦ 原初碎片 · +2 🍀 LUK！點擊下方 3 張金封卡面逐一翻開！'}
@@ -125,7 +125,7 @@ export function OnboardingRewardModal({
               const badgeGrad = RARITY_GLOW[card.rarity] ?? RARITY_GLOW.R;
 
               return (
-                <div key={`${card.id}-${idx}`} className="onboarding-flip-scene">
+                <div key={`${card.id}-${idx}`} className="onboarding-flip-scene no-break-inside">
                   <button
                     type="button"
                     onClick={() => flipCard(idx)}
@@ -207,18 +207,18 @@ export function OnboardingRewardModal({
                             </div>
                           )}
                           {card.productivityBuff && (
-                            <p className="text-[10.5px] citadel-sans font-bold text-[#006f85] leading-snug line-clamp-3">
+                            <p className="text-[10.5px] citadel-sans font-bold text-[#006f85] leading-relaxed break-words">
                               ⚡ {card.productivityBuff}
                             </p>
                           )}
                           {card.rulesText && (
-                            <p className="text-[10.5px] citadel-sans text-[#2a241c] leading-snug line-clamp-3">
+                            <p className="text-[10.5px] citadel-sans text-[#2a241c] leading-relaxed break-words">
                               {card.rulesText}
                             </p>
                           )}
                         </div>
-                        <div className="border-t border-[#c9a14a]/40 pt-1 flex items-center justify-between gap-1">
-                          <span className="text-[9.5px] italic text-[#6e604b] truncate">
+                        <div className="border-t border-[#c9a14a]/40 pt-1 flex items-end justify-between gap-2">
+                          <span className="text-[9.5px] italic text-[#6e604b] leading-snug break-words">
                             「{card.flavorText}」
                           </span>
                           <span className="text-[9.5px] citadel-sans font-bold text-[#006f85] shrink-0">
