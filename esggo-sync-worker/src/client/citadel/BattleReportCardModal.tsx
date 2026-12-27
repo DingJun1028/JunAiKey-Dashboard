@@ -224,7 +224,7 @@ export function BattleReportCardModal({
       aria-label={locale === 'en' ? 'Art Nouveau Battle Report Card' : '新藝術每週成就戰報卡'}
     >
       <div
-        className="w-full max-w-[420px] max-h-[92dvh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3 citadel-fade"
+        className="w-full max-w-[420px] max-h-[92svh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3 citadel-fade"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-line)] pb-2">

@@ -390,7 +390,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-emerald-500/40 bg-slate-950 text-slate-100 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[90svh] flex flex-col rounded-2xl border border-emerald-500/40 bg-slate-950 text-slate-100 shadow-2xl overflow-hidden">
         {/* 頂部精簡單列標頭 */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-800 bg-gradient-to-r from-emerald-950/80 via-slate-950 to-cyan-950/60">
           <div className="flex items-center gap-2 min-w-0">

@@ -536,7 +536,7 @@ export function TcgCodex124Tab({
           aria-label={`卡牌詳情 ${inspectedCard.name}`}
         >
           <div
-            className={`w-full max-w-[380px] max-h-[88dvh] overflow-y-auto rounded-[22px] border-2 bg-gradient-to-b from-[#fbf7ec] via-[#f4ead4] to-[#e9d8b3] p-4 shadow-2xl space-y-3 rarity-${inspectedCard.rarity}`}
+            className={`w-full max-w-[380px] max-h-[88svh] overflow-y-auto rounded-[22px] border-2 bg-gradient-to-b from-[#fbf7ec] via-[#f4ead4] to-[#e9d8b3] p-4 shadow-2xl space-y-3 rarity-${inspectedCard.rarity}`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border-line)] pb-2">

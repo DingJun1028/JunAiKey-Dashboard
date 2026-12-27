@@ -205,7 +205,7 @@ export function CardZoomLightbox() {
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="rounded-[21px] border-2 bg-[#f7f0df] overflow-hidden flex flex-col max-h-[88dvh]"
+          className="rounded-[21px] border-2 bg-[#f7f0df] overflow-hidden flex flex-col max-h-[88svh]"
           style={{ borderColor: accent }}
         >
           {/* 頂部卡號・稀有度・神域列 */}
