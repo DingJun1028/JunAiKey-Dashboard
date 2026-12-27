@@ -268,6 +268,12 @@ export function createWorkerApp(
     maxRequests: 60,
     bucketPrefix: 'saas-account',
   }));
+  app.use('/api/saas/admin*', supabaseAuthMiddleware);
+  app.use('/api/saas/admin*', createRateLimitMiddleware({
+    windowMs: 60_000,
+    maxRequests: 30,
+    bucketPrefix: 'saas-admin',
+  }));
   app.use('/api/gennie*', gennieRateLimit);
   app.use('/api/sprite*', gennieRateLimit);
 
