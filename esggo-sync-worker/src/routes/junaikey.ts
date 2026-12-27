@@ -34,6 +34,30 @@ export function createJunAiKeyRouter<E extends JunAiKeyRouteEnv>() {
     return c.json({ ok: true, ...(await service.getSystemStatusAsync()) }, 200);
   });
 
+  router.get('/junaikey/capabilities', (c) => {
+    return c.json(
+      {
+        ok: true,
+        protocol: 'JunAiKey v1.3.2 + 5T + Active Learning',
+        modulesCount: 12,
+        slashCommands: ['help', 'doctor', 'modules', 'cost', 'flow', 'locks', 'audit', 'learn', 'manga', 'status'],
+        surfaces: {
+          app: 'index.html',
+          os: 'os.html',
+          manga: 'omnimanga.html',
+          worker: '/api/junaikey/*',
+        },
+        activeLearning: {
+          protocolDoc: 'docs/ACTIVE_LEARNING_PROTOCOL.md',
+          methodsLibrary: 'docs/memory/METHODS.md',
+          promotionThreshold: { uses: 5, verifiedImprovements: 2 },
+        },
+        redLines: ['deploy', 'db_migration', 'secret_changes', 'destructive_deletions', 'payments', 'pr_merge'],
+      },
+      200
+    );
+  });
+
   router.get('/junaikey/cost', async (c) => {
     return c.json(
       {
