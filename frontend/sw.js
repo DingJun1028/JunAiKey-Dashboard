@@ -1,11 +1,14 @@
 const CACHE = "omnicitadel-v24";
-const ASSETS = [
+const CORE_ASSETS = [
   "./",
   "./index.html",
   "./os.html",
   "./manifest.json",
   "./icon-512.png",
 ];
+// Populated at build time by esggo-sync-worker/scripts/inject-sw-precache.mjs
+const PRECACHE_ASSETS = [/*__PRECACHE_ASSETS__*/];
+const ASSETS = Array.from(new Set([...CORE_ASSETS, ...PRECACHE_ASSETS]));
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

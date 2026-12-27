@@ -42,6 +42,8 @@ jobs:
           mkdir -p _site/css
           cp esggo-sync-worker/public/output.css _site/css/tailwind.css
           if [ -d frontend/dist ]; then cp -r frontend/dist/* _site/; fi
+      - name: Inject Service Worker precache manifest
+        run: node esggo-sync-worker/scripts/inject-sw-precache.mjs _site
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
