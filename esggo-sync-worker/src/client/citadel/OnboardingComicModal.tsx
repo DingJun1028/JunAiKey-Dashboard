@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { ONBOARDING_CHAPTER_FIXED_CARDS, type RpgAppState } from '../rpgStore';
+import { getCatalogCardArtworkUrl, OMNI_SPRITE_GUIDE_ART } from '../tcgCardArtwork';
 import { useSwipeNav } from '../useSwipeNav';
 import { LongPressZoomCard } from './CardZoomLightbox';
+import {
+  exportOnboardingComicPagePng,
+  ONBOARDING_FOUR_PANEL_PAGES,
+} from './onboardingComicStripData';
 
 export interface ConceptDiffRow {
   readonly pair: string;
@@ -228,6 +233,9 @@ interface OnboardingComicModalProps {
   readonly onAdvanceStage: (nextStage: number) => void;
   readonly onCompleteAll: () => void;
   readonly onResetFreshInit: () => void;
+  readonly onToggleSaveComic?: (stage: number) => void;
+  readonly onOpenRewardPack?: () => void;
+  readonly onShowToast?: (msg: string) => void;
   readonly onClose: () => void;
 }
 
@@ -239,10 +247,15 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
   onAdvanceStage,
   onCompleteAll,
   onResetFreshInit,
+  onToggleSaveComic,
+  onOpenRewardPack,
+  onShowToast,
   onClose,
 }) => {
   const unlockedStage = Math.max(1, Math.min(6, state.onboardingStage ?? 1));
   const [viewingStage, setViewingStage] = useState<number>(initialStage ?? unlockedStage);
+  const [viewMode, setViewMode] = useState<'guide' | 'fourpanel'>('guide');
+  const [downloadingPng, setDownloadingPng] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -269,6 +282,9 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
   if (!open) return null;
 
   const chapter = getOnboardingChapter(viewingStage);
+  const stripMeta = ONBOARDING_FOUR_PANEL_PAGES[chapter.stage];
+  const savedStages = state.savedOnboardingComics ?? [];
+  const isComicSaved = savedStages.includes(chapter.stage);
   const gift = ONBOARDING_CHAPTER_FIXED_CARDS.find((g) => g.stage === chapter.stage);
   const isCleared = state.onboardingCompleted || viewingStage < unlockedStage;
   const hasExistingData = state.xp > 0 || state.quests.length > 0 || state.chronicles.length > 0;
@@ -282,6 +298,19 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
           ? 'rounded-[3px] rotate-45'
           : 'rounded-[2px]';
 
+  const handleDownloadComic = async () => {
+    if (downloadingPng) return;
+    setDownloadingPng(true);
+    try {
+      await exportOnboardingComicPagePng(stripMeta);
+      onShowToast?.(`📥 已下載一頁式四格漫畫：${stripMeta.pageTitle} (.png)`);
+    } catch {
+      onShowToast?.('⚠️ 漫畫圖片匯出失敗，請稍後再試');
+    } finally {
+      setDownloadingPng(false);
+    }
+  };
+
   const handleManualNext = () => {
     if (chapter.stage < 6) {
       const next = chapter.stage + 1;
@@ -289,7 +318,12 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
       setViewingStage(next);
     } else {
       onAdvanceStage(6);
-      onClose();
+      if (onOpenRewardPack) {
+        onClose();
+        onOpenRewardPack();
+      } else {
+        onClose();
+      }
     }
   };
 
@@ -306,7 +340,7 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
       {/* 新藝術雙金框漫畫捲軸卡片（#F5ECD7 象牙底 ＋ 古金外框，向右滑下一話／向左滑上一話） */}
       <div
         {...swipeHandlers}
-        className="w-full max-w-[700px] max-h-[92svh] flex flex-col rounded-[24px] p-[6px] shadow-2xl overflow-hidden"
+        className="w-full max-w-[780px] max-h-[92svh] flex flex-col rounded-[24px] p-[6px] shadow-2xl overflow-hidden"
         style={{
           background: `linear-gradient(155deg, ${chapter.frameColor}, #f5ecd7 55%, ${chapter.frameColor})`,
         }}
@@ -375,11 +409,12 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
               </div>
             </div>
 
-            {/* 6 話逐步開放時間軸 */}
+            {/* 6 話逐步開放時間軸（含已儲存漫畫 ★ 標記） */}
             <div className="grid grid-cols-6 gap-1">
               {ONBOARDING_COMIC_CHAPTERS.map((c) => {
                 const active = c.stage === viewingStage;
                 const unlocked = state.onboardingCompleted || c.stage <= unlockedStage;
+                const saved = savedStages.includes(c.stage);
                 return (
                   <button
                     key={c.stage}
@@ -397,9 +432,62 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
                       {unlocked ? (state.onboardingCompleted || c.stage < unlockedStage ? '✓' : '★') : '🔒'}
                     </span>
                     <span>話{c.stage}</span>
+                    {saved && <span title="已儲存至漫畫典藏庫">💾</span>}
                   </button>
                 );
               })}
+            </div>
+
+            {/* 雙視角切換：精靈導覽卡 ／ 一頁式四格漫畫（可下載 PNG＆儲存收藏） */}
+            <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+              <div className="inline-flex rounded-xl border border-[#c9a14a]/60 bg-[#fffdf7] p-0.5 text-[10.5px] citadel-sans font-bold">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('guide')}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    viewMode === 'guide'
+                      ? 'bg-[#2a241c] text-[#ebd49a]'
+                      : 'text-[#6e604b] hover:text-[#2a241c]'
+                  }`}
+                >
+                  🃏 精靈導覽 & 差異一圖懂
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('fourpanel')}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    viewMode === 'fourpanel'
+                      ? 'bg-[#006f85] text-white'
+                      : 'text-[#006f85] hover:bg-[#ecfeff]'
+                  }`}
+                >
+                  📖 一頁式 4 格漫畫（下載／儲存）
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleDownloadComic}
+                  disabled={downloadingPng}
+                  className="px-2 py-1 rounded-lg border border-[#8f6b28]/60 bg-[#fffdf7] hover:bg-[#f3e8cf] text-[10px] citadel-sans font-bold text-[#2a241c] cursor-pointer disabled:opacity-50"
+                >
+                  📥 {downloadingPng ? '匯出中…' : '下載漫畫 PNG'}
+                </button>
+                {onToggleSaveComic && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleSaveComic(chapter.stage)}
+                    className={`px-2 py-1 rounded-lg border text-[10px] citadel-sans font-bold cursor-pointer transition ${
+                      isComicSaved
+                        ? 'bg-emerald-700 text-white border-emerald-800'
+                        : 'bg-[#fffdf7] text-[#8f6b28] border-[#c9a14a] hover:bg-[#f5ecd4]'
+                    }`}
+                  >
+                    {isComicSaved ? `★ 已儲存 (${savedStages.length}/6)` : '💾 儲存漫畫'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -422,125 +510,269 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
               </div>
             )}
 
-            <div className="grid sm:grid-cols-12 gap-3.5 items-start">
-              {/* 官方新藝術英雄漫畫卡面（支援長按 0.4 秒放大 63×88 全息賞析） */}
-              <div className="sm:col-span-5 flex flex-col items-center">
-                <LongPressZoomCard
-                  card={{
-                    code: chapter.speakerCode,
-                    name: chapter.speakerName,
-                    subtitle: `${chapter.actLabel} · ${chapter.subCaption}`,
-                    rarity: 'HERO',
-                    faction: chapter.domainFaction,
-                    artUrl: chapter.artPath,
-                    accentColor: chapter.frameColor,
-                    effectTitle: chapter.unlockTitle,
-                    effectDesc: chapter.comicLine,
-                    realityPower: chapter.practiceGoal,
-                  }}
-                >
-                  <div
-                    className="w-[188px] sm:w-full max-w-[232px] rounded-[16px] p-1 shadow-lg border-2 bg-[#f7f0dc] cursor-pointer"
-                    style={{ borderColor: chapter.frameColor }}
-                  >
+            {viewMode === 'fourpanel' ? (
+              /* ========== 一頁式 4 格《維度信使》漫畫頁（萬能精靈嚮導解說） ========== */
+              <div className="space-y-3">
+                <div className="rounded-xl border border-[#00829c]/50 bg-[#ecfeff] px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 min-w-0">
                     <img
-                      src={chapter.artPath}
-                      alt={`${chapter.speakerCode} ${chapter.speakerName}`}
-                      className="w-full h-auto rounded-[12px] object-cover block"
-                      loading="eager"
+                      src={OMNI_SPRITE_GUIDE_ART}
+                      alt="萬能精靈嚮導"
+                      className="w-8 h-8 rounded-full border-2 border-[#00a8c6] object-cover shrink-0"
                     />
+                    <div className="text-[11px] citadel-sans text-[#0f3d4c] leading-snug">
+                      <strong className="text-[#006f85]">✨ 萬能精靈解說：</strong>
+                      {stripMeta.gennieSummary}
+                    </div>
                   </div>
-                </LongPressZoomCard>
-                <div className="mt-1.5 text-center">
-                  <div className="text-xs font-bold text-[#2a241c]">{chapter.speakerName}</div>
-                  <div className="text-[10px] citadel-sans text-[#6e604b]">
-                    {chapter.domainFaction} · 🔍長按放大
-                  </div>
-                </div>
-              </div>
-
-              {/* 漫畫對白 ＋ 差異一圖懂 ＋ 本話固定贈卡 ＋ 實操引導按鈕 */}
-              <div className="sm:col-span-7 space-y-2.5">
-                {/* 1. 漫畫風格對話框 */}
-                <div className="relative rounded-2xl border-2 border-[#2a241c] bg-[#fffdf8] p-3 shadow-[3px_3px_0_rgba(42,36,28,0.16)]">
-                  <div
-                    className="inline-block text-[9.5px] citadel-sans font-bold px-2 py-0.5 rounded-full mb-1 border"
-                    style={{
-                      color: chapter.frameColor,
-                      borderColor: `${chapter.frameColor}66`,
-                      backgroundColor: `${chapter.frameColor}12`,
-                    }}
-                  >
-                    💬 {chapter.speakerCode} · {chapter.subCaption}
-                  </div>
-                  <p className="text-[12.5px] leading-relaxed font-medium text-[#2a241c]">
-                    {chapter.comicLine}
-                  </p>
+                  <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-white border border-[#00829c]/40 text-[#006f85] shrink-0">
+                    主演：{stripMeta.featuredCast}
+                  </span>
                 </div>
 
-                {/* 2. 🔍 差異一圖懂（教到全功能都會、且懂差異為何！） */}
-                <div className="rounded-xl border border-[#c9a14a] bg-[#fffdf7] p-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#8f6b28]">
-                      🔍 本話核心差異一圖懂（為何這樣設計）
-                    </span>
-                    <span
-                      className={`text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded-full ${
-                        isCleared
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-400'
-                          : 'bg-amber-100 text-amber-900 border border-amber-400'
-                      }`}
-                    >
-                      {isCleared ? '已學會' : `第 ${chapter.stage}/6 話`}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5">
-                    {chapter.diffs.map((d) => (
-                      <div
-                        key={d.pair}
-                        className="rounded-lg bg-[#f6f0e2]/85 border border-[#c9a14a]/35 px-2.5 py-1.5 text-[11px] citadel-sans leading-snug"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {stripMeta.panels.map((panel) => {
+                    const artUrl = getCatalogCardArtworkUrl(panel.cardCode);
+                    const posClass =
+                      panel.focusCrop === 'top'
+                        ? 'object-top'
+                        : panel.focusCrop === 'bottom'
+                          ? 'object-bottom'
+                          : 'object-center';
+                    return (
+                      <article
+                        key={panel.panelNumber}
+                        className="rounded-2xl border-2 border-[#2a241c] bg-[#1e1914] overflow-hidden shadow-lg flex flex-col"
                       >
-                        <div className="font-bold text-[#2a241c]">{d.pair}</div>
-                        <div className="text-[#5e4d33] mt-0.5">{d.explain}</div>
+                        <div className="relative h-[225px] sm:h-[245px] w-full overflow-hidden">
+                          <img
+                            src={artUrl}
+                            alt={panel.cardLabel}
+                            className={`w-full h-full object-cover ${posClass}`}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/85 pointer-events-none" />
+                          <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5">
+                            <span className="px-2 py-0.5 rounded-full bg-[#c9a14a] text-[#1a1510] text-[10px] citadel-sans font-extrabold shadow">
+                              0{panel.panelNumber} · {panel.sceneTitle}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-[#00a8c6]/95 text-white text-[10px] citadel-sans font-extrabold shadow">
+                              {panel.sfx}
+                            </span>
+                          </div>
+                          <div className="absolute top-9 left-2.5 text-[9.5px] citadel-sans font-bold text-[#f8f0dc]/90 drop-shadow">
+                            🎴 {panel.cardLabel}
+                          </div>
+                          <div
+                            className={`absolute bottom-2.5 left-2.5 right-2.5 rounded-xl border-2 px-2.5 pt-3.5 pb-2 shadow-lg ${
+                              panel.speakerRole === 'gennie'
+                                ? 'bg-[#ecfeff]/95 border-[#008ca5]'
+                                : 'bg-[#fffdf6]/95 border-[#8f6b28]'
+                            }`}
+                          >
+                            <span
+                              className={`absolute -top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[9.5px] citadel-sans font-bold text-white shadow ${
+                                panel.speakerRole === 'gennie' ? 'bg-[#006f85]' : 'bg-[#2a241c]'
+                              }`}
+                            >
+                              {panel.speakerRole === 'gennie'
+                                ? `✨ ${panel.speaker}（嚮導）`
+                                : `✦ ${panel.speaker}`}
+                            </span>
+                            <p className="text-[11px] citadel-sans font-semibold text-[#241e17] leading-relaxed">
+                              {panel.dialogue}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="bg-[#231d16] text-[#ebd49a] px-3 py-1.5 text-[10px] citadel-sans font-bold border-t border-[#c9a14a]/40">
+                          ▸ {panel.caption}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* 本章速查重點 ＋ 下載／儲存／行動列 */}
+                <div className="rounded-xl border border-[#c9a14a] bg-[#fffdf7] p-2.5 space-y-1.5">
+                  <div className="text-[11px] font-bold text-[#006f85] citadel-sans">
+                    ✨ 萬能精靈・第 {chapter.stage} 話參數速查表
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px] citadel-sans text-[#2a241c]">
+                    {stripMeta.cheatSheet.map((line) => (
+                      <div key={line} className="flex items-start gap-1">
+                        <span className="text-[#c9a14a] font-bold">✦</span>
+                        <span>{line}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* 3. 🎁 本話固定贈送基本卡牌（6 話完畢即湊齊完整一套牌！） */}
-                {gift && (
-                  <div className="rounded-xl border border-[#00829c]/50 bg-[#ecfeff]/80 px-2.5 py-2 text-[11px] citadel-sans space-y-0.5">
-                    <div className="font-bold text-[#006f85]">
-                      🎁 學會本話即獲固定起手卡片（人人相同・湊齊整套牌）：
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onStartPractice(chapter)}
+                    className="flex-1 min-w-[168px] py-2.5 px-3 rounded-xl border-2 border-[#006f85] bg-gradient-to-r from-[#00a8c6] to-[#006f85] text-white text-xs font-bold shadow cursor-pointer hover:brightness-105"
+                  >
+                    👆 帶我親手實操第 {chapter.stage} 話 →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleManualNext}
+                    className="py-2.5 px-3 rounded-xl border border-[#8f6b28] bg-gradient-to-r from-[#ebd49a] to-[#c9a14a] text-[#2a241c] text-xs citadel-sans font-bold cursor-pointer hover:brightness-95"
+                  >
+                    {chapter.stage < 6
+                      ? '✓ 我懂了・領卡下話'
+                      : state.onboardingBonusPackClaimed
+                        ? '🎁 重溫畢業 3 連抽卡面'
+                        : '🎁 畢業免費抽 3 張實圖卡！'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-12 gap-3.5 items-start">
+                {/* 官方新藝術英雄漫畫卡面（支援長按 0.4 秒放大 63×88 全息賞析） */}
+                <div className="sm:col-span-5 flex flex-col items-center">
+                  <LongPressZoomCard
+                    card={{
+                      code: chapter.speakerCode,
+                      name: chapter.speakerName,
+                      subtitle: `${chapter.actLabel} · ${chapter.subCaption}`,
+                      rarity: 'HERO',
+                      faction: chapter.domainFaction,
+                      artUrl: chapter.artPath,
+                      accentColor: chapter.frameColor,
+                      effectTitle: chapter.unlockTitle,
+                      effectDesc: chapter.comicLine,
+                      realityPower: chapter.practiceGoal,
+                    }}
+                  >
+                    <div
+                      className="w-[188px] sm:w-full max-w-[232px] rounded-[16px] p-1 shadow-lg border-2 bg-[#f7f0dc] cursor-pointer"
+                      style={{ borderColor: chapter.frameColor }}
+                    >
+                      <img
+                        src={chapter.artPath}
+                        alt={`${chapter.speakerCode} ${chapter.speakerName}`}
+                        className="w-full h-auto rounded-[12px] object-cover block"
+                        loading="eager"
+                      />
                     </div>
-                    <div className="text-[#0f3d4c] font-semibold">{gift.giftSummary}</div>
+                  </LongPressZoomCard>
+                  <div className="mt-1.5 text-center">
+                    <div className="text-xs font-bold text-[#2a241c]">{chapter.speakerName}</div>
+                    <div className="text-[10px] citadel-sans text-[#6e604b]">
+                      {chapter.domainFaction} · 🔍長按放大
+                    </div>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('fourpanel')}
+                    className="mt-2 w-full max-w-[232px] py-1.5 px-2.5 rounded-xl border border-[#00829c]/60 bg-[#ecfeff] hover:bg-[#cffafe] text-[#006f85] text-[10.5px] citadel-sans font-bold cursor-pointer"
+                  >
+                    📖 展開本章 4 格漫畫頁（可下載 PNG）
+                  </button>
+                </div>
 
-                {/* 4. 實操行動按鈕列 */}
-                <div className="space-y-1.5 pt-0.5">
-                  <div className="text-[10.5px] citadel-sans font-bold text-[#8f6b28]">
-                    👆 本話實操目標：{chapter.practiceGoal}
+                {/* 漫畫對白 ＋ 差異一圖懂 ＋ 本話固定贈卡 ＋ 實操引導按鈕 */}
+                <div className="sm:col-span-7 space-y-2.5">
+                  {/* 1. 漫畫風格對話框 */}
+                  <div className="relative rounded-2xl border-2 border-[#2a241c] bg-[#fffdf8] p-3 shadow-[3px_3px_0_rgba(42,36,28,0.16)]">
+                    <div
+                      className="inline-block text-[9.5px] citadel-sans font-bold px-2 py-0.5 rounded-full mb-1 border"
+                      style={{
+                        color: chapter.frameColor,
+                        borderColor: `${chapter.frameColor}66`,
+                        backgroundColor: `${chapter.frameColor}12`,
+                      }}
+                    >
+                      💬 {chapter.speakerCode} · {chapter.subCaption}
+                    </div>
+                    <p className="text-[12.5px] leading-relaxed font-medium text-[#2a241c]">
+                      {chapter.comicLine}
+                    </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onStartPractice(chapter)}
-                      className="flex-1 min-w-[168px] py-2.5 px-3 rounded-xl border-2 border-[#006f85] bg-gradient-to-r from-[#00a8c6] to-[#006f85] text-white text-xs font-bold shadow cursor-pointer hover:brightness-105"
-                    >
-                      👆 帶我親手實操第 {chapter.stage} 話 →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleManualNext}
-                      className="py-2.5 px-3 rounded-xl border border-[#8f6b28] bg-gradient-to-r from-[#ebd49a] to-[#c9a14a] text-[#2a241c] text-xs citadel-sans font-bold cursor-pointer hover:brightness-95"
-                    >
-                      {chapter.stage < 6 ? '✓ 我懂了・領卡下話' : '👑 領壓軸卡畢業'}
-                    </button>
+
+                  {/* 2. 🔍 差異一圖懂（教到全功能都會、且懂差異為何！） */}
+                  <div className="rounded-xl border border-[#c9a14a] bg-[#fffdf7] p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#8f6b28]">
+                        🔍 本話核心差異一圖懂（為何這樣設計）
+                      </span>
+                      <span
+                        className={`text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded-full ${
+                          isCleared
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-400'
+                            : 'bg-amber-100 text-amber-900 border border-amber-400'
+                        }`}
+                      >
+                        {isCleared ? '已學會' : `第 ${chapter.stage}/6 話`}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {chapter.diffs.map((d) => (
+                        <div
+                          key={d.pair}
+                          className="rounded-lg bg-[#f6f0e2]/85 border border-[#c9a14a]/35 px-2.5 py-1.5 text-[11px] citadel-sans leading-snug"
+                        >
+                          <div className="font-bold text-[#2a241c]">{d.pair}</div>
+                          <div className="text-[#5e4d33] mt-0.5">{d.explain}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. 🎁 本話固定贈送基本卡牌（6 話完畢即湊齊完整一套牌＋免費 3 連抽！） */}
+                  {gift && (
+                    <div className="rounded-xl border border-[#00829c]/50 bg-[#ecfeff]/80 px-2.5 py-2 text-[11px] citadel-sans space-y-0.5">
+                      <div className="font-bold text-[#006f85]">
+                        🎁 學會本話即獲固定起手卡片（全 6 話畢業加贈免費 3 連抽實圖卡包！）：
+                      </div>
+                      <div className="text-[#0f3d4c] font-semibold">{gift.giftSummary}</div>
+                    </div>
+                  )}
+
+                  {/* 4. 實操行動按鈕列 */}
+                  <div className="space-y-1.5 pt-0.5">
+                    <div className="text-[10.5px] citadel-sans font-bold text-[#8f6b28]">
+                      👆 本話實操目標：{chapter.practiceGoal}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onStartPractice(chapter)}
+                        className="flex-1 min-w-[168px] py-2.5 px-3 rounded-xl border-2 border-[#006f85] bg-gradient-to-r from-[#00a8c6] to-[#006f85] text-white text-xs font-bold shadow cursor-pointer hover:brightness-105"
+                      >
+                        👆 帶我親手實操第 {chapter.stage} 話 →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleManualNext}
+                        className="py-2.5 px-3 rounded-xl border border-[#8f6b28] bg-gradient-to-r from-[#ebd49a] to-[#c9a14a] text-[#2a241c] text-xs citadel-sans font-bold cursor-pointer hover:brightness-95"
+                      >
+                        {chapter.stage < 6
+                          ? '✓ 我懂了・領卡下話'
+                          : state.onboardingBonusPackClaimed
+                            ? '🎁 重溫畢業 3 連抽'
+                            : '🎁 畢業免費 3 連抽！'}
+                      </button>
+                    </div>
+                    {state.onboardingCompleted && onOpenRewardPack && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenRewardPack();
+                        }}
+                        className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#d4af37] via-[#00a8c6] to-[#9333ea] text-white text-xs citadel-sans font-extrabold shadow cursor-pointer hover:brightness-110"
+                      >
+                        {state.onboardingBonusPackClaimed
+                          ? '🎴 再次開啟我的畢業 3 連抽實圖卡面'
+                          : '🎁 立即領取畢業大禮：免費 3 連抽實圖卡包！'}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
