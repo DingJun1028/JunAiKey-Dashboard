@@ -1,6 +1,6 @@
 -- =============================================================================
--- DRAFT Migration: 20261228000100_drop_duplicate_indexes_draft.sql
--- ⚠️ 核准門警告：本檔為「待人類核准之 Migration 草案」，尚未套用至 production。
+-- APPLIED Migration (prod version 20261228011347): 20261228000100_drop_duplicate_indexes_draft.sql
+-- 狀態：已確認套用至 Supabase production（achguefnmctyfprajdsl，version: 20261228011347）。
 --
 -- 來源：Supabase Performance Advisors (achguefnmctyfprajdsl)
 --       duplicate_index (count=6) 唯讀診斷結果。

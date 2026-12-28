@@ -1,9 +1,9 @@
 -- ============================================================================
--- DRAFT Migration: omniesggo_master user_id 欄位、owner RLS 與 RPC 對齊
+-- APPLIED Migration (prod version 20261227032803): omniesggo_master user_id 欄位、owner RLS 與 RPC 對齊
 -- 檔案位置: esggo-sync-worker/supabase/migrations/20261227000100_omniesggo_master_user_id_rls.sql
 --
 -- ⚠️ 核准門警告：
---   本檔為「待人類核准之 Migration 草案」，尚未套用至 Supabase production。
+--   狀態：已確認套用至 Supabase production（achguefnmctyfprajdsl，version: 20261227032803）。
 --   套用前請先確認：
 --     1. 已完成 production 備份／PITR 檢查點。
 --     2. 盤點既有 user_id IS NULL 資料列（目前已知約 4 筆），決定回填至指定
