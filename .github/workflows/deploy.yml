@@ -46,6 +46,14 @@ jobs:
         working-directory: esggo-sync-worker
         run: npm run schema:export && npm run schema:check
 
+      - name: Build Tailwind CSS
+        working-directory: esggo-sync-worker
+        run: npm run build:css
+
+      - name: Build Vite React bundle
+        working-directory: esggo-sync-worker
+        run: npm run build:react
+
   deploy:
     name: Deploy Cloudflare Worker
     needs: verify
