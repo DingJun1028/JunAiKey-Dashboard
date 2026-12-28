@@ -60,3 +60,14 @@
 - **最後更新**：2026-12-28
 - **升級狀態**：未達門檻（使用 2/5，改進 1/2）
 - 改進紀錄：2026-12-28 — PR #37 於 `getProfileById` 補上 `try/catch` 防禦性降級，避免測試 mock 缺少 `sb.from` 或暫時性連線異常造成 `/api/saas/account` 回傳 500。
+
+### 歷史無關孤立分支的二元快速排除（`git merge-base` 快篩）
+- **解決的問題**：在歷經倉庫架構重組（如早期 `backend/` 結構遷移至 `esggo-sync-worker/`）之專案中，巡檢大量歷史遠端分支、Dependabot 舊分支或孤立分支時，若直接比對樹或嘗試 merge，會耗費不必要的下載與衝突計算開銷，甚至誤將不相容歷史併入。
+- **方案 / 倉庫**：`DingJun1028/JunAiKey-Dashboard`（`junaikey-branch-inspector`）
+- **用法**：巡檢前先針對候選分支執行 `git merge-base origin/main <branch>`；若指令返回非零退出碼（無共同祖先），直接歸類為無關歷史（unrelated history）並予以排除，跳過後續 `git merge-tree` 比對。
+- **限制**：僅適用於確認為孤立歷史分支之篩選；若分支是跨倉庫 fork 或需進行 `git merge --allow-unrelated-histories` 之特殊遷移情境，須經維護者人工確認。
+- **使用次數**：1
+- **改進次數**：0
+- **最後更新**：2026-12-28
+- **升級狀態**：未達門檻（使用 1/5，改進 0/2）
+
