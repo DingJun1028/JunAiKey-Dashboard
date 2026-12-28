@@ -119,7 +119,7 @@ for (const vp of [
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await withFrontendServer(async (baseUrl) => {
-      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('header, nav', { timeout: 10000 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflow).toBe(false);
@@ -142,7 +142,7 @@ for (const vp of [
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await withFrontendServer(async (baseUrl) => {
-      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
 
       // Close onboarding comic modal if open
@@ -334,7 +334,7 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
 
   await withFrontendServer(async (baseUrl) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
 
     // Unlock all tabs (onboardingCompleted: true) so Chronicle/OmniNote tab is directly accessible
@@ -347,7 +347,7 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
         window.localStorage.setItem('omnikey_rpg_app_v4', JSON.stringify(parsed));
       }
     });
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
 
     // Navigate to Chronicle / Second-Brain tab (index 5) -> OmniNote subtab
