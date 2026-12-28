@@ -441,3 +441,45 @@ test('OmniManga broadcasts manga_progress across tabs to SyncWorkbench', async (
     expect(pageErrors).toEqual([]);
   });
 });
+
+test('V3 dual-theme toggle persists and StarlightSummonGate keeps dark cosmic gradient', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
+    const shell = page.locator('.citadel-shell');
+    await expect(shell).toBeVisible({ timeout: 15000 });
+    await expect(shell).toHaveAttribute('data-theme', 'v3-light');
+
+    // Close onboarding comic modal if open
+    const closeOnboardingBtn = page.locator('[role="dialog"] button:has-text("✕"), [role="dialog"] button:has-text("稍後")').first();
+    if (await closeOnboardingBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await closeOnboardingBtn.click();
+    }
+
+    // Toggle to V1 dark mode and verify reload persistence
+    await page.getByRole('button', { name: '切換至 V1 深色夜幕模式' }).click();
+    await expect(shell).toHaveAttribute('data-theme', 'v1-dark');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(shell).toHaveAttribute('data-theme', 'v1-dark', { timeout: 15000 });
+
+    // Close onboarding modal again if shown after reload, then switch back to V3 light
+    if (await closeOnboardingBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await closeOnboardingBtn.click();
+    }
+    await page.getByRole('button', { name: '切換至 V3 暖象牙羊皮紙模式' }).click();
+    await expect(shell).toHaveAttribute('data-theme', 'v3-light');
+
+    // Open 聖典寶庫 -> 124 codex and verify StarlightSummonGate keeps its dark gradient
+    await page.locator('.citadel-bottom-nav button').nth(7).click();
+    await page.getByRole('button', { name: /124/ }).first().click();
+    const starlightPanel = page.locator('.citadel-panel.citadel-panel-dark').first();
+    await expect(starlightPanel).toBeVisible({ timeout: 10000 });
+    const bgImage = await starlightPanel.evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(bgImage).toContain('linear-gradient');
+
+    expect(pageErrors).toEqual([]);
+  });
+});
