@@ -60,7 +60,7 @@
 | **OmniManga 萬能漫畫** | `frontend/omnimanga.html` | 《萬能元鑰・始源》互動漫畫閱讀器（自動播放、翻頁音效），換話時廣播閱讀進度至主城 |
 | **Edge API** | `esggo-sync-worker/src/` | Hono 路由、Workers AI 推理、單表同步、RPG API；`/api/junaikey/*` 提供 JunAiKey 核心服務 |
 
-其他靜態頁：`ai-chat.html`（AI 對話測試頁）、`404.html`、`privacy.html`、`terms.html`、`robots.txt`、`sitemap.xml`、`manifest.json`、`art/`（英雄與精靈 WebP 立繪）、`cards/`（20 張 OmniCard_TCG 實繪 WebP 卡面）。
+其他靜態頁：`ai-chat.html`（AI 對話測試頁，已移除舊版 Tailwind v2 CDN 改用本地 `css/tailwind.css` 並對齊 V3 令牌）、`404.html`、`privacy.html`、`terms.html`、`robots.txt`、`sitemap.xml`、`manifest.json`、`art/`（英雄與精靈 WebP 立繪）、`cards/`（20 張 OmniCard_TCG 實繪 WebP 卡面）。
 
 ---
 
@@ -79,7 +79,7 @@
 | **萬能精靈 (`gennie`，中央主鍵)** | `Alt+5` | AI 聊天室：戰術雷達 4 快捷晶片（最佳策略／下一步／戰況結算／卡牌解析）、Workers AI SSE 串流、每則回覆「複製／轉任務／存智庫／銘刻」4 鍵行動列、進化階段 |
 | **萬能智庫 (`chronicle`)** | `Alt+6` | OmniNote 筆記編撰器（Workers AI 摘要潤飾 + `#OmniTag`）、第二大腦 RAG 問答、每日筆記 × 月曆 × 智慧提醒、主堡日誌 |
 | **英雄星盤 (`starchart`)** | `Alt+7` | HERO-01 荷米斯本命 60 技能三系星盤，以及雅典娜／機甲索爾／量子拉／天照大御神血誓雙星盤 |
-| **聖典寶庫 (`seals`)** | `Alt+8` | 子分頁 `runes`（6 格異界符文）、`codex`（星輝召喚門 + OmniCard_TCG 124 張正典收藏冊，含 **44 組四重無障礙編碼陣營框** `tcgFactionFrames.ts`／`FactionFrameBadge.tsx` 與雙版卡背）、`seals`（48 印記與無字天書 12 卷）、`archive`（知識卡與時空迴聲）、`citadel`（貨幣曲線與 10 大機制調諧） |
+| **聖典寶庫 (`seals`)** | `Alt+8` | 子分頁 `runes`（6 格異界符文）、`codex`（星輝召喚門 + OmniCard_TCG 124 張正典收藏冊，含 **44 組四重無障礙編碼陣營框** `tcgFactionFrames.ts`／`FactionFrameBadge.tsx`、canonical 正典卡框與雙版卡背、SVG 紋章徽記置於插畫下方，並支援 OmniUIX／RWDUIX 空間打磨）、`seals`（48 印記與無字天書 12 卷）、`archive`（知識卡與時空迴聲）、`citadel`（貨幣曲線與 10 大機制調諧） |
 | **系統中心 (`settings`)** | `Alt+9` | 熵減煉金與 Merkle Root (`SHA-256`) 驗證、世界觀鍛造、雙語（繁中／EN）與四重形態 (`Alt+F`)、SVG 圖示說明中心 (`IconGuideModal`)、Supabase 雲端模組 (`SupabaseCloudModal`) |
 
 ### 可收合卡片與 8 大貨幣狀態列
@@ -427,7 +427,11 @@ npm run verify:all
 
 > ⚠️ 執行檢查前**不可**執行 `npm run schema:baseline`，否則會覆蓋基線使相容性閘門失效。
 
-**E2E**（`e2e/smoke.spec.ts`，11 組測試定義，RWD 類依 mobile／tablet／desktop 視窗參數化展開）：API 驗證守衛（health／sync／rpg／gennie／saas）、`os.html` 與主城 RWD 無水平溢出、9 分頁萬能精靈聊天室流程、貨幣列與指令面板、戰報卡彈窗、OmniNote 知識分身閉環。
+**E2E**（`e2e/smoke.spec.ts`，共 17 項展開測試）：API 驗證守衛（health／sync／rpg／gennie／saas）、`os.html` 與主城 RWD 無水平溢出、9 分頁萬能精靈聊天室流程、貨幣列與指令面板、戰報卡彈窗、OmniNote 知識分身閉環。對已上線環境執行時可傳入 `E2E_BASE_URL`（設定後會自動跳過啟動本地 `wrangler dev`，且頁面等待改用 `domcontentloaded` 避免外部字體／CDN 逾時）：
+
+```bash
+E2E_BASE_URL=https://omniesggo-sync-worker.dingjunhong1028.workers.dev npm run test:e2e
+```
 
 ---
 
