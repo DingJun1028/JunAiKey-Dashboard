@@ -917,8 +917,8 @@ export function QuestsTab({
                 return (
                   <div
                     key={h.id}
-                    className={`citadel-panel flex items-center justify-between gap-2 border-l-4 ${
-                      doneToday ? 'border-l-[var(--gold-dark)]' : 'border-l-[var(--accent)]'
+                    className={`citadel-panel no-break-inside flex items-center justify-between gap-2 border ${
+                      doneToday ? 'border-[#B8860B]/65 bg-[#FFEFD7]/35' : 'border-[#C0C9C3]'
                     }`}
                   >
                     <div className="min-w-0">

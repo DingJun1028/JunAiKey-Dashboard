@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getPrimaryFactionFrame } from '../tcgFactionFrames';
+import { FactionFrameBadge } from './FactionFrameBadge';
 
 export interface ZoomableCardPayload {
   readonly code: string;
@@ -187,7 +189,7 @@ export function CardZoomLightbox() {
 
   if (!card) return null;
 
-  const accent = card.accentColor || '#c9a14a';
+  const accent = card.accentColor || (card.faction ? getPrimaryFactionFrame(card.faction).color : '#B8860B');
 
   return (
     <div
@@ -200,27 +202,28 @@ export function CardZoomLightbox() {
       <div
         className="w-full max-w-[356px] rounded-[26px] p-[6px] shadow-[0_28px_80px_rgba(0,0,0,0.72)] transition-transform animate-[fadeIn_0.18s_ease-out]"
         style={{
-          background: `linear-gradient(145deg, ${accent}, #f4df9b 48%, #7a5a1e)`,
+          background: `linear-gradient(145deg, ${accent}, #F5ECD7 48%, #8C6408)`,
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="rounded-[21px] border-2 bg-[#f7f0df] overflow-hidden flex flex-col max-h-[88svh]"
+          className="rounded-[21px] border-2 bg-[#FFFDF8] overflow-hidden flex flex-col max-h-[88svh]"
           style={{ borderColor: accent }}
         >
-          {/* 頂部卡號・稀有度・神域列 */}
+          {/* 頂部卡號・四重編碼陣營徽記・稀有度列 */}
           <div
             className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-white"
             style={{
               background: `linear-gradient(135deg, #1b1712 0%, ${accent} 100%)`,
             }}
           >
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+              {card.faction && <FactionFrameBadge faction={card.faction} compact />}
               <span className="text-[10.5px] citadel-sans font-bold tracking-wider px-2 py-0.5 rounded-full bg-black/35 border border-white/25">
                 {card.code}
               </span>
               {card.rarity && (
-                <span className="text-[10px] citadel-sans font-extrabold px-1.5 py-0.5 rounded-full bg-[#ebd49a] text-[#2a241c]">
+                <span className="text-[10px] citadel-sans font-extrabold px-1.5 py-0.5 rounded-full bg-[#FFEFD7] text-[#2a241c]">
                   {card.rarity}
                 </span>
               )}

@@ -310,8 +310,8 @@ export function OtherworldRunesTab({
             return (
               <div
                 key={rune.id}
-                className={`citadel-panel space-y-2 border-l-4 transition ${
-                  socketed ? 'bg-[#fffdf7]' : 'opacity-90'
+                className={`citadel-panel no-break-inside space-y-2 border transition ${
+                  socketed ? 'bg-[#FFFDF8] border-[#B8860B]/60' : 'border-[#C0C9C3] opacity-90'
                 }`}
                 style={{ borderLeftColor: socketed ? rune.accentColor : 'var(--border-line)' }}
               >

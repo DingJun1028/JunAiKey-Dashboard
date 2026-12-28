@@ -171,7 +171,7 @@ export function UniqueDeckCard({
                 key={s.id}
                 className="rounded-lg bg-[rgba(236,226,204,0.45)] border border-[var(--border-line)] px-2 py-1.5 flex items-center justify-between gap-2"
               >
-                <div className="text-[11px] citadel-sans text-[var(--ink)] leading-snug line-clamp-2 flex-1">
+                <div className="text-[11px] citadel-sans text-[var(--ink)] leading-relaxed break-words flex-1">
                   {s.text}
                 </div>
                 <div className="flex gap-1.5 shrink-0">
