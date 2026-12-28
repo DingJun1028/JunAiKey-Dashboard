@@ -49,3 +49,14 @@
 - **改進次數**：0
 - **最後更新**：2026-12-27
 - **升級狀態**：未達門檻（使用 1/5，改進 0/2）
+
+### Expand-and-Contract 零停機欄位回退（`42703`/`PGRST204` + `try/catch`）
+- **解決的問題**：在 Supabase schema 新增可選欄位（如 `user_id`、`membership_tier`、`membership_status`）時，若程式碼比 production migration 先部署（或測試 mock 未實作 `.from()`），會觸發 `42703` / `PGRST202` / `PGRST204` 或例外導致 API 500。
+- **方案 / 倉庫**：`DingJun1028/JunAiKey-Dashboard`（PR #23、PR #37）
+- **用法**：讀寫新欄位時先執行完整查詢；若捕捉到 `42703`、`PGRST202` 或 `PGRST204`（欄位／RPC 尚未存在），自動回退至舊欄位集合或預設安全值（例如 `free` / `active`），並於非關鍵讀取端點以 `try/catch` 防禦性降級，確保 PR 合併順序與正式環境 migration 完全解耦。
+- **限制**：僅適用於具安全預設值的可選／擴充欄位；涉及強制權限隔離或不可缺欄位仍須在 migration 套用後移除舊回退路徑，並搭配 trigger + 欄位權限防止提權。
+- **使用次數**：2
+- **改進次數**：1
+- **最後更新**：2026-12-28
+- **升級狀態**：未達門檻（使用 2/5，改進 1/2）
+- 改進紀錄：2026-12-28 — PR #37 於 `getProfileById` 補上 `try/catch` 防禦性降級，避免測試 mock 缺少 `sb.from` 或暫時性連線異常造成 `/api/saas/account` 回傳 500。
