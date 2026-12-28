@@ -450,25 +450,46 @@ export function TcgCodex124Tab({
                         loading="lazy"
                         className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                       />
-                      <span className="absolute top-1 left-1 inline-flex items-center gap-1">
-                        <FactionFrameBadge faction={card.faction} compact />
-                        <span className="px-1.5 py-0.5 rounded bg-black/70 text-[#ebd49a] text-[9px] font-mono font-bold">
-                          {card.id}
-                        </span>
-                      </span>
-                      <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-[#2a241c]/85 text-white text-[9px] citadel-sans font-bold">
-                        {card.rarity}
-                      </span>
-                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-cyan-200 text-[8.5px] citadel-sans font-bold">
-                        {hasRealArt ? '原畫' : '紋章'} · 費{card.manaCost}
-                      </span>
-                      {owned && (
-                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#00362A]/95 text-[#FFF9ED] text-[8.5px] citadel-sans font-bold">
-                          ✓ 已收錄
-                        </span>
+                      {hasRealArt && (
+                        <>
+                          <span className="absolute top-1 left-1 inline-flex items-center gap-1">
+                            <FactionFrameBadge faction={card.faction} compact />
+                            <span className="px-1.5 py-0.5 rounded bg-black/70 text-[#ebd49a] text-[9px] font-mono font-bold">
+                              {card.id}
+                            </span>
+                          </span>
+                          <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-[#2a241c]/85 text-white text-[9px] citadel-sans font-bold">
+                            {card.rarity}
+                          </span>
+                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-cyan-200 text-[8.5px] citadel-sans font-bold">
+                            原畫 · 費{card.manaCost}
+                          </span>
+                          {owned && (
+                            <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#00362A]/95 text-[#FFF9ED] text-[8.5px] citadel-sans font-bold">
+                              ✓ 已收錄
+                            </span>
+                          )}
+                        </>
                       )}
                     </div>
-                    <div className="p-1.5 space-y-0.5">
+                    <div className="p-1.5 space-y-1">
+                      {!hasRealArt && (
+                        <div className="flex items-center justify-between gap-1 flex-wrap">
+                          <span className="inline-flex items-center gap-1">
+                            <FactionFrameBadge faction={card.faction} compact />
+                            <span className="text-[8.5px] font-mono font-bold text-[#673C2A] bg-[#FFEFD7] px-1 rounded">
+                              {card.id}
+                            </span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[8.5px] citadel-sans font-bold">
+                            <span className="px-1 rounded bg-[#2a241c] text-[#ebd49a]">{card.rarity}</span>
+                            <span className="text-[#006F85]">費{card.manaCost}</span>
+                            {owned && (
+                              <span className="px-1 rounded bg-[#00362A] text-[#FFF9ED]">✓</span>
+                            )}
+                          </span>
+                        </div>
+                      )}
                       <div className="text-[11px] font-bold text-[var(--ink)] leading-snug break-words">{card.name}</div>
                       <div className="flex items-start justify-between gap-1 text-[9.5px] citadel-sans text-[var(--ink-muted)]">
                         <span className="leading-snug break-words">{card.faction}</span>
