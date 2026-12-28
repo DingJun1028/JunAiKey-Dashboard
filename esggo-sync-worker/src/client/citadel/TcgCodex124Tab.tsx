@@ -11,6 +11,7 @@ import { formatCanonicalCardRef, getPrimaryFactionFrame } from '../tcgFactionFra
 import type { RpgAppState, StarlightSummonResultItem } from '../rpgStore';
 import { LongPressZoomCard, openCardZoom, type ZoomableCardPayload } from './CardZoomLightbox';
 import { FactionFrameBadge } from './FactionFrameBadge';
+import { OmniCardTcgFrame } from './OmniCardTcgFrame';
 import { StarlightSummonGate } from './StarlightSummonGate';
 
 const EXPANSIONS = ['ALL', 'DC01', 'DC02', 'DC03', 'DC04', 'DC05', 'NS01', 'EG01', 'TK01', 'OM01'] as const;
@@ -415,71 +416,33 @@ export function TcgCodex124Tab({
         </div>
 
         {viewMode === 'album' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[430px] overflow-y-auto pr-0.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 max-h-[62svh] overflow-y-auto pr-1 pb-1">
             {filtered.map((card) => {
               const owned = isCardOwnedInCollection(state.collection, card.id);
               const hasRealArt = hasDedicatedWebpArt(card.id);
               const zoomPayload = toZoomPayload(card);
-              const primaryFaction = getPrimaryFactionFrame(card.faction);
               return (
                 <LongPressZoomCard key={card.id} card={zoomPayload}>
-                  <div
-                    role="button"
-                    tabIndex={0}
+                  <OmniCardTcgFrame
+                    id={card.id}
+                    name={card.name}
+                    faction={card.faction}
+                    rarity={card.rarity}
+                    artUrl={getCardArtworkUrl(card)}
+                    manaCost={card.manaCost}
+                    attack={card.attack}
+                    health={card.health}
+                    artSourceLabel={hasRealArt ? '原畫' : '紋章'}
+                    statusBadge={owned ? '✓ 已收錄' : undefined}
+                    owned={owned}
+                    compact
                     onClick={() => setInspectedCard(card)}
                     onDoubleClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       openCardZoom(zoomPayload);
                     }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setInspectedCard(card);
-                      }
-                    }}
-                    style={owned ? { borderColor: primaryFaction.color } : undefined}
-                    className={`group no-break-inside rounded-xl border-2 overflow-hidden bg-[#FFFDF8] transition cursor-pointer shadow-sm hover:shadow-md rarity-${card.rarity} ${
-                      owned ? '' : 'border-[var(--border-line)] opacity-85 hover:opacity-100'
-                    }`}
-                  >
-                    <div className="relative aspect-[4/3] bg-[#1b1712] overflow-hidden">
-                      <img
-                        src={getCardArtworkUrl(card)}
-                        alt={card.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <span className="absolute top-1 left-1 inline-flex items-center gap-1">
-                        <FactionFrameBadge faction={card.faction} compact />
-                        <span className="px-1.5 py-0.5 rounded bg-black/70 text-[#ebd49a] text-[9px] font-mono font-bold">
-                          {card.id}
-                        </span>
-                      </span>
-                      <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-[#2a241c]/85 text-white text-[9px] citadel-sans font-bold">
-                        {card.rarity}
-                      </span>
-                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-cyan-200 text-[8.5px] citadel-sans font-bold">
-                        {hasRealArt ? '原畫' : '紋章'} · 費{card.manaCost}
-                      </span>
-                      {owned && (
-                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#00362A]/95 text-[#FFF9ED] text-[8.5px] citadel-sans font-bold">
-                          ✓ 已收錄
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-1.5 space-y-0.5">
-                      <div className="text-[11px] font-bold text-[var(--ink)] leading-snug break-words">{card.name}</div>
-                      <div className="flex items-start justify-between gap-1 text-[9.5px] citadel-sans text-[var(--ink-muted)]">
-                        <span className="leading-snug break-words">{card.faction}</span>
-                        {card.attack !== null && card.health !== null && (
-                          <span className="font-bold text-[#006F85] shrink-0">
-                            {card.attack}/{card.health}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  />
                 </LongPressZoomCard>
               );
             })}

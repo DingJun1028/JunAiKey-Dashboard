@@ -1,8 +1,7 @@
 import type { StarlightSummonResultItem } from '../rpgStore';
 import { getCardArtworkUrl, getCardDetailedDossier } from '../tcgCardArtwork';
-import { getPrimaryFactionFrame } from '../tcgFactionFrames';
 import { LongPressZoomCard, openCardZoom } from './CardZoomLightbox';
-import { FactionFrameBadge } from './FactionFrameBadge';
+import { OmniCardTcgFrame } from './OmniCardTcgFrame';
 
 interface StarlightSummonGateProps {
   readonly starlight: number;
@@ -31,7 +30,7 @@ export function StarlightSummonGate({
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="px-2 py-1 rounded-full bg-black/40 border border-cyan-400/40 text-[10.5px] citadel-sans font-bold text-amber-200">
+          <div className="px-2 py-1 rounded-full bg-black/40 border border-cyan-400/40 text-[10.5px] citadel-sans font-bold text-amber-200 tabular-nums">
             ✦ 星輝 {starlight} / 9
           </div>
           {onTransmuteStarlight && starlight < 9 && (
@@ -71,7 +70,7 @@ export function StarlightSummonGate({
           type="button"
           disabled={starlight < 1}
           onClick={() => onSummon(1)}
-          className="px-2.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/20 hover:bg-cyan-500/35 disabled:opacity-40 text-cyan-100 text-[11px] citadel-sans font-bold cursor-pointer transition"
+          className="min-h-[38px] px-2.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/20 hover:bg-cyan-500/35 disabled:opacity-40 text-cyan-100 text-[11px] citadel-sans font-bold cursor-pointer transition"
         >
           ✨ 單次召喚 (1 星輝)
         </button>
@@ -79,20 +78,26 @@ export function StarlightSummonGate({
           type="button"
           disabled={starlight < 3}
           onClick={() => onSummon(3)}
-          className="px-2.5 py-2 rounded-xl border border-amber-400/70 bg-gradient-to-r from-amber-500/30 to-cyan-500/30 hover:from-amber-500/45 hover:to-cyan-500/45 disabled:opacity-40 text-amber-100 text-[11px] citadel-sans font-bold cursor-pointer transition"
+          className="min-h-[38px] px-2.5 py-2 rounded-xl border border-amber-400/70 bg-gradient-to-r from-amber-500/30 to-cyan-500/30 hover:from-amber-500/45 hover:to-cyan-500/45 disabled:opacity-40 text-amber-100 text-[11px] citadel-sans font-bold cursor-pointer transition"
         >
           🌟 三連儀式 (3 星輝·保底SR+)
         </button>
       </div>
 
-      {/* 本次召喚結果展示（支援點兩下放大檢視） */}
+      {/* 本次召喚結果展示（使用 OmniCard_TCG 正典卡框，支援點兩下放大檢視） */}
       {lastSummoned.length > 0 && (
-        <div className="space-y-1.5 pt-1 border-t border-white/15">
+        <div className="space-y-2 pt-2 border-t border-white/15">
           <div className="flex items-center justify-between text-[10px] citadel-sans text-cyan-200/90">
             <span>🎴 本次召喚顯現（點兩下或長按放大卡面）</span>
-            <span>共 {lastSummoned.length} 張</span>
+            <span className="tabular-nums">共 {lastSummoned.length} 張</span>
           </div>
-          <div className={`grid gap-2 ${lastSummoned.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
+          <div
+            className={`grid gap-3 ${
+              lastSummoned.length === 1
+                ? 'grid-cols-1 max-w-[240px] mx-auto'
+                : 'grid-cols-1 sm:grid-cols-3'
+            }`}
+          >
             {lastSummoned.map((entry, idx) => {
               const { card, isNew, bonusShards } = entry;
               const dossier = getCardDetailedDossier(card);
@@ -119,46 +124,28 @@ export function StarlightSummonGate({
                 backgroundLore: dossier.backgroundStory,
                 ownedLabel: isNew ? '✨ 新收錄！' : `重複轉化 +${bonusShards} 碎片`,
               };
-              const primaryFaction = getPrimaryFactionFrame(card.faction);
               return (
                 <LongPressZoomCard key={`${card.id}-${idx}`} card={payload}>
-                  <div
-                    role="button"
-                    tabIndex={0}
+                  <OmniCardTcgFrame
+                    id={card.id}
+                    name={card.name}
+                    faction={card.faction}
+                    rarity={card.rarity}
+                    artUrl={getCardArtworkUrl(card)}
+                    manaCost={card.manaCost}
+                    attack={card.attack}
+                    health={card.health}
+                    statusBadge={isNew ? 'NEW' : `+${bonusShards}✦`}
+                    owned={isNew}
+                    darkSurface
+                    compact
+                    onClick={() => openCardZoom(payload)}
                     onDoubleClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       openCardZoom(payload);
                     }}
-                    onClick={() => openCardZoom(payload)}
-                    style={{ borderColor: primaryFaction.color }}
-                    className={`no-break-inside rounded-xl border-2 overflow-hidden bg-[#181410] cursor-pointer transition hover:scale-[1.02] rarity-${card.rarity}`}
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden">
-                      <img
-                        src={getCardArtworkUrl(card)}
-                        alt={card.name}
-                        className="w-full h-full object-cover object-top"
-                      />
-                      <span className="absolute top-1 left-1 inline-flex items-center gap-1">
-                        <FactionFrameBadge faction={card.faction} compact />
-                        <span className="px-1 py-0.5 rounded bg-black/75 text-[#ebd49a] text-[8.5px] font-mono font-bold">
-                          {card.rarity}
-                        </span>
-                      </span>
-                      <span
-                        className={`absolute top-1 right-1 px-1 py-0.5 rounded text-[8.5px] citadel-sans font-bold ${
-                          isNew ? 'bg-[#00362A] text-[#FFF9ED]' : 'bg-amber-500/90 text-black'
-                        }`}
-                      >
-                        {isNew ? 'NEW' : `+${bonusShards}✦`}
-                      </span>
-                    </div>
-                    <div className="p-1.5 text-center">
-                      <div className="text-[10.5px] font-bold text-[#f8fafc] leading-snug break-words">{card.name}</div>
-                      <div className="text-[9px] font-mono text-cyan-300/80 break-words">{card.id}</div>
-                    </div>
-                  </div>
+                  />
                 </LongPressZoomCard>
               );
             })}

@@ -209,7 +209,7 @@ export function UniqueDeckCard({
           <span className="text-xs font-bold text-[var(--gold-dark)]">❖ 12 大元素共振矩陣</span>
           <span className="text-[9.5px] citadel-sans text-[var(--ink-muted)]">滿 3 枚點擊合成</span>
         </div>
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
           {OMNI_12_ELEMENTS.map((el) => {
             const count = state.elements[el.id] ?? 0;
             const ready = count >= 3;
