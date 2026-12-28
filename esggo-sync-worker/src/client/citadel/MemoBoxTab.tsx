@@ -572,9 +572,9 @@ export function MemoBoxTab({
                 className="rounded-xl border border-[var(--border-line)] bg-[#fffef9] p-2.5 flex flex-col justify-between gap-1.5"
               >
                 <div>
-                  <div className="text-xs font-bold text-[#2a241c] line-clamp-2">{m.title}</div>
+                  <div className="text-xs font-bold text-[#2a241c] leading-snug break-words">{m.title}</div>
                   {m.content && (
-                    <p className="text-[10.5px] citadel-sans text-[var(--ink-muted)] mt-1 line-clamp-3 whitespace-pre-line">
+                    <p className="text-[10.5px] citadel-sans text-[var(--ink-muted)] mt-1 leading-relaxed break-words whitespace-pre-line">
                       {m.content}
                     </p>
                   )}

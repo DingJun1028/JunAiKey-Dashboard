@@ -1,6 +1,8 @@
 import type { StarlightSummonResultItem } from '../rpgStore';
 import { getCardArtworkUrl, getCardDetailedDossier } from '../tcgCardArtwork';
+import { getPrimaryFactionFrame } from '../tcgFactionFrames';
 import { LongPressZoomCard, openCardZoom } from './CardZoomLightbox';
+import { FactionFrameBadge } from './FactionFrameBadge';
 
 interface StarlightSummonGateProps {
   readonly starlight: number;
@@ -117,6 +119,7 @@ export function StarlightSummonGate({
                 backgroundLore: dossier.backgroundStory,
                 ownedLabel: isNew ? '✨ 新收錄！' : `重複轉化 +${bonusShards} 碎片`,
               };
+              const primaryFaction = getPrimaryFactionFrame(card.faction);
               return (
                 <LongPressZoomCard key={`${card.id}-${idx}`} card={payload}>
                   <div
@@ -128,7 +131,8 @@ export function StarlightSummonGate({
                       openCardZoom(payload);
                     }}
                     onClick={() => openCardZoom(payload)}
-                    className={`rounded-xl border-2 overflow-hidden bg-[#181410] cursor-pointer transition hover:scale-[1.02] rarity-${card.rarity}`}
+                    style={{ borderColor: primaryFaction.color }}
+                    className={`no-break-inside rounded-xl border-2 overflow-hidden bg-[#181410] cursor-pointer transition hover:scale-[1.02] rarity-${card.rarity}`}
                   >
                     <div className="relative aspect-[4/3] overflow-hidden">
                       <img
@@ -136,20 +140,23 @@ export function StarlightSummonGate({
                         alt={card.name}
                         className="w-full h-full object-cover object-top"
                       />
-                      <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/75 text-[#ebd49a] text-[8.5px] font-mono font-bold">
-                        {card.rarity}
+                      <span className="absolute top-1 left-1 inline-flex items-center gap-1">
+                        <FactionFrameBadge faction={card.faction} compact />
+                        <span className="px-1 py-0.5 rounded bg-black/75 text-[#ebd49a] text-[8.5px] font-mono font-bold">
+                          {card.rarity}
+                        </span>
                       </span>
                       <span
                         className={`absolute top-1 right-1 px-1 py-0.5 rounded text-[8.5px] citadel-sans font-bold ${
-                          isNew ? 'bg-emerald-500 text-white' : 'bg-amber-500/90 text-black'
+                          isNew ? 'bg-[#00362A] text-[#FFF9ED]' : 'bg-amber-500/90 text-black'
                         }`}
                       >
                         {isNew ? 'NEW' : `+${bonusShards}✦`}
                       </span>
                     </div>
                     <div className="p-1.5 text-center">
-                      <div className="text-[10.5px] font-bold text-[#f8fafc] truncate">{card.name}</div>
-                      <div className="text-[9px] font-mono text-cyan-300/80">{card.id}</div>
+                      <div className="text-[10.5px] font-bold text-[#f8fafc] leading-snug break-words">{card.name}</div>
+                      <div className="text-[9px] font-mono text-cyan-300/80 break-words">{card.id}</div>
                     </div>
                   </div>
                 </LongPressZoomCard>

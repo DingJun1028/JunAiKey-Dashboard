@@ -3911,17 +3911,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                             <button
                               type="button"
                               onClick={() => showToast(`${card.glyph} ${card.name}：${card.realityEffectDesc}（長按放大卡面）`)}
-                              className={`w-full rounded-lg border p-1.5 text-center cursor-pointer ${
+                              className={`w-full no-break-inside rounded-lg border p-1.5 text-center cursor-pointer ${
                                 used
                                   ? 'opacity-40 grayscale border-[var(--border-line)] bg-[#ece2cc]'
-                                  : 'tcg-foil-card border-[var(--gold-dark)] bg-gradient-to-b from-[#fffdf8] to-[#efe3c4]'
+                                  : 'tcg-foil-card border-[#B8860B] bg-gradient-to-b from-[#FFFDF8] to-[#F5ECD7]'
                               }`}
                             >
                               <div className="text-sm leading-none">{card.glyph}</div>
-                              <div className="text-[9.5px] citadel-sans font-bold text-[var(--ink)] mt-1 line-clamp-1">
+                              <div className="text-[9.5px] citadel-sans font-bold text-[var(--ink)] mt-1 leading-snug break-words">
                                 {card.name.split('·')[0]}
                               </div>
-                              <div className="text-[8.5px] citadel-sans text-[var(--accent-dark)] mt-0.5 line-clamp-1">
+                              <div className="text-[8.5px] citadel-sans text-[#006F85] mt-0.5 leading-snug break-words">
                                 {used ? '已使用' : card.realityActionLabel.split('・')[0]}
                               </div>
                             </button>

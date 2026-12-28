@@ -839,7 +839,7 @@ export function OmniNoteTab({
               const tagDraft = inlineTagInputs[note.id] ?? '';
 
               return (
-                <article key={note.id} className="citadel-panel space-y-2 border-l-4 border-l-[var(--accent)]">
+                <article key={note.id} className="citadel-panel no-break-inside space-y-2 border border-[#C0C9C3] ring-1 ring-inset ring-[#B8860B]/15">
                   <div className="flex justify-between items-start gap-2">
                     <div className="min-w-0">
                       <div className="text-[13px] font-bold text-[var(--ink)] leading-snug">

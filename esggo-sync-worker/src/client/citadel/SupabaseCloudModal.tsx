@@ -696,7 +696,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                             {item.star_seal || 'INT'}
                           </span>
                         </div>
-                        <p className="text-[10.5px] text-slate-400 line-clamp-2 mt-0.5">{item.content}</p>
+                        <p className="text-[10.5px] text-slate-400 leading-relaxed break-words mt-0.5">{item.content}</p>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {(item.tags ?? []).map((tag) => (
                             <span key={tag} className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-slate-800 text-cyan-300">

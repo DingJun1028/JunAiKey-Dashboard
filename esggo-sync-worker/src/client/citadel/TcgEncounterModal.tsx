@@ -217,7 +217,7 @@ export function TcgEncounterModal({
                   }}
                 >
                   <div
-                    className={`rounded-xl border-2 p-2.5 transition ${
+                    className={`no-break-inside rounded-xl border-2 p-2.5 transition ${
                       countered
                         ? 'border-[#16a34a] bg-gradient-to-br from-[#142a1e] to-[#0d1f15] text-[#f0fdf4]'
                         : obs.is_boss
@@ -225,9 +225,9 @@ export function TcgEncounterModal({
                           : 'border-[#991b1b] bg-gradient-to-br from-[#27222f] to-[#1a1621] text-[#f6f0e2]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-start justify-between gap-1">
                       <div
-                        className={`text-[11px] font-bold truncate ${
+                        className={`text-[11px] font-bold leading-snug break-words ${
                           countered ? 'text-[#86efac]' : obs.is_boss ? 'text-[#e9d5ff]' : 'text-[#fca5a5]'
                         }`}
                       >
@@ -240,7 +240,7 @@ export function TcgEncounterModal({
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] citadel-sans mt-1 leading-snug opacity-90 line-clamp-2">
+                    <p className="text-[10px] citadel-sans mt-1 leading-relaxed break-words opacity-90">
                       {countered && obs.counter_effect ? obs.counter_effect : obs.effect}
                     </p>
                   </div>
