@@ -1,9 +1,9 @@
 -- ============================================================================
--- DRAFT Migration: Storage RLS 收斂（omniesggo-assets 與 omni-citadel-vault）
+-- APPLIED Migration (prod versions 20261227041747 / 20261227043300): Storage RLS 收斂（omniesggo-assets 與 omni-citadel-vault）
 -- 檔案位置: esggo-sync-worker/supabase/migrations/20261227000300_storage_rls_hardening.sql
 --
 -- ⚠️ 核准門警告：
---   本檔為「待人類核准之 Migration 草案」，尚未套用至 Supabase production。
+--   狀態：已確認套用至 Supabase production（achguefnmctyfprajdsl，versions: 20261227041747 / 20261227043300）。
 --   來源：achguefnmctyfprajdsl (Omniesggo) storage.objects 唯讀稽核（4 個 bucket 目前皆為 0 筆物件）。
 --
 -- 修復內容（可逆、零資料異動）：
