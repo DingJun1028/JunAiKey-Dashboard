@@ -1,9 +1,9 @@
 -- ============================================================================
--- DRAFT Migration: Storage RLS InitPlan 效能與角色收斂
+-- APPLIED Migration (prod version 20261227044948): Storage RLS InitPlan 效能與角色收斂
 -- 檔案位置: esggo-sync-worker/supabase/migrations/20261227000400_storage_rls_initplan_perf.sql
 --
 -- ⚠️ 核准門警告：
---   本檔為「待人類核准之 Migration 草案」，尚未套用至 Supabase production。
+--   狀態：已確認套用至 Supabase production（achguefnmctyfprajdsl，version: 20261227044948）。
 --   來源：achguefnmctyfprajdsl (Omniesggo) storage.objects 唯讀稽核
 --   （20261227000300_storage_rls_hardening.sql 套用後，4 個 bucket 目前皆為 0 筆物件）。
 --

@@ -1,9 +1,9 @@
 -- ============================================================================
--- DRAFT Migration: Supabase Security Advisors 函式權限與 search_path 收斂
+-- APPLIED Migration (prod version 20261227035624): Supabase Security Advisors 函式權限與 search_path 收斂
 -- 檔案位置: esggo-sync-worker/supabase/migrations/20261227000200_security_advisor_hardening.sql
 --
 -- ⚠️ 核准門警告：
---   本檔為「待人類核准之 Migration 草案」，尚未套用至 Supabase production。
+--   狀態：已確認套用至 Supabase production（achguefnmctyfprajdsl，version: 20261227035624）。
 --   來源：achguefnmctyfprajdsl (Omniesggo) get_advisors(security) 唯讀稽核結果。
 --
 -- 涵蓋項目（零資料異動、可逆）：
