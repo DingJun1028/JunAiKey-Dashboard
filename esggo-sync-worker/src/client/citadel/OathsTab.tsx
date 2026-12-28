@@ -150,7 +150,7 @@ export function OathsTab({
           onClick={onOpenOrderLamp}
           className="w-full py-1.5 px-3 rounded-xl border border-[#c9a14a] bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#0f2454] text-[#fef3c7] text-[11px] citadel-sans font-bold shadow-sm flex items-center justify-between gap-2 cursor-pointer hover:brightness-110"
         >
-          <span className="truncate">🏮 雅典娜・秩序蕃茄燈（番茄鐘 × 正計時 × 白噪音）</span>
+          <span className="leading-snug break-words text-left">🏮 雅典娜・秩序蕃茄燈（番茄鐘 × 正計時 × 白噪音）</span>
           <span className="text-[10px] text-[#ebd49a] shrink-0">累積 {state.pomodoroCount} 輪 ›</span>
         </button>
       )}
