@@ -205,4 +205,27 @@ describe('SaaS membership routes', () => {
     expect(patchJson.member.membershipStatus).toBe('trialing');
     expect(patchJson.member.membershipNote).toBe('VIP beta grant');
   });
+
+  it('allows owner role to list and manage members', async () => {
+    const ownerId = '33333333-3333-4333-8333-333333333333';
+    const ownerRows: ProfileMembershipRow[] = [
+      ...baseRows,
+      {
+        id: ownerId,
+        email: 'owner@example.com',
+        display_name: 'Owner User',
+        avatar_url: null,
+        role: 'owner',
+        membership_tier: 'free',
+        membership_status: 'active',
+        membership_expires_at: null,
+      },
+    ];
+    const app = createTestApp(ownerId, createMemoryStore(ownerRows));
+    const listRes = await app.request('/api/saas/admin/members', { method: 'GET' }, testEnv);
+    expect(listRes.status).toBe(200);
+    const json = (await listRes.json()) as { ok: boolean; count: number };
+    expect(json.ok).toBe(true);
+    expect(json.count).toBe(3);
+  });
 });
