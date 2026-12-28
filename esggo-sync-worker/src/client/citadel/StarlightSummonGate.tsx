@@ -20,7 +20,7 @@ export function StarlightSummonGate({
   onTransmuteStarlight,
 }: StarlightSummonGateProps) {
   return (
-    <div className="citadel-panel space-y-2.5 border-2 border-cyan-500/60 bg-gradient-to-br from-[#0e1b26] via-[#132638] to-[#1d1829] text-[#f8fafc]">
+    <div className="citadel-panel citadel-panel-dark space-y-2.5 border-2 border-cyan-500/60 bg-gradient-to-br from-[#0e1b26] via-[#132638] to-[#1d1829] text-[#f8fafc]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-xs font-bold text-cyan-200 tracking-wide">
