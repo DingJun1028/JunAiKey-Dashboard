@@ -56,7 +56,7 @@
 | 介面 | 檔案 | 說明 |
 | :--- | :--- | :--- |
 | **主城 OmniCitadel** | `frontend/index.html` → `esggo-sync-worker/src/client/`（Vite 建置至 `frontend/dist/`） | 9 分頁 RPG 生產力工作台、萬能精靈 AI 聊天室、OmniCard_TCG、第二大腦 |
-| **junaikeyOS** | `frontend/os.html` | 視窗化桌面啟動器（可拖曳／縮放視窗、工作列、淺深色、雙語），內含 OmniGennie RPG 視窗與 SyncWorkbench |
+| **junaikeyOS** | `frontend/os.html` | 視窗化桌面啟動器（可拖曳／縮放視窗、工作列、淺深色、雙語），內含 OmniGennie RPG、SyncWorkbench 與 OmniManga 視窗啟動器，已改用本地 `css/tailwind.css` 與 `./sw.js` |
 | **OmniManga 萬能漫畫** | `frontend/omnimanga.html` | 《萬能元鑰・始源》互動漫畫閱讀器（自動播放、翻頁音效），換話時廣播閱讀進度至主城 |
 | **Edge API** | `esggo-sync-worker/src/` | Hono 路由、Workers AI 推理、單表同步、RPG API；`/api/junaikey/*` 提供 JunAiKey 核心服務 |
 
@@ -66,20 +66,20 @@
 
 ## OmniCitadel 主城功能總覽
 
-採 **新藝術主堡單頁聚焦介面（Art Nouveau Citadel）＋ 底部 9 分頁對稱導覽**（4 頁 + 中央「萬能精靈」+ 4 頁），搭配 **8 大貨幣可收合狀態列** 與 **`CollapsibleDeckCard` 折疊卡片系統**。行動版以 `dvh`／`svh` 安全高度實作單手操作，彈窗統一使用 `svh` 避免網址列伸縮造成裁切。所有模組可離線透過 `localStorage` + `IndexedDB` + Service Worker 運作，登入後與 Cloudflare Workers AI 及 Supabase 同步。
+採 **V3 融合版雙軌主題（預設 `data-theme="v3-light"` 暖象牙羊皮紙 `#FFF9ED`，可右上 `☀️/🌙` 切換回 `data-theme="v1-dark"` 深色聖殿，偏好存於 `localStorage['junaikey_ui_theme_v3']`）＋ 底部 9 分頁對稱導覽**（4 頁 + 中央「萬能精靈」+ 4 頁），搭配 **8 大貨幣可收合狀態列**、**`CollapsibleDeckCard` 折疊卡片系統** 與 **跨頁／列印不截斷規則**（`.no-break-inside`、`@media print`）。行動版以 `dvh`／`svh` 安全高度實作單手操作，彈窗統一使用 `svh` 避免網址列伸縮造成裁切。所有模組可離線透過 `localStorage` + `IndexedDB` + Service Worker 運作，登入後與 Cloudflare Workers AI 及 Supabase 同步。
 
 ### 九大對稱主導覽分頁（`Alt+1` ~ `Alt+9`）
 
 | 分頁 | 快捷鍵 | 功能 |
 | :--- | :--- | :--- |
-| **主堡中樞 (`hub`)** | `Alt+1` | 每日燈塔校準、連續天數倍率、英雄等級與五維 (`STR/INT/VIT/CHA/WIS`)、今日聚焦與神域總覽；新手導覽 6 話一頁式 4 格漫畫（支援 PNG 下載／儲存）與畢業免費 3 連抽獎勵包 (`OnboardingComicModal`／`OnboardingRewardModal`) |
+| **主堡中樞 (`hub`)** | `Alt+1` | 每日燈塔校準、連續天數倍率、英雄等級與五維 (`STR/INT/VIT/CHA/WIS`)、今日聚焦與神域總覽；新手導覽 6 話一頁式 4 格漫畫（支援 PNG 下載／儲存與四重編碼陣營框）及畢業免費 3 連抽獎勵包 (`OnboardingComicModal`／`OnboardingRewardModal`) |
 | **特急件 (`quests`)** | `Alt+2` | 艾森豪四象限 (`Q1`–`Q4`)、任務星盤印記自動偵測、每日習慣連鎖打卡、OmniCard_TCG 遭遇戰 (`TcgEncounterModal`，含被動協同徽章) |
 | **奉獻契約 (`oaths`)** | `Alt+3` | 承諾立約與兌現、冥河破緘儀式、公開見證分享與 5T 雜湊戰報卡 (`BattleReportCardModal`) |
 | **神域建設 (`domains`)** | `Alt+4` | 四大神域被動建築（奧林匹斯燈塔、瓦爾哈拉反應爐、星辰古國方尖碑、高天原千本鳥居）擴建與 8 小時離線巡航收割 |
 | **萬能精靈 (`gennie`，中央主鍵)** | `Alt+5` | AI 聊天室：戰術雷達 4 快捷晶片（最佳策略／下一步／戰況結算／卡牌解析）、Workers AI SSE 串流、每則回覆「複製／轉任務／存智庫／銘刻」4 鍵行動列、進化階段 |
 | **萬能智庫 (`chronicle`)** | `Alt+6` | OmniNote 筆記編撰器（Workers AI 摘要潤飾 + `#OmniTag`）、第二大腦 RAG 問答、每日筆記 × 月曆 × 智慧提醒、主堡日誌 |
 | **英雄星盤 (`starchart`)** | `Alt+7` | HERO-01 荷米斯本命 60 技能三系星盤，以及雅典娜／機甲索爾／量子拉／天照大御神血誓雙星盤 |
-| **聖典寶庫 (`seals`)** | `Alt+8` | 子分頁 `runes`（6 格異界符文）、`codex`（星輝召喚門 + OmniCard_TCG 124 張正典收藏冊）、`seals`（48 印記與無字天書 12 卷）、`archive`（知識卡與時空迴聲）、`citadel`（貨幣曲線與 10 大機制調諧） |
+| **聖典寶庫 (`seals`)** | `Alt+8` | 子分頁 `runes`（6 格異界符文）、`codex`（星輝召喚門 + OmniCard_TCG 124 張正典收藏冊，含 **44 組四重無障礙編碼陣營框** `tcgFactionFrames.ts`／`FactionFrameBadge.tsx` 與雙版卡背）、`seals`（48 印記與無字天書 12 卷）、`archive`（知識卡與時空迴聲）、`citadel`（貨幣曲線與 10 大機制調諧） |
 | **系統中心 (`settings`)** | `Alt+9` | 熵減煉金與 Merkle Root (`SHA-256`) 驗證、世界觀鍛造、雙語（繁中／EN）與四重形態 (`Alt+F`)、SVG 圖示說明中心 (`IconGuideModal`)、Supabase 雲端模組 (`SupabaseCloudModal`) |
 
 ### 可收合卡片與 8 大貨幣狀態列
@@ -242,7 +242,8 @@ scheduled Cron 0 16 * * *       ──► 每日熵減排程（UTC 16:00 = 台�
 | `GET` | `/api/junaikey/health`、`/cost`、`/capabilities` | 核心服務健康、AI 成本統計、能力清單 |
 | `GET` / `POST` | `/api/junaikey/modules`、`/modules/:moduleId` | 模組狀態查詢與觸發 |
 | `POST` / `GET` | `/api/junaikey/flow`、`/flow/:requestId` | 跨模組編排流程 |
-| `GET` | `/api/saas/plans`（公開）、`/api/saas/account`（需 JWT） | 方案與配額 |
+| `GET` | `/api/saas/plans`（公開）、`/api/saas/account`（需 JWT） | 方案、配額與會員狀態 |
+| `GET` / `PATCH` | `/api/saas/admin/members`、`/api/saas/admin/members/:memberId` | 會員升降級與狀態管理（限 `owner`／`admin` 角色） |
 | `POST` | `/api/logs/error` | 前端錯誤遙測（`ErrorLogReportSchema`） |
 
 ---
@@ -261,8 +262,9 @@ scheduled Cron 0 16 * * *       ──► 每日熵減排程（UTC 16:00 = 台�
 | `20261227000200_security_advisor_hardening.sql` | 6 個函式 `search_path` 固定與權限收斂 |
 | `20261227000300_storage_rls_hardening.sql` | Storage 政策強化 |
 | `20261227000400_storage_rls_initplan_perf.sql` | Storage 政策 `TO authenticated` + `(SELECT auth.uid())` InitPlan 優化 |
+| `20261227000500_membership_status_profiles.sql` | `profiles` 會員等級／狀態欄位、保護觸發器與 `TO authenticated` RLS 收斂 |
 
-`esggo-sync-worker/supabase/migration.sql` 為初始單表結構參考。Production 已套用上述 4 支（可用 Supabase `list_migrations` 核對）。
+`esggo-sync-worker/supabase/migration.sql` 為初始單表結構參考。Production 已套用上述 5 支（可用 Supabase `list_migrations` 核對）。
 
 ### Storage Buckets
 
@@ -502,6 +504,7 @@ npm run verify:all
 
 | 文件 | 內容 |
 | :--- | :--- |
+| [`docs/ART_STYLE_V1_VS_V2.md`](docs/ART_STYLE_V1_VS_V2.md) | V1／V2／V3 融合版美術風格比較與視覺規格 |
 | [`docs/ADVENTURER_MANUAL.md`](docs/ADVENTURER_MANUAL.md) | 冒險者手冊（玩家指南） |
 | [`docs/TUTORIAL.md`](docs/TUTORIAL.md) | 新手教學 |
 | [`docs/OMNIKEY_GAME_GUIDE_WHITEPAPER.md`](docs/OMNIKEY_GAME_GUIDE_WHITEPAPER.md) | 遊戲指南白皮書 |
