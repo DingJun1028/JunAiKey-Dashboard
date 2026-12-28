@@ -100,6 +100,10 @@ function normalizeStatus(value: unknown): MembershipStatus {
   return 'active';
 }
 
+export function isMembershipAdminRole(role: string | null | undefined): boolean {
+  return role === 'admin' || role === 'owner';
+}
+
 export function resolveEffectiveMembership(
   rawTier: unknown,
   rawStatus: unknown,
@@ -292,8 +296,8 @@ export function createSaasRouter<E extends SaasRouteEnv>(
     if (caller.error) {
       return c.json({ ok: false, error: { code: 'DB_ERROR', message: caller.error } }, 502);
     }
-    if (caller.data?.role !== 'admin') {
-      return c.json({ ok: false, error: { code: 'FORBIDDEN', message: 'Admin role required' } }, 403);
+    if (!isMembershipAdminRole(caller.data?.role)) {
+      return c.json({ ok: false, error: { code: 'FORBIDDEN', message: 'Admin or owner role required' } }, 403);
     }
 
     const limitParam = Number(c.req.query('limit') ?? 50);
@@ -350,8 +354,8 @@ export function createSaasRouter<E extends SaasRouteEnv>(
     if (caller.error) {
       return c.json({ ok: false, error: { code: 'DB_ERROR', message: caller.error } }, 502);
     }
-    if (caller.data?.role !== 'admin') {
-      return c.json({ ok: false, error: { code: 'FORBIDDEN', message: 'Admin role required' } }, 403);
+    if (!isMembershipAdminRole(caller.data?.role)) {
+      return c.json({ ok: false, error: { code: 'FORBIDDEN', message: 'Admin or owner role required' } }, 403);
     }
 
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;

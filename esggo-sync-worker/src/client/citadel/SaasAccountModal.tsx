@@ -151,7 +151,7 @@ export function SaasAccountModal({
             const json = (await accRes.json()) as { ok?: boolean; account?: SaasAccountInfo };
             if (active && json.ok && json.account) {
               setAccount(json.account);
-              if (json.account.role === 'admin') {
+              if (json.account.role === 'admin' || json.account.role === 'owner') {
                 void loadAdminMembers();
               } else {
                 setMembers([]);
@@ -265,9 +265,9 @@ export function SaasAccountModal({
                     {statusBadge.label}
                   </span>
                 )}
-                {account?.role === 'admin' && (
+                {(account?.role === 'admin' || account?.role === 'owner') && (
                   <span className="px-1.5 py-0.5 rounded-full bg-[var(--gold-dark)] text-white text-[9.5px] font-bold">
-                    ADMIN
+                    {account.role.toUpperCase()}
                   </span>
                 )}
               </div>
@@ -301,8 +301,8 @@ export function SaasAccountModal({
           </div>
         </div>
 
-        {/* Admin 會員狀態管理面板（僅 role=admin 顯示） */}
-        {account?.role === 'admin' && (
+        {/* Admin / Owner 會員狀態管理面板 */}
+        {(account?.role === 'admin' || account?.role === 'owner') && (
           <div className="rounded-xl border border-[var(--gold)] bg-white/90 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-bold text-[var(--ink)]">
@@ -330,8 +330,8 @@ export function SaasAccountModal({
                   <div className="min-w-0">
                     <div className="font-bold text-[var(--ink)] truncate">
                       {m.displayName || m.email || m.id.slice(0, 8)}
-                      {m.role === 'admin' && (
-                        <span className="ml-1.5 text-[9.5px] text-[var(--gold-dark)]">[admin]</span>
+                      {(m.role === 'admin' || m.role === 'owner') && (
+                        <span className="ml-1.5 text-[9.5px] text-[var(--gold-dark)]">[{m.role}]</span>
                       )}
                     </div>
                     <div className="text-[10px] text-[var(--ink-muted)] truncate">{m.email ?? m.id}</div>
