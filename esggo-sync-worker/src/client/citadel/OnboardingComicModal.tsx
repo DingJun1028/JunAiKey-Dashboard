@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ONBOARDING_CHAPTER_FIXED_CARDS, type RpgAppState } from '../rpgStore';
 import { getCatalogCardArtworkUrl, OMNI_SPRITE_GUIDE_ART } from '../tcgCardArtwork';
-import { getPrimaryFactionFrame } from '../tcgFactionFrames';
+import { getComicCardFaction, getPrimaryFactionFrame } from '../tcgFactionFrames';
 import { useSwipeNav } from '../useSwipeNav';
 import { LongPressZoomCard } from './CardZoomLightbox';
 import { FactionFrameBadge } from './FactionFrameBadge';
@@ -9,30 +9,6 @@ import {
   exportOnboardingComicPagePng,
   ONBOARDING_FOUR_PANEL_PAGES,
 } from './onboardingComicStripData';
-
-const COMIC_CARD_FACTION_MAP: Readonly<Record<string, string>> = {
-  'OMNI-CORE-01': '創世中樞',
-  'DC01-001': '光輝陣營',
-  'DC01-002': '光輝陣營',
-  'DC01-003': '光輝陣營',
-  'DC01-004': '光輝陣營',
-  'DC01-006': '光輝陣營',
-  'DC01-008': '光輝陣營',
-  'DC01-009': '光輝陣營',
-  'DC01-011': '秩序陣營',
-  'DC01-013': '秩序陣營',
-  'DC01-014': '秩序陣營',
-  'DC01-017': '日光陣營',
-  'DC01-023': '光輝陣營',
-  'DC01-032': '光輝陣營',
-  'DC01-033': '光輝陣營',
-  'DC05-003': '聖域陣營',
-  'OM01-002': '創世病毒',
-  'NS01-003': '瓦爾哈拉',
-  'EG01-001': '星辰古國',
-  'EG01-015': '光輝·跨界',
-  'TK01-001': '高天原幕府',
-};
 
 export interface ConceptDiffRow {
   readonly pair: string;
@@ -559,7 +535,7 @@ export const OnboardingComicModal: React.FC<OnboardingComicModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {stripMeta.panels.map((panel) => {
                     const artUrl = getCatalogCardArtworkUrl(panel.cardCode);
-                    const panelFaction = COMIC_CARD_FACTION_MAP[panel.cardCode] ?? '光輝陣營';
+                    const panelFaction = getComicCardFaction(panel.cardCode);
                     const primaryFaction = getPrimaryFactionFrame(panelFaction);
                     const posClass =
                       panel.focusCrop === 'top'
