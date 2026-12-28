@@ -242,10 +242,10 @@ export const CompanionPanel = memo(function CompanionPanel({
                   {gennieEvo.stageGlyph}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[var(--gold-dark)] truncate">
+                  <div className="text-xs font-bold text-[var(--gold-dark)] leading-snug break-words">
                     {locale === 'en' ? 'OmniGennie' : '萬能精靈'} · {wv.companionName}
                   </div>
-                  <div className="text-[10px] citadel-sans text-[var(--ink-muted)] truncate">
+                  <div className="text-[10px] citadel-sans text-[var(--ink-muted)] leading-snug break-words">
                     Lv.{gennieEvo.level} {gennieEvo.stageName} · {wv.companionTags.slice(0, 2).join(' ')}
                   </div>
                 </div>
@@ -406,7 +406,7 @@ export const CompanionPanel = memo(function CompanionPanel({
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[var(--gold-dark)] truncate">
+              <span className="text-xs font-bold text-[var(--gold-dark)] leading-snug break-words">
                 {hasBriefcaseSkin
                   ? locale === 'en'
                     ? '💼 Briefcase Focus Vault'
@@ -506,7 +506,7 @@ export const CompanionPanel = memo(function CompanionPanel({
           {/* 時空回音 */}
           <div className="citadel-panel !py-2 space-y-1 bg-gradient-to-r from-[#fffdf7] to-[rgba(235,212,154,0.3)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-[var(--gold-dark)] truncate">
+              <span className="text-[11px] font-bold text-[var(--gold-dark)] leading-snug break-words">
                 ⏳ {locale === 'en' ? 'Temporal Echo' : '時空回音'} · {echo.source}
               </span>
               <OmniIconButton
@@ -722,7 +722,7 @@ export const CompanionPanel = memo(function CompanionPanel({
                   className={`citadel-tab-btn !py-1.5 !text-[10.5px] ${state.worldviewId === item.id ? 'active' : ''}`}
                 >
                   <div>{item.companionGlyph}</div>
-                  <div className="truncate mt-0.5">{item.name.split('：')[0]?.split('・')[0]}</div>
+                  <div className="leading-snug break-words mt-0.5">{item.name.split('：')[0]?.split('・')[0]}</div>
                 </button>
               ))}
             </div>

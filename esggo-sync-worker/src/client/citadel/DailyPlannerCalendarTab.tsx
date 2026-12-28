@@ -566,13 +566,13 @@ export function DailyPlannerCalendarTab({
                     ✓
                   </button>
                   <div className="min-w-0">
-                    <div className={`text-xs font-bold truncate ${it.done ? 'line-through text-[var(--ink-muted)]' : 'text-[#2a241c]'}`}>
+                    <div className={`text-xs font-bold leading-snug break-words ${it.done ? 'line-through text-[var(--ink-muted)]' : 'text-[#2a241c]'}`}>
                       {it.kind === 'event' ? '📅 ' : '☑️ '}
                       {it.time ? <span className="text-[var(--accent-dark)] tabular-nums mr-1">{it.time}</span> : null}
                       {it.title}
                     </div>
                     {it.schedule && (
-                      <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] truncate">
+                      <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] leading-snug break-words">
                         {formatScheduleBadge(it.schedule)}
                       </div>
                     )}
@@ -673,7 +673,7 @@ export function DailyPlannerCalendarTab({
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className={`text-xs font-bold truncate ${r.done ? 'line-through text-[var(--ink-muted)]' : 'text-rose-950'}`}>
+                    <div className={`text-xs font-bold leading-snug break-words ${r.done ? 'line-through text-[var(--ink-muted)]' : 'text-rose-950'}`}>
                       🔔 <span className="tabular-nums text-rose-700 mr-1">{r.time}</span>
                       {r.title}
                     </div>
