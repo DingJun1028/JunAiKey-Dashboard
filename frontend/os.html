@@ -10,15 +10,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="junaikeyOS">
 <link rel="apple-touch-icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tailwind.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
-  :root { --bg:#0b1220; --surface:#111827; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --accent:#3b82f6; }
-  body.light { --bg:#f3f4f6; --surface:#ffffff; --border:#e5e7eb; --text:#111827; --muted:#6b7280; --accent:#2563eb; }
+  :root { --bg:#0b1220; --surface:#111827; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --accent:#00A8C6; }
+  body.light { --bg:#FFF9ED; --surface:#FAF3E5; --border:#C0C9C3; --text:#2A241C; --muted:#5C5040; --accent:#00362A; }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--text); }
+  html,body { margin:0; height:100%; overflow:hidden; font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--text); }
   .desktop { position:fixed; inset:0; background: radial-gradient(ellipse at top,#1e293b 0%,#0b1220 70%); transition:background .3s; }
-  body.light .desktop { background: radial-gradient(ellipse at top,#e0e7ff 0%,#f3f4f6 70%); }
+  body.light .desktop { background: radial-gradient(ellipse at top,rgba(184,134,11,0.12) 0%,#FFF9ED 70%); }
   .icon { width:76px; text-align:center; padding:8px 4px; border-radius:10px; cursor:pointer; user-select:none; }
   .icon:hover { background:rgba(255,255,255,.08); }
   body.light .icon:hover { background:rgba(0,0,0,.06); }

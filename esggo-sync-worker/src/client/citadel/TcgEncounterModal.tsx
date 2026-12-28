@@ -488,10 +488,10 @@ export function TcgEncounterModal({
                     onClick={() => onSummonCard('pick_strategy', card.id, distractionText)}
                     className="rounded-lg border border-[var(--border-line)] bg-[#fffdf7] hover:border-[var(--accent)] p-2 text-left cursor-pointer disabled:opacity-45"
                   >
-                    <div className="text-[11px] font-bold text-[#2a241c] truncate">
+                    <div className="text-[11px] font-bold text-[#2a241c] leading-snug break-words">
                       {card.glyph} {card.name.split('·')[0]}
                     </div>
-                    <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] truncate">
+                    <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] leading-snug break-words">
                       💎 {pickSummonCost} · {card.realityActionLabel.split('・')[0]}
                     </div>
                   </button>
@@ -506,7 +506,7 @@ export function TcgEncounterModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 text-[10.5px] citadel-sans bg-[#fffdf7] border border-[var(--gold)] rounded-lg px-2.5 py-1.5">
               <div className="min-w-0">
-                <div className="font-bold text-[#2a241c] truncate">
+                <div className="font-bold text-[#2a241c] leading-snug break-words">
                   🗝️ 荷米斯本命
                   {activeAlly
                     ? ` ＋ 🚩 ${activeAlly.glyph} ${activeAlly.shortName}化身`

@@ -650,10 +650,10 @@ export function IconGuideModal({
                         {f.sealChar}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-[11px] truncate">
+                        <div className="font-bold text-[11px] leading-snug break-words">
                           {f.heroCode} {f.heroName} ({f.cardCode} · {f.cardStats})
                         </div>
-                        <div className="text-[10px] text-[#6e604b] truncate">
+                        <div className="text-[10px] text-[#6e604b] leading-snug break-words">
                           {f.realmName}・{f.factionName} · {f.sealShape}/{f.framePattern} · {f.framePrimaryHex} · 信物：{f.relicToken}
                         </div>
                       </div>
