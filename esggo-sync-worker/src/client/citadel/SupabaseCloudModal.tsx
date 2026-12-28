@@ -410,10 +410,10 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
               <OmniSvgIcon name="icon-rune-sockets" size={16} />
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-emerald-200 truncate">
+              <h2 className="text-sm font-bold text-emerald-200 leading-snug break-words">
                 Supabase 免費層全應用中樞
               </h2>
-              <p className="text-[10px] text-slate-400 truncate">
+              <p className="text-[10px] text-slate-400 leading-snug break-words">
                 Omniesggo · {getDeviceLabel()} · {user ? user.email || '匿名訪客' : '本機離線優先'}
               </p>
             </div>
@@ -691,7 +691,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                     {brainResults.map((item) => (
                       <div key={item.id} className="rounded-lg border border-slate-800 bg-slate-950 p-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-100 truncate">{item.title}</span>
+                          <span className="font-bold text-slate-100 leading-snug break-words">{item.title}</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">
                             {item.star_seal || 'INT'}
                           </span>
