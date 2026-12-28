@@ -69,7 +69,12 @@ function main() {
   // Stage 3: Playwright E2E 實測（支援 --skip-e2e 快速無頭巡檢）
   let e2eOk = true;
   if (!SKIP_E2E) {
-    e2eOk = runStep('Stage 3 · Playwright E2E 實測 (test:e2e)', NPM_CMD, ['run', 'test:e2e']);
+    e2eOk = runStep('Stage 3 · Playwright E2E 實測 (test:e2e)', NPM_CMD, ['run', 'test:e2e'], {
+      env: {
+        E2E_BASE_URL:
+          process.env.E2E_BASE_URL ?? 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev',
+      },
+    });
   } else {
     process.stdout.write('\n[JUNAIKEY-LOOP] ↷ SKIP: Stage 3 · Playwright E2E（已指定 --skip-e2e）\n');
   }
