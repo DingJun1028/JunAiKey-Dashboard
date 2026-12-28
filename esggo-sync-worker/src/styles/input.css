@@ -1271,6 +1271,13 @@ body,
   box-shadow: 0 2px 8px rgba(42, 36, 28, 0.04);
 }
 
+/* 深色特化面板（如星輝召喚門）：高特異性 (0,2,0)，避免被基礎 .citadel-panel 的 background 簡寫覆蓋 */
+.citadel-panel.citadel-panel-dark {
+  background: linear-gradient(135deg, #0e1b26 0%, #132638 55%, #1d1829 100%);
+  border-color: rgba(6, 182, 212, 0.6);
+  color: #f8fafc;
+}
+
 .citadel-shell[data-theme="v3-light"] .citadel-btn-primary {
   background: #00362A;
   border-color: #00241C;
