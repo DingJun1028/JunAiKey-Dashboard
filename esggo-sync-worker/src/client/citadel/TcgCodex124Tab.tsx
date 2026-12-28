@@ -7,8 +7,10 @@ import {
   hasDedicatedWebpArt,
   isCardOwnedInCollection,
 } from '../tcgCardArtwork';
+import { formatCanonicalCardRef, getPrimaryFactionFrame } from '../tcgFactionFrames';
 import type { RpgAppState, StarlightSummonResultItem } from '../rpgStore';
 import { LongPressZoomCard, openCardZoom, type ZoomableCardPayload } from './CardZoomLightbox';
+import { FactionFrameBadge } from './FactionFrameBadge';
 import { StarlightSummonGate } from './StarlightSummonGate';
 
 const EXPANSIONS = ['ALL', 'DC01', 'DC02', 'DC03', 'DC04', 'DC05', 'NS01', 'EG01', 'TK01', 'OM01'] as const;
@@ -418,6 +420,7 @@ export function TcgCodex124Tab({
               const owned = isCardOwnedInCollection(state.collection, card.id);
               const hasRealArt = hasDedicatedWebpArt(card.id);
               const zoomPayload = toZoomPayload(card);
+              const primaryFaction = getPrimaryFactionFrame(card.faction);
               return (
                 <LongPressZoomCard key={card.id} card={zoomPayload}>
                   <div
@@ -435,8 +438,9 @@ export function TcgCodex124Tab({
                         setInspectedCard(card);
                       }
                     }}
-                    className={`group rounded-xl border-2 overflow-hidden bg-[#fffdf7] transition cursor-pointer shadow-sm hover:shadow-md rarity-${card.rarity} ${
-                      owned ? 'border-[var(--gold)]' : 'border-[var(--border-line)] opacity-85 hover:opacity-100'
+                    style={owned ? { borderColor: primaryFaction.color } : undefined}
+                    className={`group no-break-inside rounded-xl border-2 overflow-hidden bg-[#FFFDF8] transition cursor-pointer shadow-sm hover:shadow-md rarity-${card.rarity} ${
+                      owned ? '' : 'border-[var(--border-line)] opacity-85 hover:opacity-100'
                     }`}
                   >
                     <div className="relative aspect-[4/3] bg-[#1b1712] overflow-hidden">
@@ -446,8 +450,11 @@ export function TcgCodex124Tab({
                         loading="lazy"
                         className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                       />
-                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[#ebd49a] text-[9px] font-mono font-bold">
-                        {card.id}
+                      <span className="absolute top-1 left-1 inline-flex items-center gap-1">
+                        <FactionFrameBadge faction={card.faction} compact />
+                        <span className="px-1.5 py-0.5 rounded bg-black/70 text-[#ebd49a] text-[9px] font-mono font-bold">
+                          {card.id}
+                        </span>
                       </span>
                       <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-[#2a241c]/85 text-white text-[9px] citadel-sans font-bold">
                         {card.rarity}
@@ -456,17 +463,17 @@ export function TcgCodex124Tab({
                         {hasRealArt ? '原畫' : '紋章'} · 費{card.manaCost}
                       </span>
                       {owned && (
-                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[8.5px] citadel-sans font-bold">
+                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#00362A]/95 text-[#FFF9ED] text-[8.5px] citadel-sans font-bold">
                           ✓ 已收錄
                         </span>
                       )}
                     </div>
                     <div className="p-1.5 space-y-0.5">
-                      <div className="text-[11px] font-bold text-[var(--ink)] truncate">{card.name}</div>
-                      <div className="flex items-center justify-between text-[9.5px] citadel-sans text-[var(--ink-muted)]">
-                        <span className="truncate">{card.faction}</span>
+                      <div className="text-[11px] font-bold text-[var(--ink)] leading-snug break-words">{card.name}</div>
+                      <div className="flex items-start justify-between gap-1 text-[9.5px] citadel-sans text-[var(--ink-muted)]">
+                        <span className="leading-snug break-words">{card.faction}</span>
                         {card.attack !== null && card.health !== null && (
-                          <span className="font-bold text-[var(--accent-dark)] shrink-0">
+                          <span className="font-bold text-[#006F85] shrink-0">
                             {card.attack}/{card.health}
                           </span>
                         )}
@@ -481,6 +488,7 @@ export function TcgCodex124Tab({
           <div className="space-y-1.5 max-h-[380px] overflow-y-auto pr-0.5">
             {filtered.map((card) => {
               const zoomPayload = toZoomPayload(card);
+              const primaryFaction = getPrimaryFactionFrame(card.faction);
               return (
                 <LongPressZoomCard key={card.id} card={zoomPayload}>
                   <button
@@ -491,7 +499,8 @@ export function TcgCodex124Tab({
                       e.stopPropagation();
                       openCardZoom(zoomPayload);
                     }}
-                    className={`citadel-panel tcg-foil-card w-full text-left !py-2 space-y-1 border-l-4 rarity-${card.rarity} cursor-pointer flex items-start gap-2.5`}
+                    style={{ borderColor: primaryFaction.color }}
+                    className={`citadel-panel tcg-foil-card no-break-inside w-full text-left !py-2 space-y-1 !border-2 rarity-${card.rarity} cursor-pointer flex items-start gap-2.5`}
                   >
                     <img
                       src={getCardArtworkUrl(card)}
@@ -500,21 +509,24 @@ export function TcgCodex124Tab({
                       className="w-12 h-12 rounded-lg object-cover object-top border border-[var(--border-line)] shrink-0"
                     />
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-xs font-bold text-[var(--ink)] truncate">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-xs font-bold text-[var(--ink)] leading-snug break-words">
                           <span className="text-[10px] font-mono text-[var(--gold-dark)] mr-1">{card.id}</span>
                           {card.name}
                         </div>
-                        <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-[#f0e6d2] text-[var(--ink)] shrink-0">
+                        <span className="text-[9.5px] citadel-sans font-bold px-1.5 py-0.5 rounded bg-[#FFEFD7] text-[#673C2A] border border-[#B8860B]/40 shrink-0">
                           {card.rarity} · 費{card.manaCost}
                           {card.attack !== null && card.health !== null ? ` · ${card.attack}/${card.health}` : ''}
                         </span>
                       </div>
-                      <div className="text-[10px] citadel-sans text-[var(--accent-dark)]">
-                        {card.faction} · {card.cardType}
-                        {card.keywords.length > 0 ? ` · 【${card.keywords.join('】【')}】` : ''}
+                      <div className="flex items-center gap-1.5 flex-wrap text-[10px] citadel-sans text-[#006F85]">
+                        <FactionFrameBadge faction={card.faction} compact />
+                        <span>
+                          {card.faction} · {card.cardType}
+                          {card.keywords.length > 0 ? ` · 【${card.keywords.join('】【')}】` : ''}
+                        </span>
                       </div>
-                      <p className="text-[10.5px] citadel-sans text-[var(--ink)] leading-snug line-clamp-2">
+                      <p className="text-[10.5px] citadel-sans text-[var(--ink)] leading-relaxed break-words">
                         {card.rulesText}
                       </p>
                     </div>
@@ -526,7 +538,7 @@ export function TcgCodex124Tab({
         )}
       </div>
 
-      {/* 63×88 新藝術全息卡面詳覽彈窗（含原畫縮圖、詳細解說與背景資料） */}
+      {/* 63×88 V3 四重編碼陣營框全息卡面詳覽彈窗 */}
       {inspectedCard && inspectedDossier && (
         <div
           className="fixed inset-0 z-[136] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 citadel-fade"
@@ -536,19 +548,24 @@ export function TcgCodex124Tab({
           aria-label={`卡牌詳情 ${inspectedCard.name}`}
         >
           <div
-            className={`w-full max-w-[380px] max-h-[88svh] overflow-y-auto rounded-[22px] border-2 bg-gradient-to-b from-[#fbf7ec] via-[#f4ead4] to-[#e9d8b3] p-4 shadow-2xl space-y-3 rarity-${inspectedCard.rarity}`}
+            style={{ ['--faction-primary' as string]: getPrimaryFactionFrame(inspectedCard.faction).color }}
+            className={`v3-faction-card-frame w-full max-w-[380px] max-h-[88svh] overflow-y-auto rounded-[22px] p-4 shadow-2xl space-y-3 rarity-${inspectedCard.rarity}`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border-line)] pb-2">
-              <span className="text-[10px] font-mono font-bold text-[var(--gold-dark)]">
-                {inspectedCard.id} · {inspectedCard.expansion}
-              </span>
-              <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[#2a241c] text-[#ebd49a]">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-line)] pb-2 flex-wrap">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <FactionFrameBadge faction={inspectedCard.faction} showLabel />
+              </div>
+              <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[#00362A] text-[#FFF9ED] shrink-0">
                 {inspectedCard.rarity} · 費用 {inspectedCard.manaCost}
               </span>
             </div>
 
-            <div className="rounded-xl overflow-hidden border-2 border-[var(--gold)] bg-[#1b1712] aspect-[4/3]">
+            <div className="text-[10px] font-mono font-bold text-[#673C2A] bg-[#FFEFD7]/90 border border-[#B8860B]/40 rounded-lg px-2 py-1 break-words text-center">
+              {formatCanonicalCardRef(`courier:${inspectedCard.id}`, inspectedCard.name)}
+            </div>
+
+            <div className="rounded-xl overflow-hidden border-2 border-[#B8860B] bg-[#1b1712] aspect-[4/3]">
               <img
                 src={getCardArtworkUrl(inspectedCard)}
                 alt={inspectedCard.name}
@@ -557,12 +574,12 @@ export function TcgCodex124Tab({
             </div>
 
             <div className="text-center space-y-1">
-              <div className="text-[11px] citadel-sans font-bold text-[var(--accent-dark)]">
+              <div className="text-[11px] citadel-sans font-bold text-[#006F85]">
                 {inspectedCard.faction} · {inspectedCard.cardType}·{inspectedCard.subtype}
               </div>
-              <h3 className="text-lg font-bold text-[#2a241c] leading-snug">{inspectedCard.name}</h3>
+              <h3 className="text-lg font-bold text-[#2a241c] leading-snug break-words">{inspectedCard.name}</h3>
               {inspectedCard.attack !== null && inspectedCard.health !== null && (
-                <div className="inline-flex items-center gap-3 px-3 py-0.5 rounded-full bg-[#fffdf7] border border-[var(--gold)] text-xs font-bold citadel-sans text-[#2a241c]">
+                <div className="inline-flex items-center gap-3 px-3 py-0.5 rounded-full bg-[#fffdf7] border border-[#B8860B] text-xs font-bold citadel-sans text-[#2a241c]">
                   <span>⚔️ 攻 {inspectedCard.attack}</span>
                   <span>🛡️ 血 {inspectedCard.health}</span>
                 </div>

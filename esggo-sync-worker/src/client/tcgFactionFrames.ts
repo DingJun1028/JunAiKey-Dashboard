@@ -134,3 +134,32 @@ export function formatCanonicalCardRef(cardId: string, name?: string | null): st
   const label = name?.trim() ? ` ${name.trim()}` : '';
   return `${getPoolLabelForCardId(cardId)} ${code}${label}`;
 }
+
+/** 六話四格漫畫出場卡碼的正典陣營對照（供畫面與 PNG 匯出共用） */
+export const COMIC_CARD_FACTION_MAP: Readonly<Record<string, string>> = {
+  'OMNI-CORE-01': '創世中樞',
+  'DC01-001': '光輝陣營',
+  'DC01-002': '光輝陣營',
+  'DC01-003': '光輝陣營',
+  'DC01-004': '光輝陣營',
+  'DC01-006': '光輝陣營',
+  'DC01-008': '光輝陣營',
+  'DC01-009': '光輝陣營',
+  'DC01-011': '秩序陣營',
+  'DC01-013': '秩序陣營',
+  'DC01-014': '秩序陣營',
+  'DC01-017': '日光陣營',
+  'DC01-023': '光輝陣營',
+  'DC01-032': '光輝陣營',
+  'DC01-033': '光輝陣營',
+  'DC05-003': '聖域陣營',
+  'OM01-002': '創世病毒',
+  'NS01-003': '瓦爾哈拉',
+  'EG01-001': '星辰古國',
+  'EG01-015': '光輝·跨界',
+  'TK01-001': '高天原幕府',
+};
+
+export function getComicCardFaction(cardCode: string): string {
+  return COMIC_CARD_FACTION_MAP[cardCode] ?? '光輝陣營';
+}

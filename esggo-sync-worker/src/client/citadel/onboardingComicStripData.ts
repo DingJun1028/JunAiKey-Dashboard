@@ -1,4 +1,5 @@
 import { getCatalogCardArtworkUrl, OMNI_SPRITE_GUIDE_ART } from '../tcgCardArtwork';
+import { getComicCardFaction, getPrimaryFactionFrame, type FactionFrameSpec } from '../tcgFactionFrames';
 
 export interface ComicStripPanel {
   readonly panelNumber: 1 | 2 | 3 | 4;
@@ -711,10 +712,12 @@ export async function exportOnboardingComicPagePng(meta: ComicStripPageMeta): Pr
     ctx.fillStyle = '#ffffff';
     ctx.fillText(panel.sfx, px + panelW - sfxW - 2, py + 37);
 
-    // 卡牌出處標籤放在插畫底緣
-    ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
+    // 卡牌出處標籤放在插畫底緣（含 V3 正典四重編碼陣營徽記）
+    const panelFaction = getPrimaryFactionFrame(getComicCardFaction(panel.cardCode));
+    drawFactionBadgeOnCanvas(ctx, px + 14, py + artH - 33, 24, panelFaction);
+    ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
     ctx.font = '600 15px "Noto Sans TC", sans-serif';
-    ctx.fillText(`🎴 ${panel.cardLabel}`, px + 14, py + artH - 14);
+    ctx.fillText(panel.cardLabel, px + 46, py + artH - 15);
 
     // 中段對話區（自動撐滿同列高度，對白完整不壓圖）
     const dialogueZoneY = py + artH;
@@ -815,4 +818,66 @@ export async function exportOnboardingComicPagePng(meta: ComicStripPageMeta): Pr
   a.click();
   document.body.removeChild(a);
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/** 在匯出 PNG 的 Canvas 上繪製 V3 正典四重編碼陣營徽記（框形＋主色＋#F7F0DC 底＋徽記字） */
+function drawFactionBadgeOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  spec: FactionFrameSpec
+): void {
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const r = size / 2 - 1;
+
+  ctx.save();
+  ctx.beginPath();
+  if (spec.shape === 'circle') {
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  } else if (spec.shape === 'diamond') {
+    ctx.moveTo(cx, y + 1);
+    ctx.lineTo(x + size - 1, cy);
+    ctx.lineTo(cx, y + size - 1);
+    ctx.lineTo(x + 1, cy);
+    ctx.closePath();
+  } else if (spec.shape === 'hex') {
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI / 3) * i - Math.PI / 2;
+      const hx = cx + r * Math.cos(angle);
+      const hy = cy + r * Math.sin(angle);
+      if (i === 0) ctx.moveTo(hx, hy);
+      else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
+  } else if (spec.shape === 'arch') {
+    ctx.moveTo(x + 2, y + size - 2);
+    ctx.lineTo(x + 2, cy);
+    ctx.arc(cx, cy, r - 1, Math.PI, 0, false);
+    ctx.lineTo(x + size - 2, y + size - 2);
+    ctx.closePath();
+  } else if (spec.shape === 'shield') {
+    ctx.moveTo(x + 2, y + 2);
+    ctx.lineTo(x + size - 2, y + 2);
+    ctx.lineTo(x + size - 2, cy + 1);
+    ctx.quadraticCurveTo(x + size - 2, y + size - 2, cx, y + size - 1);
+    ctx.quadraticCurveTo(x + 2, y + size - 2, x + 2, cy + 1);
+    ctx.closePath();
+  } else {
+    ctx.rect(x + 2, y + 2, size - 4, size - 4);
+  }
+
+  ctx.fillStyle = '#F7F0DC';
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = spec.color;
+  ctx.stroke();
+
+  ctx.fillStyle = '#1F1A14';
+  ctx.font = `bold ${Math.round(size * 0.54)}px "Noto Serif TC", Georgia, serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(spec.glyph, cx, cy + 0.5);
+  ctx.restore();
 }
