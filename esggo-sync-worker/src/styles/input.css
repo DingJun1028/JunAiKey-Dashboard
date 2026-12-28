@@ -1265,7 +1265,7 @@ body,
 }
 
 /* V3 羊皮紙亮色模式：內部面板與按鈕語意統一 */
-.citadel-shell[data-theme="v3-light"] .citadel-panel {
+.citadel-shell[data-theme="v3-light"] .citadel-panel:not(.citadel-panel-dark) {
   background: #FFFFFF;
   border: 1px solid #C0C9C3;
   box-shadow: 0 2px 8px rgba(42, 36, 28, 0.04);
