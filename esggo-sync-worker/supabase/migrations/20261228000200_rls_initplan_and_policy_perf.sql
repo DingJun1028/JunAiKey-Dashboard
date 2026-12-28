@@ -9,6 +9,11 @@
 --            visibility = 'public' or rpg_community_posts_read).
 -- =============================================================================
 
+SET lock_timeout = '5s';
+SET statement_timeout = '30s';
+
+BEGIN;
+
 -- ---- 1. organization_members: split FOR ALL to eliminate 12 multiple_permissive_policies ----
 DROP POLICY IF EXISTS org_members_select ON public.organization_members;
 DROP POLICY IF EXISTS org_members_self_delete ON public.organization_members;
@@ -173,3 +178,5 @@ DROP POLICY IF EXISTS rpg_community_posts_delete_own ON public.rpg_community_pos
 CREATE POLICY rpg_community_posts_delete_own ON public.rpg_community_posts FOR DELETE TO authenticated USING ((SELECT auth.uid()) = user_id);
 DROP POLICY IF EXISTS rpg_community_posts_own ON public.rpg_community_posts;
 CREATE POLICY rpg_community_posts_own ON public.rpg_community_posts FOR INSERT TO authenticated WITH CHECK ((SELECT auth.uid()) = user_id);
+
+COMMIT;
