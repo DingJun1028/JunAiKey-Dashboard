@@ -307,7 +307,7 @@ export function QuestsTab({
                                 title={`${q.title} — 點擊發起遭遇戰出牌破局`}
                               >
                                 <div className="flex items-center justify-between gap-1 text-[9.5px] citadel-sans">
-                                  <span className="leading-snug break-words font-bold text-[var(--ink)] group-hover:text-[var(--accent-dark)]">
+                                  <span className="min-w-0 leading-snug break-words font-bold text-[var(--ink)] group-hover:text-[var(--accent-dark)]">
                                     {submerged ? '🌊 ' : `${q.glyph} `}
                                     {q.title}
                                   </span>
@@ -862,7 +862,7 @@ export function QuestsTab({
                     key={q.id}
                     className="citadel-panel !py-2 flex justify-between items-center gap-2"
                   >
-                    <span className="text-xs citadel-sans leading-snug break-words">
+                    <span className="min-w-0 text-xs citadel-sans leading-snug break-words">
                       {q.glyph} {q.title}
                       {q.steps.length > 0 && (
                         <span className="text-[10.5px] text-[var(--ink-muted)]"> ({q.steps.length} 步驟)</span>

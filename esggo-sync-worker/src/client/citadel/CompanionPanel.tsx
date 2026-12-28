@@ -506,7 +506,7 @@ export const CompanionPanel = memo(function CompanionPanel({
           {/* 時空回音 */}
           <div className="citadel-panel !py-2 space-y-1 bg-gradient-to-r from-[#fffdf7] to-[rgba(235,212,154,0.3)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-[var(--gold-dark)] leading-snug break-words">
+              <span className="min-w-0 text-[11px] font-bold text-[var(--gold-dark)] leading-snug break-words">
                 ⏳ {locale === 'en' ? 'Temporal Echo' : '時空回音'} · {echo.source}
               </span>
               <OmniIconButton
@@ -722,7 +722,7 @@ export const CompanionPanel = memo(function CompanionPanel({
                   className={`citadel-tab-btn !py-1.5 !text-[10.5px] ${state.worldviewId === item.id ? 'active' : ''}`}
                 >
                   <div>{item.companionGlyph}</div>
-                  <div className="leading-snug break-words mt-0.5">{item.name.split('：')[0]?.split('・')[0]}</div>
+                  <div className="whitespace-normal leading-snug break-words mt-0.5">{item.name.split('：')[0]?.split('・')[0]}</div>
                 </button>
               ))}
             </div>
