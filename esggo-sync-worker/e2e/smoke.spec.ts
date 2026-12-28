@@ -390,3 +390,54 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
     expect(pageErrors).toEqual([]);
   });
 });
+
+test('Service Worker caches os.html and serves it while offline', async ({ context, page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.goto(`${baseUrl}/os.html`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.taskbar')).toBeVisible({ timeout: 10000 });
+
+    const swReady = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      const reg = await navigator.serviceWorker.ready;
+      return Boolean(reg.active);
+    });
+    expect(swReady).toBe(true);
+
+    // Reload once so the active SW controls this client before going offline
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await context.setOffline(true);
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.taskbar')).toBeVisible({ timeout: 10000 });
+    } finally {
+      await context.setOffline(false);
+    }
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test('OmniManga broadcasts manga_progress across tabs to SyncWorkbench', async ({ context, page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/index.html?mode=workbench`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('萬能精靈 RPG 橋接')).toBeVisible({ timeout: 10000 });
+
+    const mangaPage = await context.newPage();
+    try {
+      await mangaPage.goto(`${baseUrl}/omnimanga.html`, { waitUntil: 'domcontentloaded' });
+      await mangaPage.waitForSelector('#nextBtn', { timeout: 10000 });
+      // Press '2' shortcut to jump directly to chapter 2 and broadcast manga_progress
+      await mangaPage.keyboard.press('2');
+      await expect(page.getByText(/📖 2\/\d+/)).toBeVisible({ timeout: 8000 });
+    } finally {
+      await mangaPage.close();
+    }
+    expect(pageErrors).toEqual([]);
+  });
+});
