@@ -32,7 +32,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       # Same list as `node scripts/verify-all.mjs` runs locally, so the two
       # cannot drift: typecheck, vitest, Tailwind build, Vite build, schema
@@ -62,7 +62,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Deploy Worker via Wrangler
         uses: cloudflare/wrangler-action@v4
