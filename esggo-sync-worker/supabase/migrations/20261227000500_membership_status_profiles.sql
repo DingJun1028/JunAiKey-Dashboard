@@ -8,6 +8,11 @@
 --              (SELECT auth.uid()) initplan optimization.
 -- =============================================================================
 
+SET lock_timeout = '5s';
+SET statement_timeout = '30s';
+
+BEGIN;
+
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS membership_tier text NOT NULL DEFAULT 'free'
     CHECK (membership_tier IN ('free', 'pro', 'sovereign')),
@@ -85,3 +90,5 @@ CREATE POLICY profiles_update ON public.profiles
   TO authenticated
   USING (id = (SELECT auth.uid()))
   WITH CHECK (id = (SELECT auth.uid()));
+
+COMMIT;
