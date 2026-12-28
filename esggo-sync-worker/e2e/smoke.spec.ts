@@ -474,7 +474,7 @@ test('V3 dual-theme toggle persists and StarlightSummonGate keeps dark cosmic gr
 
     // Open 聖典寶庫 -> 124 codex and verify StarlightSummonGate keeps its dark gradient
     await page.locator('.citadel-bottom-nav button').nth(7).click();
-    await page.getByRole('button', { name: /124/ }).first().click();
+    await page.getByRole('tab', { name: /124/ }).first().click();
     const starlightPanel = page.locator('.citadel-panel.citadel-panel-dark').first();
     await expect(starlightPanel).toBeVisible({ timeout: 10000 });
     const bgImage = await starlightPanel.evaluate((el) => getComputedStyle(el).backgroundImage);
