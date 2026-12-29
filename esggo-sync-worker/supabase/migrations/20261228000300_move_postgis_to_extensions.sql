@@ -102,10 +102,11 @@ BEGIN
   -- 安全護欄 3：確認無 postgis 以外的物件（檢視表／函式／欄位等）相依於 postgis
   -- 先遞迴展開 postgis 成員與其真正內部實作物件（複合型別、檢視表規則等），
   -- 再只計算不屬於該集合的外部相依物件，避免把擴充套件自身物件誤判為外部相依。
-  -- 自動相依（'a'）只展開已確認屬於擴充套件實作的目錄類別：
-  --   pg_amop／pg_amproc（運算子族成員）、pg_constraint（擴充套件資料表約束）。
-  -- 使用者建立的自動相依物件（例如 public.spatial_ref_sys 上的觸發器）不計入 owned，
-  -- 因此會被視為外部相依並中止遷移。
+  -- 自動相依（'a'）只展開已確認屬於擴充套件實作的物件：
+  --   pg_amop／pg_amproc（運算子族成員）、toast 資料表的內部索引（pg_toast）、
+  --   PostGIS 內建檢視表規則，以及 spatial_ref_sys 的內建約束（主鍵、srid 檢查）。
+  -- 使用者建立的自動相依物件（例如 public.spatial_ref_sys 上的觸發器或額外約束）
+  -- 不計入 owned，因此會被視為外部相依並中止遷移。
   WITH RECURSIVE ext AS (
     SELECT oid FROM pg_extension WHERE extname = 'postgis'
   ),
@@ -126,10 +127,47 @@ BEGIN
       d.deptype = 'i'
       OR (
         d.deptype = 'a'
-        AND d.classid IN (
-          'pg_amop'::regclass,
-          'pg_amproc'::regclass,
-          'pg_constraint'::regclass
+        AND (
+          d.classid IN ('pg_amop'::regclass, 'pg_amproc'::regclass)
+          OR (
+            d.classid = 'pg_constraint'::regclass
+            AND EXISTS (
+              SELECT 1
+              FROM pg_constraint c
+              JOIN pg_class r ON r.oid = c.conrelid
+              WHERE c.oid = d.objid
+                AND r.relname = 'spatial_ref_sys'
+                AND c.conname IN ('spatial_ref_sys_pkey', 'spatial_ref_sys_srid_check')
+            )
+          )
+          OR (
+            d.classid = 'pg_rewrite'::regclass
+            AND EXISTS (
+              SELECT 1
+              FROM pg_rewrite r
+              JOIN pg_class v ON v.oid = r.ev_class
+              WHERE r.oid = d.objid
+                AND v.relname = 'geometry_columns'
+                AND r.rulename IN (
+                  'geometry_columns_insert',
+                  'geometry_columns_update',
+                  'geometry_columns_delete'
+                )
+            )
+          )
+          OR (
+            d.classid = 'pg_class'::regclass
+            AND EXISTS (
+              SELECT 1
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+              JOIN pg_class rc ON rc.oid = d.refobjid
+              WHERE c.oid = d.objid
+                AND c.relkind = 'i'
+                AND n.nspname = 'pg_toast'
+                AND rc.relkind = 't'
+            )
+          )
         )
       )
     )
