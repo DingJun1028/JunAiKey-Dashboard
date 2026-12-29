@@ -59,3 +59,14 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  smoke:
+    needs: deploy
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Smoke test homepage
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/"
+      - name: Smoke test SceneStep blog (md5)
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/" "frontend/blog/scenestep/index.html"
