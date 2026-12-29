@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: esggo-sync-worker/.nvmrc
           cache: 'npm'
           cache-dependency-path: esggo-sync-worker/package-lock.json
 
@@ -56,7 +56,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: esggo-sync-worker/.nvmrc
           cache: 'npm'
           cache-dependency-path: esggo-sync-worker/package-lock.json
 
@@ -83,7 +83,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: esggo-sync-worker/.nvmrc
 
       - name: Run full E2E smoke test against production Worker
         env:

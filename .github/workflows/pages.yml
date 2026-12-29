@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: esggo-sync-worker/.nvmrc
           cache: npm
           cache-dependency-path: esggo-sync-worker/package-lock.json
       - name: Install dependencies
