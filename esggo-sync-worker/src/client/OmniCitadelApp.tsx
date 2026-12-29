@@ -3178,6 +3178,16 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           >
             {uiTheme === 'v3-light' ? '☀️' : '🌙'}
           </button>
+          <a
+            href="blog/scenestep/"
+            target="_blank"
+            rel="noopener"
+            aria-label="SceneStep 實戰部落格（非官方整理）"
+            title="SceneStep 實戰部落格（非官方整理，另開新頁）"
+            className="citadel-toolbar-icon shrink-0 px-2 text-[11px] font-bold"
+          >
+            📓
+          </a>
           <OmniIconButton
             icon="icon-cmd-palette"
             variant="toolbar"
