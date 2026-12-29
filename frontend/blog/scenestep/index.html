@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4338ca" />
-  <meta name="description" content="非官方整理頁面。SceneStep 實戰部落格 21 篇全系列：涵蓋美鳳姐 181 萬爆款中心實測、14 張真實手機點數拆帳、60 秒黃金留存公式、5 大商業畫風提示詞庫、6 步流水線與 Hero Shot 算力精算、說書中心與 60 章小說動畫化實戰。" />
-  <meta property="og:title" content="SceneStep 實戰部落格（非官方整理）｜爆款中心 × 說書中心 × 商業流水線（21 篇全系列）" />
+  <meta name="description" content="非官方整理頁面。SceneStep 實戰部落格 21 篇系列索引（6 篇正文、15 篇索引卡）：涵蓋美鳳姐 181 萬爆款中心實測、14 張真實手機點數拆帳、60 秒黃金留存公式、5 大商業畫風提示詞庫、6 步流水線與 Hero Shot 算力精算、說書中心與 60 章小說動畫化實戰。" />
+  <meta property="og:title" content="SceneStep 實戰部落格（非官方整理）｜爆款中心 × 說書中心 × 商業流水線（21 篇系列索引）" />
   <meta property="og:description" content="涵蓋美鳳姐 181 萬爆款中心實測、14 張真實手機點數拆帳、60 秒黃金留存公式、5 大商業畫風提示詞庫與 60 章小說動畫化實戰。" />
   <meta property="og:type" content="website" />
-  <title>SceneStep 實戰部落格（非官方整理）｜爆款中心 × 說書中心 × 商業流水線（21 篇全系列）</title>
+  <title>SceneStep 實戰部落格（非官方整理）｜爆款中心 × 說書中心 × 商業流水線（21 篇系列索引）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234338ca'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='700' fill='white'%3ES%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -329,7 +329,13 @@
       .pill-btn{ padding:.5rem .8rem; font-size:.82rem; }
     }
     @media (prefers-reduced-motion:reduce){.featured-strip{transition:none}}
-  </style>
+  
+    .stub-badge{display:inline-flex;align-items:center;gap:.25rem;padding:.1rem .45rem;border-radius:999px;border:1px dashed var(--muted-foreground);font-size:.7rem;font-weight:800;color:var(--foreground);background:var(--background);letter-spacing:.02em}
+    .hero-status{display:inline-flex;align-items:center;gap:.45rem;margin:.55rem 0 0;padding:.3rem .75rem;border-radius:999px;background:var(--background);border:1px solid var(--border);font-size:.8rem;font-weight:700;color:var(--muted-foreground)}
+    .hero-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent)}
+    .link-strong{font:inherit;font-weight:700;color:var(--primary);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+</style>
+  <link rel="alternate" type="application/rss+xml" title="SceneStep 實戰部落格 RSS" href="./feed.xml">
 </head>
 <body>
 <div id="unofficial-notice" role="note" style="position:relative;z-index:60;background:var(--card);border-bottom:1px solid var(--border);padding:.55rem .9rem;text-align:center;font-size:.78rem;line-height:1.6;color:var(--muted-foreground)"><strong style="color:var(--foreground);font-weight:700">非官方頁面</strong>　本頁由個人整理，與 SceneStep 官方無隸屬關係；最新官方資訊請以 <a href="https://scenestep.com/" style="color:var(--primary);text-decoration:underline">scenestep.com</a> 為準。</div>
@@ -346,7 +352,7 @@
         <span class="logo-badge brand-btn">S</span>
         <div style="min-width:0;">
           <div style="font-weight:700;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">SceneStep 實戰部落格</div>
-          <div class="muted-text" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">爆款中心 × 說書中心 × 商業流水線 · 21 篇全系列 · DingJun</div>
+          <div class="muted-text" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">爆款中心 × 說書中心 × 商業流水線 · 21 篇系列索引 · DingJun</div>
         </div>
       </button>
 
@@ -465,11 +471,12 @@
     EXTRA_META.forEach(([id, ep, cat, title]) => {
       ARTICLES.push({
         id, ep, cat, title,
-        summary: `深入解析「${title}」的實戰步驟、常見踩雷點與可直接套用的作業範本。`,
-        readMin: 6,
+        stub: true,
+        summary: `「${title}」已排入系列，正文尚在撰寫。先讀 EP01 爆款中心開箱（有 12 鏡拆帳）與〈一句話＋一個網址〉完整長文。`,
+        readMin: 1,
         sections: [
-          { id: "s1", heading: "本篇核心重點", body: `本篇聚焦於「${title}」，協助創作者在 ${cat} 環節建立穩定、可預測的產出品質與時間控管。` },
-          { id: "s2", heading: "執行檢核清單", body: "1. 先確認目標受眾與單集核心訊息。\n2. 套用固定模板減少重複決策成本。\n3. 產出後留存成功提示詞與參數，累積個人資產庫。" }
+          { id: "s1", heading: "這張卡片的狀態", body: `這是索引卡，不是完整教學。「${title}」要等實際跑過一次 ${cat} 流程、留下可驗證的數據後才補正文。` },
+          { id: "s2", heading: "補齊之前，先讀這兩篇", body: "已有完整實測的是 EP01 爆款中心開箱（含 50 點／12 鏡拆帳）與〈一句話＋一個網址〉長文。其餘主題依序補齊，補齊前不會假裝寫完。" }
         ]
       });
     });
@@ -538,6 +545,7 @@
 
     function renderHome() {
       STATE.view = "home";
+      if (history.replaceState) { try { history.replaceState({}, "", location.pathname); } catch (e) {} }
       switcherWrap.classList.remove("is-open");
       mobileDock.classList.remove("is-open");
       $("#toggleViewBtn").textContent = `總覽 (${ARTICLES.length})`;
@@ -552,7 +560,8 @@
         <section class="container hero-section">
           <div class="hero-badge surface-soft brand-accent">SceneStep 實戰部落格 · 單檔離線優化版</div>
           <h1 class="hero-title">爆款中心 × 說書中心 × 商業流水線</h1>
-          <p class="hero-desc">完整收錄 21 篇實戰攻略，從點數精算、黃金留存結構到 60 章小說動畫化，支援離線瀏覽、快速搜尋（⌘K）與本機收藏。</p>
+          <p class="hero-desc">21 篇系列：6 篇有正文、15 篇是索引卡（正文待補）；另有 1 篇獨立的完整開箱長文。從點數精算、黃金留存結構到 60 章小說動畫化，支援離線瀏覽、快速搜尋（⌘K）與本機收藏。</p>
+          <p class="hero-status" id="hero-status" aria-live="polite">完整 1 篇 · 索引 20 篇</p>
           <a class="featured-strip" href="./baokuan/">
             <img class="fs-thumb" src="./baokuan/assets/cover-1200.jpg" width="1200" height="675" alt="爆款中心開箱封面" loading="lazy" decoding="async">
             <span class="fs-kicker">完整開箱 · NEW</span>
@@ -577,12 +586,12 @@
                   <article class="surface-card-interactive article-card">
                     <div class="card-meta">
                       <span class="ep-badge surface-soft brand-accent">${a.ep}</span>
-                      <span class="muted-text">${a.cat}</span>
+                      <span class="muted-text">${a.cat}</span>${a.stub ? '<span class="stub-badge" title="索引卡：正文尚未發布">索引</span>' : ''}
                     </div>
                     <h2 class="card-title"><button type="button" style="text-align:left;" data-open="${a.id}">${a.title}</button></h2>
                     <p class="card-summary">${a.summary}</p>
                     <div class="card-footer">
-                      <span>閱讀約 ${a.readMin} 分鐘</span>
+                      <span>${a.stub ? "索引卡・正文待補" : "閱讀約 " + a.readMin + " 分鐘"}</span>
                       <div style="display:flex;align-items:center;gap:0.5rem;">
                         <button type="button" data-bm="${a.id}" aria-label="收藏文章" style="font-size:0.9rem;">${isSaved ? "★" : "☆"}</button>
                         <button type="button" class="brand-accent" style="font-weight:600;" data-open="${a.id}">閱讀 →</button>
@@ -602,6 +611,7 @@
     function renderArticle(id) {
       const idx = ARTICLES.findIndex(a => a.id === id);
       if (idx < 0) return;
+      if (history.pushState) { try { history.pushState({ id: id }, "", "?a=" + encodeURIComponent(id)); } catch (e) {} }
       const a = ARTICLES[idx];
       const prev = idx > 0 ? ARTICLES[idx - 1] : null;
       const next = idx < ARTICLES.length - 1 ? ARTICLES[idx + 1] : null;
@@ -634,7 +644,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
               <div style="display:flex;align-items:center;gap:0.5rem;">
                 <span class="ep-badge surface-soft brand-accent">${a.ep}</span>
-                <span class="muted-text" style="font-size:0.8rem;">${a.cat} · 閱讀約 ${a.readMin} 分鐘</span>
+                <span class="muted-text" style="font-size:0.8rem;">${a.cat} · ${a.stub ? "索引卡（正文待補）" : "閱讀約 " + a.readMin + " 分鐘"}</span>
               </div>
               <button type="button" class="pill-btn surface-card" data-bm="${a.id}">
                 ${STATE.bookmarks.includes(a.id) ? "★ 已收藏" : "☆ 收藏本篇"}
@@ -798,7 +808,25 @@
       }
     });
 
-    renderHome();
+    /* 深連結：?a=ep07 直接開卡，並支援瀏覽器返回鍵 */
+    (function () {
+      let q = null;
+      try { q = new URLSearchParams(location.search).get("a"); } catch (e) {}
+      if (q && ARTICLES.some(a => a.id === q)) renderArticle(q); else renderHome();
+    })();
+    window.addEventListener("popstate", function () {
+      let q = null;
+      try { q = new URLSearchParams(location.search).get("a"); } catch (e) {}
+      if (q && ARTICLES.some(a => a.id === q)) renderArticle(q); else renderHome();
+    });
   </script>
+<script>
+  (function(){
+    var el = document.getElementById("hero-status");
+    if(!el || typeof ARTICLES === "undefined") return;
+    var full = ARTICLES.filter(function(a){ return !a.stub; }).length;
+    el.textContent = "完整 " + full + " 篇 · 索引 " + (ARTICLES.length - full) + " 篇";
+  })();
+</script>
 </body>
 </html>

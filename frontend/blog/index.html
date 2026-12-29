@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>萬能部落｜JunAiKey 的實戰筆記</title>
+<meta name="description" content="JunAiKey 的部落格入口：SceneStep 爆款中心／說書中心實測、提示詞庫與商業流水線筆記。只列可驗證的內容，索引卡如實標示。">
+<link rel="canonical" href="https://dingjun1028.github.io/JunAiKey-Dashboard/blog/">
+<link rel="alternate" type="application/rss+xml" title="SceneStep 實戰部落格 RSS" href="./scenestep/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="萬能部落">
+<meta property="og:title" content="萬能部落｜JunAiKey 的實戰筆記">
+<meta property="og:description" content="SceneStep 爆款中心／說書中心實測與提示詞筆記。完整文章與索引卡如實分開標示。">
+<meta property="og:url" content="https://dingjun1028.github.io/JunAiKey-Dashboard/blog/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Blog","name":"萬能部落","url":"https://dingjun1028.github.io/JunAiKey-Dashboard/blog/","inLanguage":"zh-Hant-TW","publisher":{"@type":"Person","name":"DingJun"},"hasPart":[{"@type":"BlogPosting","headline":"一句話＋一個網址：拆完美鳳姐 181 萬爆款","url":"https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/baokuan/","datePublished":"2026-12-29"}]}
+</script>
+<style>
+    .nw{white-space:nowrap}
+    h1{text-wrap:balance}
+    .mini a{margin-left:18px}
+    .mini a:first-child{margin-left:0}
+    .nw{white-space:nowrap}
+    h1{text-wrap:balance}
+    .nav a{margin-left:18px}
+    .nav a:first-child{margin-left:0}
+:root{
+  --bg:#f7f8fb; --fg:#0f172a; --muted:#475569; --card:#fff; --line:#e5e7eb;
+  --indigo:#4338ca; --cyan:#0891b2; --mint:#059669; --gold:#a16207; --tint:#eef2ff;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b0f19;--fg:#f1f5f9;--muted:#94a3b8;--card:#111827;--line:#1f2937;--indigo:#818cf8;--cyan:#22d3ee;--mint:#34d399;--gold:#fbbf24;--tint:#151b2b}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:0 22px}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:12px}
+.home{font-weight:800;text-decoration:none;letter-spacing:.2px}
+.home span{color:var(--indigo)}
+nav.mini{display:flex;gap:14px;font-size:14px}
+nav.mini a{color:var(--muted);text-decoration:none}
+nav.mini a:hover{color:var(--fg)}
+.hero{padding:44px 0 8px}
+.hero h1{margin:0 0 10px;font-size:clamp(1.7rem,4.6vw,2.4rem);line-height:1.25;letter-spacing:-.01em}
+.hero p{margin:0;color:var(--muted);max-width:44em}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--tint);color:var(--indigo);font-size:12.5px;font-weight:700;border:1px solid var(--line);margin-bottom:14px}
+.grid{display:grid;gap:20px;grid-template-columns:1fr;margin:30px 0 10px;align-items:start}
+@media (min-width:760px){.grid.series{grid-template-columns:1.1fr .9fr}}
+.card{border:1px solid var(--line);border-radius:20px;background:var(--card);overflow:hidden}
+.card .body{padding:20px}
+.card h2{margin:0 0 8px;font-size:1.15rem;line-height:1.4}
+.card p{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+.cover{display:block;aspect-ratio:16/9;background:linear-gradient(120deg,var(--indigo),var(--cyan))}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.stats li{font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--bg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:999px;background:var(--indigo);color:#fff;font-weight:800;font-size:15px;text-decoration:none;border:0}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.sec-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:34px 0 12px}
+.sec-title h2{margin:0;font-size:1.05rem;letter-spacing:.02em}
+.sec-title span{font-size:13px;color:var(--muted)}
+.post{display:flex;gap:16px;align-items:flex-start;padding:18px 0;border-top:1px solid var(--line);text-decoration:none}
+.post:last-child{border-bottom:1px solid var(--line)}
+.post .meta{font-size:12.5px;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.post h3{margin:0 0 4px;font-size:1.02rem;line-height:1.45}
+.post p{margin:0;font-size:14px;color:var(--muted)}
+.post .go{margin-left:auto;color:var(--indigo);font-weight:800;white-space:nowrap;font-size:14px;padding-top:20px}
+.sub{margin:28px 0 0;padding:18px 20px;border:1px dashed var(--line);border-radius:16px;background:var(--tint);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.sub p{margin:0;font-size:14px;color:var(--muted)}
+.sub a{font-weight:800;color:var(--indigo);text-decoration:none;font-size:14px}
+footer.foot{margin:40px 0 0;padding:22px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.8}
+footer.foot a{color:var(--indigo);text-decoration:none}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="home" href="../">JunAiKey <span>Dashboard</span></a>
+  <nav class="mini"><a href="./scenestep/">SceneStep 系列</a><a href="./scenestep/feed.xml">RSS</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <span class="pill">萬能部落 · 實戰筆記</span>
+    <h1>做過才寫：可以照抄，也可以<span class="nw">查證</span></h1>
+    <p>這裡只放跑過的流程與量到的數字。還在寫的題目會標成「索引卡」，不拿模板文字充數；每篇長文都附上可自行重算的內容指紋。</p>
+  </section>
+  <div class="grid series">
+    <article class="card">
+      <a class="cover" href="./scenestep/" aria-label="SceneStep 實戰部落格">
+        <img src="./scenestep/baokuan/assets/cover-1200.jpg" width="1200" height="675" alt="SceneStep 爆款中心開箱封面" loading="lazy" decoding="async">
+      </a>
+      <div class="body">
+        <h2>SceneStep 實戰部落格</h2>
+        <p>爆款中心、說書中心與商業流水線的實測筆記：點數怎麼花、12 鏡怎麼拆、60 秒留存怎麼留人。</p>
+        <ul class="stats"><li>21 篇系列</li><li>有正文 6 篇</li><li>索引 15 篇</li><li>更新 2026-12-29</li></ul>
+        <a class="btn" href="./scenestep/">進入系列 →</a>
+      </div>
+    </article>
+    <aside class="card">
+      <div class="body">
+        <h2>這個站怎麼讀</h2>
+        <p><strong>完整文章</strong>：跑完流程、留下數字與截圖，可直接照做。<br>
+        <strong>索引卡</strong>：題目已排、正文未發，只給方向，不假裝寫完。<br>
+        <strong>內容指紋</strong>：長文頁尾附 SHA-256，頁內可按鈕重算比對。</p>
+        <a class="btn ghost" href="./scenestep/feed.xml">訂閱 RSS</a>
+      </div>
+    </aside>
+  </div>
+
+  <div class="sec-title"><h2>最新發布</h2><span>1 篇</span></div>
+  <a class="post" href="./scenestep/baokuan/">
+    <div>
+      <div class="meta">2026-12-29 · 開箱實測 · 約 12 分鐘</div>
+      <h3>一句話＋一個網址：拆完美鳳姐 181 萬爆款，50 點拿到 12 鏡</h3>
+      <p>14 張真實點數拆帳、60 秒黃金留存公式、複製即用提示詞，以及發稿前八點自檢。</p>
+    </div>
+    <span class="go">閱讀 →</span>
+  </a>
+
+  <div class="sub">
+    <p>新文章發布時不想錯過？把 RSS 加進閱讀器即可，沒有電子報、不收名單。</p>
+    <a href="./scenestep/feed.xml">feed.xml →</a>
+  </div>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p>非官方整理頁面，與 SceneStep 官方無隸屬關係；文中推薦連結已標示並揭露。<br>
+  內容以「做過才寫」為原則，數字均可在原文查到出處。</p>
+  <p><a href="../">回 JunAiKey Dashboard</a> · <a href="./scenestep/">SceneStep 系列</a> · <a href="./scenestep/feed.xml">RSS</a></p>
+</div></footer>
+</body>
+</html>
