@@ -311,13 +311,23 @@
       outline: 2px solid var(--primary); outline-offset: 2px;
     }
 
-    .featured-strip{position:relative;display:grid;grid-template-columns:1fr auto;gap:.15rem .75rem;align-items:center;text-align:left;margin:.25rem 0 1.75rem;padding:1rem 1.15rem 1rem 1.4rem;border-radius:1rem;text-decoration:none;color:var(--foreground);background:var(--card);border:1px solid var(--border);overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+    .featured-strip{position:relative;display:grid;grid-template-columns:168px 1fr auto;gap:.15rem .75rem;align-items:center;text-align:left;margin:.25rem 0 1.75rem;padding:1rem 1.15rem 1rem 1.4rem;border-radius:1rem;text-decoration:none;color:var(--foreground);background:var(--card);border:1px solid var(--border);overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
     .featured-strip::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#4338ca,#06b6d4)}
     .featured-strip:hover,.featured-strip:focus-visible{transform:translateY(-1px);box-shadow:0 10px 24px rgba(67,56,202,.16)}
-    .fs-kicker{grid-column:1;font-size:.72rem;font-weight:800;letter-spacing:.1em;color:var(--primary)}
-    .fs-title{grid-column:1;font-weight:700;font-size:1rem;line-height:1.45}
-    .fs-meta{grid-column:1;font-size:.78rem;color:var(--muted-foreground)}
-    .fs-arrow{grid-column:2;grid-row:1/4;font-size:1.15rem;color:var(--primary)}
+    .fs-kicker{grid-column:2;font-size:.72rem;font-weight:800;letter-spacing:.1em;color:var(--primary)}
+    .fs-title{grid-column:2;font-weight:700;font-size:1rem;line-height:1.45}
+    .fs-meta{grid-column:2;font-size:.78rem;color:var(--muted-foreground)}
+    .fs-arrow{grid-column:3;grid-row:1/4;font-size:1.15rem;color:var(--primary)}
+    .fs-thumb{grid-column:1;grid-row:1/4;width:168px;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.62rem;border:1px solid var(--border);background:#0b0e20;display:block}
+    @media(max-width:560px){.featured-strip{grid-template-columns:92px 1fr auto;column-gap:.6rem}.fs-thumb{width:92px}.fs-title{font-size:.95rem}}
+    .hero-title { text-wrap: balance; }
+    @media(max-width:600px){
+      .header-inner{ gap: 10px; }
+      .logo-btn > div{ display:none; }
+      #downloadHtmlBtn{ display:none; }
+      .hero-title{ font-size:1.45rem; line-height:1.38; }
+      .pill-btn{ padding:.5rem .8rem; font-size:.82rem; }
+    }
     @media (prefers-reduced-motion:reduce){.featured-strip{transition:none}}
   </style>
 </head>
@@ -544,6 +554,7 @@
           <h1 class="hero-title">爆款中心 × 說書中心 × 商業流水線</h1>
           <p class="hero-desc">完整收錄 21 篇實戰攻略，從點數精算、黃金留存結構到 60 章小說動畫化，支援離線瀏覽、快速搜尋（⌘K）與本機收藏。</p>
           <a class="featured-strip" href="./baokuan/">
+            <img class="fs-thumb" src="./baokuan/assets/cover-1200.jpg" width="1200" height="675" alt="爆款中心開箱封面" loading="lazy" decoding="async">
             <span class="fs-kicker">完整開箱 · NEW</span>
             <span class="fs-title">一句話＋一個網址，拆完美鳳姐 181 萬爆款</span>
             <span class="fs-meta">11 張實測圖・7 段・約 5 分鐘・含 12 鏡成片實證</span>
