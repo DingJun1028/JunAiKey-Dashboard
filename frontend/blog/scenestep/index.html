@@ -310,6 +310,15 @@
     :is(a, button, input, select, summary, [tabindex]):focus-visible {
       outline: 2px solid var(--primary); outline-offset: 2px;
     }
+
+    .featured-strip{position:relative;display:grid;grid-template-columns:1fr auto;gap:.15rem .75rem;align-items:center;text-align:left;margin:.25rem 0 1.75rem;padding:1rem 1.15rem 1rem 1.4rem;border-radius:1rem;text-decoration:none;color:var(--foreground);background:var(--card);border:1px solid var(--border);overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+    .featured-strip::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#4338ca,#06b6d4)}
+    .featured-strip:hover,.featured-strip:focus-visible{transform:translateY(-1px);box-shadow:0 10px 24px rgba(67,56,202,.16)}
+    .fs-kicker{grid-column:1;font-size:.72rem;font-weight:800;letter-spacing:.1em;color:var(--primary)}
+    .fs-title{grid-column:1;font-weight:700;font-size:1rem;line-height:1.45}
+    .fs-meta{grid-column:1;font-size:.78rem;color:var(--muted-foreground)}
+    .fs-arrow{grid-column:2;grid-row:1/4;font-size:1.15rem;color:var(--primary)}
+    @media (prefers-reduced-motion:reduce){.featured-strip{transition:none}}
   </style>
 </head>
 <body>
@@ -397,7 +406,7 @@
   <div id="toastEl" role="status" aria-live="polite" class="toast brand-btn">已複製到剪貼簿</div>
 
   <script>
-    const INVITE_URL = "https://app.scenestep.com/trial/?ref=DINGJUN";
+    const INVITE_URL = "https://app.scenestep.com/r/DINGJUNHONG1028?to=trial";
 
     const ARTICLES = [
       { id: "ep01", ep: "EP01", cat: "爆款中心", title: "美鳳姐 181 萬爆款中心實測：從腳本到成片全拆解", summary: "完整還原爆款中心操作流程，實測 14 張手機真實截圖與點數消耗，拆解高完播率結構。", readMin: 8, sections: [
@@ -534,6 +543,12 @@
           <div class="hero-badge surface-soft brand-accent">SceneStep 實戰部落格 · 單檔離線優化版</div>
           <h1 class="hero-title">爆款中心 × 說書中心 × 商業流水線</h1>
           <p class="hero-desc">完整收錄 21 篇實戰攻略，從點數精算、黃金留存結構到 60 章小說動畫化，支援離線瀏覽、快速搜尋（⌘K）與本機收藏。</p>
+          <a class="featured-strip" href="./baokuan/">
+            <span class="fs-kicker">完整開箱 · NEW</span>
+            <span class="fs-title">一句話＋一個網址，拆完美鳳姐 181 萬爆款</span>
+            <span class="fs-meta">11 張實測圖・7 段・約 5 分鐘・含 12 鏡成片實證</span>
+            <span class="fs-arrow" aria-hidden="true">→</span>
+          </a>
           <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem;">
             <button type="button" class="pill-btn brand-btn" style="padding:0.6rem 1.25rem;font-size:0.875rem;" data-open="ep01">從 EP01 開始閱讀 →</button>
             <a href="${INVITE_URL}" target="_blank" rel="noopener noreferrer" class="pill-btn surface-card" style="padding:0.6rem 1.25rem;font-size:0.875rem;">前往試用 SceneStep</a>
