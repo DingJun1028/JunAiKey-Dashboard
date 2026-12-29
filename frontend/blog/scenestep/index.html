@@ -337,11 +337,15 @@
 
     .blogroot-link{display:inline-flex;align-items:center}
     @media (max-width:640px){.blogroot-link{display:none}}
-  </style>
+  /* 全域排版守則：不留孤兒句（末行只剩 1–2 字或一個詞） */
+/* 段落不用 text-wrap:pretty：Safari 會把「，」擠到行首，改以文案長度與 nowrap 控制 */
+h1,h2,h3,h4,summary,.hero-title,.sec-title{text-wrap:balance}
+.nw{white-space:nowrap}
+</style>
   <link rel="alternate" type="application/rss+xml" title="SceneStep 實戰部落格 RSS" href="./feed.xml">
 </head>
 <body>
-<div id="unofficial-notice" role="note" style="position:relative;z-index:60;background:var(--card);border-bottom:1px solid var(--border);padding:.55rem .9rem;text-align:center;font-size:.78rem;line-height:1.6;color:var(--muted-foreground)"><strong style="color:var(--foreground);font-weight:700">非官方頁面</strong>　本頁由個人整理，與 SceneStep 官方無隸屬關係；最新官方資訊請以 <a href="https://scenestep.com/" style="color:var(--primary);text-decoration:underline">scenestep.com</a> 為準。</div>
+<div id="unofficial-notice" role="note" style="position:relative;z-index:60;background:var(--card);border-bottom:1px solid var(--border);padding:.55rem .9rem;text-align:center;font-size:.78rem;line-height:1.6;color:var(--muted-foreground)"><strong style="color:var(--foreground);font-weight:700">非官方頁面</strong>　本頁由個人整理，與 SceneStep 官方<span class="nw">無隸屬關係</span>；最新官方資訊請以 <a href="https://scenestep.com/" style="color:var(--primary);text-decoration:underline">scenestep.com</a> 為準。</div>
 
   <a href="#appRoot" class="skip-link brand-btn">跳至主內容</a>
 
@@ -564,7 +568,7 @@
         <section class="container hero-section">
           <div class="hero-badge surface-soft brand-accent">SceneStep 實戰部落格 · 單檔離線優化版</div>
           <h1 class="hero-title">爆款中心 × 說書中心 × 商業流水線</h1>
-          <p class="hero-desc">21 篇系列：6 篇有正文、15 篇是索引卡（正文待補）；另有 1 篇獨立的完整開箱長文。從點數精算、黃金留存結構到 60 章小說動畫化，支援離線瀏覽、快速搜尋（⌘K）與本機收藏。</p>
+          <p class="hero-desc">21 篇系列：6 篇有正文、15 篇是索引卡（正文待補）；另有 1 篇獨立的完整開箱長文。從點數精算、黃金<span class="nw">留存結構</span>到 60 章小說動畫化，支援離線瀏覽、快速搜尋（⌘K）與本機收藏。</p>
           <p class="hero-status" id="hero-status" aria-live="polite">完整 1 篇 · 索引 20 篇</p>
           <a class="featured-strip" href="./baokuan/">
             <img class="fs-thumb" src="./baokuan/assets/cover-1200.jpg" width="1200" height="675" alt="爆款中心開箱封面" loading="lazy" decoding="async">

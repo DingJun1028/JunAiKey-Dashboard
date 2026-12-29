@@ -261,7 +261,7 @@ figure.shot button:active{transform:scale(.985)}
 @media(max-width:640px){.lede{font-size:17px}.hero{padding-top:34px}}
 .hero-pill{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 4px}
 .hero-pill .tmin{flex:0 0 auto;font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--mint);border:1px solid rgba(46,230,168,.45);background:rgba(46,230,168,.10);border-radius:999px;padding:4px 11px}
-.hero-pill a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:800;font-size:15.5px;text-wrap:balance;text-decoration:underline;text-decoration-color:var(--violet2);text-decoration-thickness:1.5px;text-underline-offset:5px;text-decoration-skip-ink:none}
+.hero-pill a{white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:800;font-size:15.5px;text-wrap:balance;text-decoration:underline;text-decoration-color:var(--violet2);text-decoration-thickness:1.5px;text-underline-offset:5px;text-decoration-skip-ink:none}
 @media (hover:hover){.hero-pill a:hover{color:var(--accent)}}
 .clip{scroll-margin-top:86px;display:grid;grid-template-columns:172px minmax(0,1fr);gap:22px;align-items:center;background:var(--card);border:1px solid var(--violet2);border-radius:18px;padding:20px 22px;margin:26px 0;box-shadow:0 14px 38px -22px rgba(91,61,245,.7)}
 .clip figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}
@@ -328,6 +328,9 @@ figure.shot button:active{transform:scale(.985)}
 .fp-out.ok{color:var(--mint)}
 @media (max-width:640px){.fp-foot{padding:0 18px 6px}.share a.rowbtn{flex:1 1 100%}}
 
+/* 全域排版守則：不留孤兒句（末行只剩 1–2 字或一個詞） */
+/* 段落不用 text-wrap:pretty：Safari 會把「，」擠到行首，改以文案長度與 nowrap 控制 */
+h1,h2,h3,h4,summary,.hero-title,.sec-title{text-wrap:balance}
 </style>
 <link rel="alternate" type="application/rss+xml" title="SceneStep 實戰部落格 RSS" href="../feed.xml">
 </head>
@@ -362,7 +365,8 @@ figure.shot button:active{transform:scale(.985)}
 
 <section id="mei">
   <h2><span class="no">01・先看爆點本尊</span>美鳳姐一出場，台灣觀眾先停下來</h2>
-  <p>我貼進去的，是大研生醫的魚油 Shorts，主角是<strong>美鳳姐陳美鳳</strong>。台灣觀眾對她太熟了——「最美麗歐巴桑」的親切感與信任感，本身就是停留的理由：滑到熟悉的臉，先看兩秒再說。</p>
+  <p>我貼進去的，是大研生醫的魚油 Shorts，主角是<strong>美鳳姐陳美鳳</strong>。台灣觀眾對她太熟了——「最美麗歐巴桑」的親切感與信任感，本身就是停留的理由。</p>
+  <p>滑到熟悉的臉，先看兩秒再說。</p>
   <div class="duo">
     <figure class="shot"><button type="button" data-lb aria-label="放大圖 1：美鳳姐原片封面"><img decoding="async" src="assets/img-01.jpg" width="828" height="1460" alt="報告頁原影片預覽：美鳳姐陳美鳳特寫，大研生醫 Shorts 封面" fetchpriority="high"></button>
     <figcaption><b>圖 1｜爆點本尊：美鳳姐。</b>報告頂部先給原片預覽，可隨時跳回原影片對照驗證。<span class="zoom">點圖可放大</span></figcaption></figure>
@@ -424,7 +428,7 @@ figure.shot button:active{transform:scale(.985)}
 </section>
 
 <section id="film">
-  <h2><span class="no">05・成片實證</span>12 鏡、1:04，發布後真的播得出來</h2>
+  <h2><span class="no">05・成片實證</span><span class="nw">12 鏡、1:04，發布後</span>真的播得出來</h2>
   <p>快速生成跑完：12 鏡分鏡、總長 1:04，合成完成後發布到我的頻道。成片在頻道上實際播放，字幕與旁白稿對得上，畫面還列出中、英、日、越四語與匯出 MP4。</p>
   <div class="clip" id="clip">
     <figure>
@@ -497,7 +501,7 @@ figure.shot button:active{transform:scale(.985)}
   </div>
   <h2 style="font-size:22px;margin-top:28px">常見問題</h2>
   <details><summary>一次分析多少點、等多久？</summary><p>本次實測標示「開始分析・50 點」「約需 1～3 分鐘」，餘額 4,803 → 4,753，實扣與標示一致。點數如何取得不在本次截圖範圍，本文不臆測。</p></details>
-  <details><summary>真的只打一句話、貼一個網址就做出影片？</summary><p>是。主題欄一句「我想改成推廣 SceneStep 的影片」，再貼邀請頁網址擷取 504 字元文案，快速生成就跑完角色、場景、分鏡到 12 鏡合成。想改細節，之後逐鏡都能編輯。</p></details>
+  <details><summary>真的只打一句話、<span class="nw">貼一個網址</span>就做出影片？</summary><p>是。主題欄一句「我想改成推廣 SceneStep 的影片」，再貼邀請頁網址擷取 504 字元文案，快速生成就跑完角色、場景、分鏡到 12 鏡合成。想改細節，之後逐鏡都能編輯。</p></details>
   <details><summary>報告為什麼沒提到美鳳姐？</summary><p>報告拆的是畫面、數據與節奏，沒有點名代言人效應。美鳳姐在台灣觀眾心中的熟悉與信任，是人要自己補上的判斷——這也是使用 AI 拆解時最不能省的一步。補法見上方<a href="#secret">「秘密公式」</a>一節。</p></details>
   <details><summary>配音聽起來自然嗎？</summary><p>截圖證明不了。成片已實際播放、字幕與旁白稿對得上，但自然度、語氣與音畫同步要親耳聽，本文不宣稱。</p></details>
   <div class="share">
@@ -549,7 +553,7 @@ figure.shot button:active{transform:scale(.985)}
 </main>
 <footer class="fp-foot">
   <span class="fp-t">5T 內容指紋（SHA-256 前十六碼）</span>
-  本頁正文指紋：<code class="fp-code">bb3994556b1cc9b5</code>。把上面全部正文複製下來、去掉多餘空白後自己算一次 SHA-256，應該一模一樣；改一個字就會全變。這是這頁「沒有被偷改」的唯一證明，也是 5T 裡不可篡改那一格的落地版本。
+  本頁正文指紋：<code class="fp-code">13b2b3f7e705c777</code>。把上面全部正文複製下來、去掉多餘空白後自己算一次 SHA-256，應該一模一樣；改一個字就會全變。這是這頁「沒有被偷改」的唯一證明，也是 5T 裡不可篡改那一格的落地版本。
   <div><button class="fp-check" id="fp-check" type="button">在頁內重算並比對</button><span class="fp-out" id="fp-out" aria-live="polite"></span></div>
 </footer>
 
@@ -730,7 +734,7 @@ figure.shot button:active{transform:scale(.985)}
   /* ---- 5T 內容指紋：頁內重算比對 ---- */
   (function(){
     var b=document.getElementById("fp-check"),o=document.getElementById("fp-out"),m=document.getElementById("main");
-    var F="bb3994556b1cc9b5";
+    var F="13b2b3f7e705c777";
     if(!b||!m)return;
     if(!(window.crypto&&crypto.subtle&&window.TextEncoder)){b.hidden=true;if(o)o.textContent="此環境不支援 SHA-256，可改用命令列驗證。";return;}
     b.addEventListener("click",function(){

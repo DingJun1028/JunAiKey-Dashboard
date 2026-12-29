@@ -74,6 +74,9 @@ nav.mini a:hover{color:var(--fg)}
 .sub a{font-weight:800;color:var(--indigo);text-decoration:none;font-size:14px}
 footer.foot{margin:40px 0 0;padding:22px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.8}
 footer.foot a{color:var(--indigo);text-decoration:none}
+/* 全域排版守則：不留孤兒句（末行只剩 1–2 字或一個詞） */
+/* 段落不用 text-wrap:pretty：Safari 會把「，」擠到行首，改以文案長度與 nowrap 控制 */
+h1,h2,h3,h4,summary,.hero-title,.sec-title{text-wrap:balance}
 </style>
 </head>
 <body>
@@ -84,7 +87,7 @@ footer.foot a{color:var(--indigo);text-decoration:none}
 <main class="wrap">
   <section class="hero">
     <span class="pill">萬能部落 · 實戰筆記</span>
-    <h1>做過才寫：可以照抄，也可以<span class="nw">查證</span></h1>
+    <h1>做過才寫：可以<span class="nw">照抄</span>，也可以<span class="nw">查證</span></h1>
     <p>這裡只放跑過的流程與量到的數字。還在寫的題目會標成「索引卡」，不拿模板文字充數；每篇長文都附上可自行重算的內容指紋。</p>
   </section>
   <div class="grid series">
@@ -94,7 +97,7 @@ footer.foot a{color:var(--indigo);text-decoration:none}
       </a>
       <div class="body">
         <h2>SceneStep 實戰部落格</h2>
-        <p>爆款中心、說書中心與商業流水線的實測筆記：點數怎麼花、12 鏡怎麼拆、60 秒留存怎麼留人。</p>
+        <p>爆款中心、說書中心與商業流水線的實測筆記：<span class="nw">點數怎麼花、</span><span class="nw">12 鏡怎麼拆、</span><span class="nw">60 秒留存怎麼留人。</span></p>
         <ul class="stats"><li>21 篇系列</li><li>有正文 6 篇</li><li>索引 15 篇</li><li>更新 2026-12-29</li></ul>
         <a class="btn" href="./scenestep/">進入系列 →</a>
       </div>
