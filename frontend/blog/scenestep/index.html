@@ -334,7 +334,10 @@
     .hero-status{display:inline-flex;align-items:center;gap:.45rem;margin:.55rem 0 0;padding:.3rem .75rem;border-radius:999px;background:var(--background);border:1px solid var(--border);font-size:.8rem;font-weight:700;color:var(--muted-foreground)}
     .hero-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent)}
     .link-strong{font:inherit;font-weight:700;color:var(--primary);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-</style>
+
+    .blogroot-link{display:inline-flex;align-items:center}
+    @media (max-width:640px){.blogroot-link{display:none}}
+  </style>
   <link rel="alternate" type="application/rss+xml" title="SceneStep 實戰部落格 RSS" href="./feed.xml">
 </head>
 <body>
@@ -357,6 +360,7 @@
       </button>
 
       <nav aria-label="頂部工具列" class="nav-actions">
+        <a href="../" class="pill-btn surface-card blogroot-link" style="text-decoration:none" title="回萬能部落">← 萬能部落</a>
         <button id="openCmdBtn" type="button" class="pill-btn surface-card" aria-label="快速搜尋與切換文章">
           <span>搜尋</span>
           <kbd style="font-size:10px;padding:1px 5px;border-radius:4px;border:1px solid var(--border);" class="muted-text">⌘K</kbd>
