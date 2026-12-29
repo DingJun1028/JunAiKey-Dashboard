@@ -42,6 +42,11 @@ jobs:
           mkdir -p _site/css
           cp esggo-sync-worker/public/output.css _site/css/tailwind.css
           if [ -d frontend/dist ]; then cp -r frontend/dist/* _site/; fi
+      - name: Stamp asset cache version
+        run: |
+          V="${GITHUB_SHA:0:7}"
+          sed -i -E "s#=\"(assets/main\.js|css/tailwind\.css)\"#=\"\1?v=${V}\"#g" _site/index.html
+          grep -Eo '(assets/main\.js|css/tailwind\.css)\?v=[0-9a-f]+' _site/index.html
       - name: Inject Service Worker precache manifest
         run: node esggo-sync-worker/scripts/inject-sw-precache.mjs _site
       - if: github.event_name != 'pull_request'
