@@ -289,7 +289,7 @@ Production 另部署 `docs-render`、`ai-run`、`team-invite`（原始碼不在�
 
 ### 安全狀態與待辦
 
-- 已知 Security Advisor 項目：PostGIS `spatial_ref_sys` 未啟用 RLS（擴充套件內建表）、`extension_in_public`、SECURITY DEFINER 函式可執行性警告、`rls_enabled_no_policy`。詳見 [Supabase Database Linter](https://supabase.com/docs/guides/database/database-linter)。
+- PostGIS 已搬移至 `extensions` schema（migration `20261228000300`），原 `public.spatial_ref_sys` 未啟用 RLS、`extension_in_public` 與 `st_estimatedextent` 可執行性警告已解除。其餘已知 Security Advisor 項目：SECURITY DEFINER 函式可執行性警告、`rls_enabled_no_policy`。詳見 [Supabase Database Linter](https://supabase.com/docs/guides/database/database-linter)。
 - **需手動**：啟用洩漏密碼防護（`auth_leaked_password_protection`）→ [Auth Providers 設定](https://supabase.com/dashboard/project/achguefnmctyfprajdsl/auth/providers)。
 
 ---

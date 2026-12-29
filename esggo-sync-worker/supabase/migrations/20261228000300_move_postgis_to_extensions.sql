@@ -44,6 +44,7 @@ DECLARE
   v_from_schema text;
   v_col_count integer;
   v_dep_ext_count integer;
+  v_dep_direct_count integer;
   v_dep_obj_count integer;
   v_srs_count bigint;
 BEGIN
@@ -83,9 +84,28 @@ BEGIN
     RAISE EXCEPTION 'Aborting: found % extension(s) depending on postgis. Record and handle explicitly.', v_dep_ext_count;
   END IF;
 
+  -- 安全護欄 2b：確認無非擴充套件物件直接相依於 postgis 擴充套件本身。
+  -- 例如 ALTER FUNCTION ... DEPENDS ON EXTENSION postgis 會記錄 deptype = 'x'，
+  -- 其 refobjid 為 pg_extension 而非任何擴充套件成員，故需單獨檢查。
+  SELECT count(DISTINCT d.classid::regclass::text || ':' || d.objid)
+    INTO v_dep_direct_count
+  FROM pg_depend d
+  WHERE d.refclassid = 'pg_extension'::regclass
+    AND d.refobjid = (SELECT oid FROM pg_extension WHERE extname = 'postgis')
+    AND d.deptype <> 'e'
+    AND d.classid <> 'pg_extension'::regclass;
+
+  IF v_dep_direct_count > 0 THEN
+    RAISE EXCEPTION 'Aborting: found % non-extension object(s) with a direct dependency on postgis (e.g. DEPENDS ON EXTENSION).', v_dep_direct_count;
+  END IF;
+
   -- 安全護欄 3：確認無 postgis 以外的物件（檢視表／函式／欄位等）相依於 postgis
-  -- 先遞迴展開 postgis 成員與其內部自動物件（複合型別、運算子族成員、檢視表規則等），
+  -- 先遞迴展開 postgis 成員與其真正內部實作物件（複合型別、檢視表規則等），
   -- 再只計算不屬於該集合的外部相依物件，避免把擴充套件自身物件誤判為外部相依。
+  -- 自動相依（'a'）只展開已確認屬於擴充套件實作的目錄類別：
+  --   pg_amop／pg_amproc（運算子族成員）、pg_constraint（擴充套件資料表約束）。
+  -- 使用者建立的自動相依物件（例如 public.spatial_ref_sys 上的觸發器）不計入 owned，
+  -- 因此會被視為外部相依並中止遷移。
   WITH RECURSIVE ext AS (
     SELECT oid FROM pg_extension WHERE extname = 'postgis'
   ),
@@ -102,7 +122,17 @@ BEGIN
     JOIN owned o
       ON d.refclassid = o.classid
      AND d.refobjid = o.objid
-    WHERE d.deptype IN ('a', 'i')
+    WHERE (
+      d.deptype = 'i'
+      OR (
+        d.deptype = 'a'
+        AND d.classid IN (
+          'pg_amop'::regclass,
+          'pg_amproc'::regclass,
+          'pg_constraint'::regclass
+        )
+      )
+    )
       AND NOT (d.classid = o.classid AND d.objid = o.objid)
   )
   SELECT count(DISTINCT d.classid::regclass::text || ':' || d.objid)
@@ -111,7 +141,7 @@ BEGIN
   JOIN owned o
     ON d.refclassid = o.classid
    AND d.refobjid = o.objid
-  WHERE d.deptype IN ('n', 'a', 'i')
+  WHERE d.deptype IN ('n', 'a', 'i', 'x')
     AND d.classid <> 'pg_extension'::regclass
     AND NOT EXISTS (
       SELECT 1 FROM owned x
