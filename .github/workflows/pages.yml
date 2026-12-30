@@ -88,3 +88,7 @@ jobs:
         run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/"
       - name: Smoke test SceneStep blog (md5)
         run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/" "frontend/blog/scenestep/index.html"
+      - name: Smoke test vault page (md5)
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/vault/" "frontend/vault/index.html"
+      - name: Smoke test vault og cover (200)
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/vault/og-cover.jpg"
