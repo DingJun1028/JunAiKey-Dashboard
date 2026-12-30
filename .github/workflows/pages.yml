@@ -39,6 +39,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: esggo-sync-worker/package-lock.json
+      - name: Head meta check (og/canonical/description)
+        run: python3 tools/head_check.py frontend
       - name: Install dependencies
         working-directory: esggo-sync-worker
         run: npm install --no-audit --no-fund
