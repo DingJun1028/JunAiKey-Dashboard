@@ -80,6 +80,19 @@ button { font: inherit; color: inherit; }
   margin-left: auto; padding: 2px; min-width: 0;
 }
 .nav-links::-webkit-scrollbar { display: none; }
+/* 手機：七項頁籤勢必溢出，收緊字距並用右緣漸淡暗示可橫向滑動 */
+@media (max-width: 620px) {
+  .nav-links {
+    gap: 1px; overscroll-behavior-x: contain; padding-right: 10px;
+    -webkit-mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+  }
+  .nav-links a {
+    font-size: clamp(10.5px, 3.05vw, 11.5px);
+    padding: 6px clamp(4.5px, 1.85vw, 7px);
+    letter-spacing: .02em;
+  }
+}
 .nav-links a {
   text-decoration: none; font-size: 12.5px; letter-spacing: .06em;
   padding: 7px 10px; border-radius: 2px; white-space: nowrap; color: var(--ink-soft);
