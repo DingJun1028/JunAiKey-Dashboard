@@ -85,4 +85,6 @@ Pages 工作流新增 guard job，在任何建置前先跑 `sh tools/secret-scan
 
 - `sh tools/secret-scan.sh --staged`：本地提交前對位（等同桌面版 `akv leaks --staged` 的角色，但不需要 akv 二進位）。
 - `sh tools/secret-scan.sh --commit <sha>`：CI 對該推送提交的變更再掃一次。
-- 已知限制：以型別樣式比對，非熵值分析；命名式長字串（如自訂 API key）需靠 allowlist 外的模式擴充。CI 仍不安裝 akv，akv 的 `sync/exec/mcp` 只在桌面環境使用。
+- 第二層熵值：`tools/entropy.awk` 掃 24–64 字元、需同時含大小寫與數字、排除純 hex／URL／data URI，Shannon 熵 ≥ 4.3 即命中（只印前 3 字元）。`SECRET_SCAN_ENTROPY=0` 可關。
+- 自訂前綴：專案根放 `.secret-patterns`，每行一條 `grep -E` 片段（`#` 註解），會併入樣式層。
+- 已知限制：熵值層可能與高隨機的設計常數／測試資料衝突，屆時用 `.secret-patterns` 反向排除或區域 allowlist；`sb_publishable_`（Supabase 公開金鑰）已刻意放行，`sb_secret_` 會擋。CI 仍不安裝 akv。
