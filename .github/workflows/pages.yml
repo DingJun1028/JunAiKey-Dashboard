@@ -100,3 +100,7 @@ jobs:
             sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/og/$n.jpg" >/dev/null || exit 1
           done
           echo "og covers ok"
+      - name: Smoke test sitemap (200 + well-formed)
+        run: |
+          sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/sitemap.xml" >/dev/null
+          curl -s "https://dingjun1028.github.io/JunAiKey-Dashboard/sitemap.xml" | python3 -c "import sys,xml.dom.minidom as m; m.parseString(sys.stdin.read()); print('sitemap xml ok')"
