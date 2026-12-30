@@ -78,3 +78,11 @@ akv leaks --staged     # CI 一關，只看已進索引的內容
 2. `akv hook on` 在 git 2.54 上實際攔阻效果。
 3. MCP 客戶端（Claude Desktop／其他）掛載後的工具清單是否與 CLI 一致。
 4. 若可行，評估 aarch64 預編譯或容器化，讓 iOS／VPS 端也能用。
+## CI 洩漏關卡（不依賴 akv）
+
+Pages 工作流新增 guard job，在任何建置前先跑 `sh tools/secret-scan.sh`：
+掃 tracked 文字檔（`git ls-files`），比對 AWS／GitHub／Slack／Google／Stripe／OpenAI 形式金鑰、JWT 與私鑰標頭，命中即 fail，只輸出檔名與行號，值不外印。
+
+- `sh tools/secret-scan.sh --staged`：本地提交前對位（等同桌面版 `akv leaks --staged` 的角色，但不需要 akv 二進位）。
+- `sh tools/secret-scan.sh --commit <sha>`：CI 對該推送提交的變更再掃一次。
+- 已知限制：以型別樣式比對，非熵值分析；命名式長字串（如自訂 API key）需靠 allowlist 外的模式擴充。CI 仍不安裝 akv，akv 的 `sync/exec/mcp` 只在桌面環境使用。
