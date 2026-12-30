@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金鑰庫｜Agent Key Vault 集成 — JunAiKey</title>
+<meta name="description" content="把 JunAiKey 的第四道鎖「金鑰庫」做成可執行元件：Agent Key Vault（akv）讓代理拿不到明文也能完成工作 — 值不出庫、人核可、留紀錄。含 CLI 速查、MCP 接法與落地清單。">
+<link rel="canonical" href="https://dingjun1028.github.io/JunAiKey-Dashboard/vault/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="金鑰庫｜Agent Key Vault 集成 — JunAiKey">
+<meta property="og:description" content="代理永遠拿不到明文：值不出庫、人核可、留紀錄。akv 的 CLI 速查、MCP 接法與 JunAiKey 落地清單。">
+<meta property="og:url" content="https://dingjun1028.github.io/JunAiKey-Dashboard/vault/">
+<meta property="og:site_name" content="JunAiKey">
+<meta name="theme-color" content="#0b1220">
+<meta property="og:image" content="https://dingjun1028.github.io/JunAiKey-Dashboard/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --ink:#0b1220; --ink2:#121c2f; --blue:#003262; --gold:#d4af37; --aqua:#0abab5;
+  --mint:#059669; --paper:#f6f7f9; --card:#ffffff; --line:#e3e6eb; --muted:#4b5563; --fg:#0f172a;
+  --mono:ui-monospace,SFMono-Regular,Menlo,"Roboto Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--fg);font-family:var(--sans);line-height:1.72;
+  -webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none;border-bottom:1px solid rgba(0,50,98,.28)}
+a:hover{border-bottom-color:var(--gold)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+.hero{background:var(--ink);color:#f8fafc;position:relative;overflow:hidden;
+  border-bottom:1px solid rgba(212,175,55,.35)}
+.hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:620px;height:620px;
+  background:radial-gradient(circle at 50% 50%,rgba(10,186,181,.22),transparent 62%);pointer-events:none}
+.hero::after{content:"";position:absolute;inset:auto auto -60% -12%;width:520px;height:520px;
+  background:radial-gradient(circle at 50% 50%,rgba(212,175,55,.16),transparent 65%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;padding-top:44px;padding-bottom:40px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--gold);margin:0 0 14px}
+h1{font-size:clamp(1.85rem,5.4vw,3rem);line-height:1.22;margin:0 0 14px;letter-spacing:-.01em}
+h1 .nw{white-space:nowrap}
+.lede{font-size:17px;color:#c8d2e0;max-width:70ch;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.chips li{font-family:var(--mono);font-size:11.5px;color:#dbe4ef;border:1px solid rgba(219,228,239,.26);
+  border-radius:999px;padding:5px 11px;background:rgba(255,255,255,.05)}
+
+.bento{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0 0}
+.cell{background:rgba(255,255,255,.055);border:1px solid rgba(219,228,239,.16);border-radius:14px;
+  padding:16px 16px 14px}
+.cell h3{margin:0 0 6px;font-size:15px;color:#fff;letter-spacing:.01em}
+.cell p{margin:0;font-size:13.5px;color:#b6c2d2;line-height:1.62}
+.cell .k{font-family:var(--mono);font-size:11px;color:var(--aqua);letter-spacing:.1em;display:block;margin-bottom:7px}
+.sec{border-top:1px solid var(--line)}
+.sec .wrap{padding-top:44px;padding-bottom:8px}
+.sec h2{font-size:clamp(1.24rem,3.4vw,1.6rem);margin:0 0 6px;letter-spacing:-.01em}
+.sec .sub{color:var(--muted);font-size:14.5px;margin:0 0 22px;max-width:70ch}
+.num{font-family:var(--mono);font-size:11.5px;color:var(--gold);letter-spacing:.14em;margin:0 0 8px}
+.lead-p{font-size:16px;max-width:72ch;margin:0 0 16px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{background:#f1f3f6;font-size:12.5px;letter-spacing:.04em;color:#334155;font-weight:600}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td code,.tbl th code{font-family:var(--mono);font-size:12.5px;background:#f1f3f6;border-radius:5px;
+  padding:1px 5px;color:var(--blue)}
+.lock{font-weight:600;color:var(--blue);white-space:nowrap}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card p{margin:0;font-size:13.8px;color:#334155}
+.card.edge{border-left:3px solid var(--gold)}
+.card.edge:nth-child(2){border-left-color:var(--aqua)}
+.card.edge:nth-child(3){border-left-color:var(--mint)}
+.card.edge:nth-child(4){border-left-color:var(--blue)}
+pre{background:var(--ink);color:#e6edf6;border-radius:12px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.6px;line-height:1.68;border:1px solid #1e2b42;margin:0 0 14px}
+pre .c{color:#7f93ad}
+pre .g{color:#e8c65a}
+pre .a{color:#66e0dc}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 40px;font-size:14.6px}
+.steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:0;top:1px;
+  font-family:var(--mono);font-size:11.5px;color:var(--gold);border:1px solid rgba(212,175,55,.5);
+  border-radius:6px;width:26px;height:22px;display:flex;align-items:center;justify-content:center;background:#fffdf5}
+.steps b{color:var(--blue)}
+.note{background:#fffdf5;border:1px solid rgba(212,175,55,.45);border-radius:12px;padding:14px 16px;
+  font-size:13.8px;color:#4a3c14;margin:0 0 14px}
+.note b{color:#7a5c08}
+.mono{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 4px}
+footer{background:var(--ink);color:#9fb0c6;margin-top:34px}
+footer .wrap{padding:26px 22px;font-size:13.4px;display:flex;flex-wrap:wrap;gap:8px 16px;
+  justify-content:space-between;align-items:center}
+footer a{color:#dbe4ef;border-bottom:1px solid rgba(219,228,239,.3)}
+@media (max-width:780px){
+  .bento{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  .hero .wrap{padding-top:34px;padding-bottom:32px}
+  .lede{font-size:16px}
+  .tbl{font-size:13.6px;background:none}
+  .tbl thead{display:none}
+  .tbl tbody tr{display:block;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:5px 0;margin:0 0 10px}
+  .tbl td,.tbl th{display:block;border:0;padding:7px 14px}
+  .tbl td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:#8b95a5;margin-bottom:2px}
+  footer .wrap{flex-direction:column;align-items:flex-start;gap:10px}
+}
+</style>
+</head>
+<body><header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">JunAiKey · 七鎖之四 · 金鑰庫</p>
+    <h1>代理拿不到明文，<span class="nw">工作照樣做完</span></h1>
+    <p class="lede">Agent Key Vault（<code>akv</code>）把「金鑰庫」這把鎖從規格變成可執行元件：值留在庫裡、核可由人按、每次取用只留名字與時間。JunAiKey 借用這套邊界，讓多代理編排在拿不到密鑰的情況下照樣推進。</p><ul class="chips">
+      <li>XChaCha20-Poly1305</li><li>Argon2id · 128 MiB</li><li>MCP 原生（stdio）</li><li>MIT · v0.3.1</li>
+    </ul>
+    <div class="bento">
+      <div class="cell"><span class="k">VALUE OUT</span><h3>值不出庫</h3><p><code>akv http</code> 代打 API，明文不進上下文；要給人看的才逐條解鎖。</p></div>
+      <div class="cell"><span class="k">HUMAN IN LOOP</span><h3>人在迴路</h3><p><code>akv request</code> 回 <code>exit 3</code>，代理 <code>akv wait</code> 等核可，不佔對話。</p></div>
+      <div class="cell"><span class="k">AUDITABLE</span><h3>可稽核</h3><p>名字與時間留下、值不留；洩漏掃描只報位置。</p></div>
+    </div>
+  </div>
+</header><main>
+<section class="sec" id="edges">
+  <div class="wrap">
+    <p class="num">01 · 四道邊界</p>
+    <h2>把「不給值」變成可執行</h2>
+    <p class="sub">同一套原則換四種出口：代理要什麼，都繞不過人手。</p>
+    <div class="grid2">
+      <article class="card edge"><p class="num">邊界一</p><h3>值不出庫</h3><p>要走 API 就交給 <code>akv http</code>。要看明文得逐條打開 <code>get</code>，其餘時間金鑰只存在庫裡。</p></article><article class="card edge"><p class="num">邊界二</p><h3>命令代跑</h3><p><code>akv run --env-file</code> 代跑命令，變數以佔位符注入、子程序回吐的佔位符再換回真值，值不必現身。</p></article>
+      <article class="card edge"><p class="num">邊界三</p><h3>一次性碼</h3><p><code>akv code otp</code> 在終端現算 TOTP／HOTP，六位數字不落檔、不進剪貼簿、也不進模型視窗。</p></article><article class="card edge"><p class="num">邊界四</p><h3>人在迴路</h3><p><code>akv request</code> 開單即回 <code>exit 3</code>，代理 <code>akv wait</code> 等核可；人在 GUI 或 <code>akv approve</code> 按一下，請求才成立。</p></article>
+    </div>
+  </div>
+</section><section class="sec" id="map">
+  <div class="wrap">
+    <p class="num">02 · 鎖位對映</p>
+    <h2>金鑰庫 × JunAiKey</h2>
+    <p class="sub">七鎖裡的金鑰庫由 akv 承接；「對 5T 的交代」為本集成的落地對位，不是協議原文。</p>
+    <table class="tbl">
+      <thead><tr><th>需求</th><th>akv 的對應</th><th>落地</th></tr></thead>
+      <tbody>
+        <tr><td class="lock">金鑰庫</td><td data-l="對應">庫檔加密存放，名字可見、值加密；XChaCha20-Poly1305 封存，Argon2id（128 MiB）解鎖</td><td data-l="落地"><code>vault</code> + entries</td></tr><tr><td class="lock">Trustworthy</td><td data-l="對應">存取必經人核可；<code>get</code> 預設關閉，逐條放行</td><td data-l="落地"><code>request</code>／GUI 核可</td></tr>
+        <tr><td class="lock">Traceable</td><td data-l="對應">每次核可與使用留紀錄；請求不因等待而遺失</td><td data-l="落地"><code>exit 3</code> + <code>wait ID</code></td></tr>
+        <tr><td class="lock">Transparent</td><td data-l="對應">掃描與洩漏偵測只報名稱與位置，永不列值</td><td data-l="落地"><code>scan</code>／<code>leaks</code>／<code>clean</code></td></tr>
+        <tr><td class="lock">Tangible</td><td data-l="對應"><code>.env</code> 改寫 <code>akv://</code> 佔位即可帶進 repo</td><td data-l="落地"><code>run --env-file</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section><section class="sec" id="cli">
+  <div class="wrap">
+    <p class="num">03 · 指令速查</p>
+    <h2>一台機器上的六件事</h2>
+    <p class="sub">找到、使用、存取、檢查、守門、剎車 — 代理只准碰前三件裡最窄的那一條。</p>
+    <div class="grid2">
+      <div class="card"><p class="num">找到</p>
+<pre><code>akv list               # 只看名字
+akv status
+akv scan               # 掃 .env，不列值</code></pre></div><div class="card"><p class="num">使用</p>
+<pre><code>akv http NAME -- -X POST URL
+akv run --env-file .env -- node app.js
+akv code otp NAME</code></pre></div>
+      <div class="card"><p class="num">存取</p>
+<pre><code>akv request NAME --reason "部署"
+akv wait REQUEST_ID --timeout 600
+akv set NAME --from-stdin
+akv edit NAME
+akv get NAME           # 預設關閉</code></pre></div><div class="card"><p class="num">檢查</p>
+<pre><code>akv test NAME          # 驗一把還能用
+akv renew NAME --in 30d
+akv leaks              # 工作目錄
+akv leaks --staged     # CI 用
+akv clean              # 打碼輸出</code></pre></div>
+      <div class="card"><p class="num">守門與剎車</p>
+<pre><code>akv hook on            # pre-commit
+akv mcp                # stdio server
+# 剎車：120 次/分；夜間 200 次使用</code></pre></div>
+    </div>
+  </div>
+</section><section class="sec" id="mcp">
+  <div class="wrap">
+    <p class="num">04 · 接上代理</p>
+    <h2>MCP 版本刻意少兩項</h2>
+    <p class="sub">stdio server 走 <code>akv mcp</code>；為了守住邊界，它不提供「執行命令」與「讀值」。</p>
+    <div class="grid2">
+      <div class="card"><p class="num">mcpServers</p>
+<pre><code>{
+  "mcpServers": {
+    "akv": {
+      "command": "akv",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre></div><div class="card"><p class="num">代理守則</p>
+        <ol class="steps">
+          <li>要打 API 用 <code>http</code>，不要問值。</li>
+          <li>拿到 <code>exit 3</code> 就 <code>wait</code>，不改寫請求、不繞路。</li>
+          <li>輸出永遠打碼；名字可入紀錄，值不可。</li>
+        </ol></div>
+    </div>
+    <p class="note">MCP 版沒有「執行命令」與「讀值」，這兩件事只能由人來做。權限到此為止，不是建議，是設計。</p>
+  </div>
+</section><section class="sec" id="land">
+  <div class="wrap">
+    <p class="num">05 · 落地五步</p>
+    <h2>從 .env 換到 akv://</h2>
+    <ol class="steps">
+      <li><b>裝</b>　Releases 取 macOS、Windows、Linux 版；桌面 GUI 是主控台，<code>akv</code> CLI 隨附。</li>
+      <li><b>開庫</b>　設高強度密語（Argon2id，128 MiB 工作記憶體），庫存產出 125 bit 救援碼，離線抄一份。</li><li><b>換佔位</b>　<code>.env</code> 的值改寫 <code>akv://NAME</code>，用 <code>akv run --env-file .env -- &lt;cmd&gt;</code> 起服務。</li>
+      <li><b>掛守門</b>　<code>akv hook on</code> 擋在 pre-commit（需 git 2.54 以上）；CI 再加 <code>akv leaks --staged</code> 一關。</li>
+      <li><b>交接代理</b>　MCP 掛 <code>akv mcp</code>，把三條代理守則寫進系統提示，並在設定裡逐條放行所需的 <code>get</code>。</li>
+    </ol>
+  </div>
+</section><section class="sec" id="honest">
+  <div class="wrap">
+    <p class="num">06 · 誠信聲明</p>
+    <h2>哪些是查證過的，哪些不是</h2>
+    <div class="card">
+      <p>本頁整理自上游 <code>DPHidalgo/agent-key-vault</code> v0.3.1 的 README，授權 MIT。CLI（<code>akv</code>）以 Rust 2024 撰寫，桌面版為 Tauri GUI。</p>
+      <p>未在本機（iSH／aarch64-musl）編譯或實機驗證：128 MiB、125 bit 救援碼、每分鐘 120 次、夜間 200 次等數字皆為上游文件所述。iOS 目前沒有原生安裝路徑。</p>
+      <p>此頁為第三方公開集成紀錄，非官方背書；金鑰本身不入本站，任何鍵值都不會出現在這個網域。</p>
+    </div>
+  </div>
+</section>
+</main><footer>
+  <div class="wrap">
+    <p class="mono">JUN AiKEY · 金鑰庫</p>
+    <p><a href="../">回 JunAiKey Dashboard</a> · <a href="../character/">角色與動作集</a> · <a href="../blog/">萬能部落</a> · <a href="https://github.com/DPHidalgo/agent-key-vault" rel="noopener">來源 repo</a></p>
+  </div>
+</footer>
+</body>
+</html>

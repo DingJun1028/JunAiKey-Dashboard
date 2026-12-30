@@ -32,6 +32,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://dingjun1028.github.io/JunAiKey-Dashboard/vault/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-30</lastmod>
+  </url>
+  <url>
     <loc>https://dingjun1028.github.io/JunAiKey-Dashboard/character/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
