@@ -94,3 +94,9 @@ jobs:
         run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/vault/og-cover.jpg"
       - name: Smoke test sw cache version
         run: sh tools/version-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/"
+      - name: Smoke test og covers (200 x4)
+        run: |
+          for n in home os blog scenestep; do
+            sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/og/$n.jpg" >/dev/null || exit 1
+          done
+          echo "og covers ok"
