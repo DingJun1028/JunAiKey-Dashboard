@@ -22,7 +22,7 @@
     "@sinclair/typebox": "^0.34.0",
     "@supabase/supabase-js": "^2.45.0",
     "chart.js": "^4.6.4",
-    "hono": "^4.7.0",
+    "hono": "^5.0.6",
     "msgpackr": "^2.1.6",
     "neverthrow": "^8.1.0",
     "react": "^18.3.0",
