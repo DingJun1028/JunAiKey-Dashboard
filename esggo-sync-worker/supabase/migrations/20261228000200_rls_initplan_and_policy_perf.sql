@@ -1,5 +1,6 @@
 -- =============================================================================
--- Migration: 20261228000200_rls_initplan_and_policy_perf.sql
+-- APPLIED Migration (prod version 20261228013245): 20261228000200_rls_initplan_and_policy_perf.sql
+-- 狀態：已確認套用至 Supabase production（achguefnmctyfprajdsl，version: 20261228013245）。
 -- Purpose:   Resolve Supabase Performance Advisor WARN lints:
 --            1. auth_rls_initplan (70 policies): wrap auth.uid() in (SELECT auth.uid())
 --            2. multiple_permissive_policies (12 findings on organization_members):
