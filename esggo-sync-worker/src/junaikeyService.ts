@@ -19,17 +19,41 @@ export interface ModuleExecutionResult {
   readonly error?: string;
 }
 
+// ---- omniesggo_master 八實體映射（對齊 chk_omniesggo_master_entity_type_v2）----
+export const JUNAIKEY_ENTITY_MAP = {
+  moduleHealth: { entityType: 'rune_gennie_signal', kind: 'module_health' },
+  omniMemory: { entityType: 'second_brain', kind: 'omni_memory' },
+  taskFlow: { entityType: 'quest_dispatch', kind: 'task_flow' },
+} as const;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeUuid(value?: string): string | undefined {
+  return value && UUID_RE.test(value) ? value : undefined;
+}
+
+function isMissingUserIdColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: string; message?: string };
+  if (e.code === '42703' || e.code === 'PGRST204') {
+    return /user_id/i.test(e.message ?? '');
+  }
+  return /user_id/i.test(e.message ?? '') && /does not exist|schema cache|Could not find/i.test(e.message ?? '');
+}
+
 // ---- JunAiKey 服務 ----
 export class JunAiKeyService {
   private moduleHealth: Map<ModuleId, ModuleHealth> = new Map();
   private taskFlows: Map<string, TaskFlow> = new Map();
   private readonly ai: AiService;
   private readonly supabase: SupabaseClient | null;
+  private readonly ownerUserId?: string;
 
-    private healthLoaded = false;
+  private healthLoaded = false;
 
-  constructor(aiService?: AiService, supabaseUrl?: string, supabaseKey?: string) {
+  constructor(aiService?: AiService, supabaseUrl?: string, supabaseKey?: string, ownerUserId?: string) {
     this.ai = aiService ?? new AiService({});
+    this.ownerUserId = normalizeUuid(ownerUserId);
     if (supabaseUrl && supabaseKey) {
       this.supabase = createWorkersSupabaseClient(supabaseUrl, supabaseKey);
     } else {
@@ -55,6 +79,24 @@ export class JunAiKeyService {
     }
   }
 
+  private async upsertMasterWithOptionalUserId(
+    row: Record<string, unknown>,
+    userId?: string
+  ): Promise<{ error: { message?: string; code?: string } | null }> {
+    const validUserId = normalizeUuid(userId ?? this.ownerUserId);
+    const client = this.supabase as any;
+    if (!validUserId) {
+      return await client.from('omniesggo_master').upsert(row, { onConflict: 'id' });
+    }
+    const first = await client
+      .from('omniesggo_master')
+      .upsert({ ...row, user_id: validUserId }, { onConflict: 'id' });
+    if (first.error && isMissingUserIdColumnError(first.error)) {
+      return await client.from('omniesggo_master').upsert(row, { onConflict: 'id' });
+    }
+    return first;
+  }
+
   /** 從 Supabase 載入持久化的模組健康狀態 */
   private async ensureHealthLoaded(): Promise<void> {
     if (this.healthLoaded || !this.supabase) return;
@@ -63,11 +105,16 @@ export class JunAiKeyService {
       const { data, error } = await (this.supabase as any)
         .from('omniesggo_master')
         .select('id, meta')
-        .eq('entity_type', 'module_health')
+        .eq('entity_type', JUNAIKEY_ENTITY_MAP.moduleHealth.entityType)
         .limit(50);
-      if (error || !data) return;
+      if (error) {
+        console.warn('[JunAiKeyService] ensureHealthLoaded failed:', error.message ?? error);
+        return;
+      }
+      if (!data) return;
       for (const row of data as Array<{ id: string; meta: Record<string, unknown> }>) {
         const meta = row.meta;
+        if (meta?.kind !== JUNAIKEY_ENTITY_MAP.moduleHealth.kind) continue;
         const moduleId = meta.moduleId as ModuleId;
         if (this.moduleHealth.has(moduleId)) {
           this.moduleHealth.set(moduleId, {
@@ -81,8 +128,8 @@ export class JunAiKeyService {
           });
         }
       }
-    } catch {
-      // 載入失敗，使用預設值
+    } catch (e) {
+      console.warn('[JunAiKeyService] ensureHealthLoaded exception:', e instanceof Error ? e.message : e);
     }
   }
 
@@ -92,16 +139,19 @@ export class JunAiKeyService {
     const health = this.moduleHealth.get(moduleId);
     if (!health) return;
     try {
-      await (this.supabase as any).from('omniesggo_master').upsert({
+      const { error } = await (this.supabase as any).from('omniesggo_master').upsert({
         id: `health-${moduleId}`,
-        entity_type: 'module_health',
+        entity_type: JUNAIKEY_ENTITY_MAP.moduleHealth.entityType,
         origin: { region: 'worker', nodeId: 'junaikey' },
         timestamp: Date.now(),
-        meta: { ...health },
+        meta: { ...health, kind: JUNAIKEY_ENTITY_MAP.moduleHealth.kind },
         updated_at: new Date().toISOString(),
       }, { onConflict: 'id' });
-    } catch {
-      // 持久化失敗不影響回應
+      if (error) {
+        console.warn('[JunAiKeyService] persistHealth failed:', moduleId, error.message ?? error);
+      }
+    } catch (e) {
+      console.warn('[JunAiKeyService] persistHealth exception:', moduleId, e instanceof Error ? e.message : e);
     }
   }
 
@@ -345,32 +395,41 @@ export class JunAiKeyService {
       this.memoryStore.set(id, entry);
 
       // 持久化到 Supabase
+      let persisted = false;
       if (this.supabase) {
         try {
-          await (this.supabase as any).from('omniesggo_master').upsert({
+          const { error } = await this.upsertMasterWithOptionalUserId({
             id,
-            entity_type: 'omni_memory',
+            entity_type: JUNAIKEY_ENTITY_MAP.omniMemory.entityType,
             origin: { region: 'worker', nodeId: 'junaikey' },
             timestamp: Date.now(),
-            meta: { memoryType: data.memoryType, tags: data.tags, importance: data.importance, content: data.content },
+            meta: { kind: JUNAIKEY_ENTITY_MAP.omniMemory.kind, memoryType: data.memoryType, tags: data.tags, importance: data.importance, content: data.content },
             updated_at: new Date().toISOString(),
-          }, { onConflict: 'id' });
-        } catch {
-          // 持久化失敗不影響回應
+          });
+          if (error) {
+            console.warn('[JunAiKeyService] omni_memory persist failed:', id, error.message ?? error);
+          } else {
+            persisted = true;
+          }
+        } catch (e) {
+          console.warn('[JunAiKeyService] omni_memory persist exception:', id, e instanceof Error ? e.message : e);
         }
       }
 
       // 使用 AI 生成嵌入向量並存入 embedding 欄位
-      if (this.supabase && this.ai.isAvailable) {
+      if (persisted && this.supabase && this.ai.isAvailable) {
         try {
           const embResult = await this.ai.generateEmbedding(JSON.stringify(data.content));
-          await (this.supabase as any).from('omniesggo_master').update({ embedding: embResult.embedding }).eq('id', id);
-        } catch {
-          // 嵌入生成失敗不影響回應
+          const { error } = await (this.supabase as any).from('omniesggo_master').update({ embedding: embResult.embedding }).eq('id', id);
+          if (error) {
+            console.warn('[JunAiKeyService] omni_memory embedding update failed:', id, error.message ?? error);
+          }
+        } catch (e) {
+          console.warn('[JunAiKeyService] omni_memory embedding exception:', id, e instanceof Error ? e.message : e);
         }
       }
 
-      return { id, stored: true, memoryType: data.memoryType, persisted: !!this.supabase };
+      return { id, stored: true, memoryType: data.memoryType, persisted };
     }
     // query
     const data = input as { query: string; memoryTypes?: string[]; tags?: string[]; limit?: number };
@@ -380,16 +439,19 @@ export class JunAiKeyService {
     // 從 Supabase 載入持久化的記憶
     if (this.supabase) {
       try {
-        let query = (this.supabase as any).from('omniesggo_master').select('id, meta, timestamp').eq('entity_type', 'omni_memory');
+        let query = (this.supabase as any).from('omniesggo_master').select('id, meta, timestamp').eq('entity_type', JUNAIKEY_ENTITY_MAP.omniMemory.entityType);
         if (data.memoryTypes && data.memoryTypes.length > 0) {
           // Supabase 不支援 array contains 直接過濾，先載入再過濾
         }
         const fetchLimit = Math.min(Math.max(limit * 3, 20), 100);
         const { data: rows, error } = await query.order('timestamp', { ascending: false }).limit(fetchLimit);
-        if (!error && rows) {
+        if (error) {
+          console.warn('[JunAiKeyService] omni_memory query failed:', error.message ?? error);
+        } else if (rows) {
           const typedRows = rows as Array<{ id: string; meta: Record<string, unknown>; timestamp: number }>;
           for (const row of typedRows) {
-            const meta = row.meta as { memoryType?: string; tags?: string[]; content?: unknown };
+            const meta = row.meta as { kind?: string; memoryType?: string; tags?: string[]; content?: unknown };
+            if (meta?.kind !== JUNAIKEY_ENTITY_MAP.omniMemory.kind) continue;
             if (data.memoryTypes && meta.memoryType && !data.memoryTypes.includes(meta.memoryType)) continue;
             if (data.tags && meta.tags && !data.tags.some((t) => meta.tags!.includes(t))) continue;
             const contentStr = JSON.stringify(meta.content ?? '').toLowerCase();
@@ -404,8 +466,8 @@ export class JunAiKeyService {
             });
           }
         }
-      } catch {
-        // Supabase 查詢失敗，使用記憶體中的資料
+      } catch (e) {
+        console.warn('[JunAiKeyService] omni_memory query exception:', e instanceof Error ? e.message : e);
       }
     }
 
@@ -697,16 +759,19 @@ export class JunAiKeyService {
       // 持久化任務流程到 Supabase
       if (this.supabase) {
         try {
-          await (this.supabase as any).from('omniesggo_master').upsert({
+          const { error } = await this.upsertMasterWithOptionalUserId({
             id: requestId,
-            entity_type: 'task_flow',
+            entity_type: JUNAIKEY_ENTITY_MAP.taskFlow.entityType,
             origin: { region: 'worker', nodeId: 'junaikey' },
             timestamp: Date.now(),
-            meta: { userId, input, modules, status: 'completed', result: completedFlow.result, startTime: completedFlow.startTime, endTime: completedFlow.endTime },
+            meta: { kind: JUNAIKEY_ENTITY_MAP.taskFlow.kind, userId, input, modules, status: 'completed', result: completedFlow.result, startTime: completedFlow.startTime, endTime: completedFlow.endTime },
             updated_at: new Date().toISOString(),
-          }, { onConflict: 'id' });
-        } catch {
-          // 持久化失敗不影響回應
+          }, userId);
+          if (error) {
+            console.warn('[JunAiKeyService] task_flow persist failed:', requestId, error.message ?? error);
+          }
+        } catch (e) {
+          console.warn('[JunAiKeyService] task_flow persist exception:', requestId, e instanceof Error ? e.message : e);
         }
       }
 
@@ -738,9 +803,19 @@ export class JunAiKeyService {
     if (cached) return cached;
     if (!this.supabase) return undefined;
     try {
-      const { data, error } = await (this.supabase as any).from('omniesggo_master').select('meta').eq('id', requestId).eq('entity_type', 'task_flow').single();
-      if (error || !data) return undefined;
+      const { data, error } = await (this.supabase as any)
+        .from('omniesggo_master')
+        .select('meta')
+        .eq('id', requestId)
+        .eq('entity_type', JUNAIKEY_ENTITY_MAP.taskFlow.entityType)
+        .single();
+      if (error) {
+        console.warn('[JunAiKeyService] getTaskFlowAsync failed:', requestId, error.message ?? error);
+        return undefined;
+      }
+      if (!data) return undefined;
       const meta = (data as { meta: Record<string, unknown> }).meta;
+      if (meta?.kind !== JUNAIKEY_ENTITY_MAP.taskFlow.kind) return undefined;
       const flow: TaskFlow = {
         requestId,
         userId: meta.userId as string,
@@ -753,7 +828,8 @@ export class JunAiKeyService {
       };
       this.taskFlows.set(requestId, flow);
       return flow;
-    } catch {
+    } catch (e) {
+      console.warn('[JunAiKeyService] getTaskFlowAsync exception:', requestId, e instanceof Error ? e.message : e);
       return undefined;
     }
   }

@@ -18,8 +18,11 @@ import {
   addQuest,
   askGennieCloudOrLocal,
   loadRpgState,
+  parseMangaProgressPayload,
+  readMangaProgressSnapshot,
   readRpgBridgeSnapshot,
   saveRpgState,
+  type MangaProgressSnapshot,
   type UnifiedBridgeSnapshot,
 } from './rpgStore';
 import { OmniSvgIcon } from './citadel/OmniIcons';
@@ -61,15 +64,17 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     []
   );
 
-  // 八大統一實體同步 Hooks（共享 BroadcastChannel 與 IndexedDB 離線回退）
-  const tasks = useSyncByType(client, 'quest_dispatch');
-  const metrics = useSyncByType(client, 'economy_pulse');
-  const templates = useSyncByType(client, 'citadel_layout');
-  const cards = useSyncByType(client, 'omnicard_tcg');
-  const auditLogs = useSyncByType(client, 'karma_truth_log');
-  const memories = useSyncByType(client, 'second_brain');
-  const comms = useSyncByType(client, 'rune_gennie_signal');
-  const evolutions = useSyncByType(client, 'entropy_evolution');
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+
+  // 八大統一實體同步 Hooks（共享 BroadcastChannel 與 IndexedDB 離線回退；fallback 依使用者範圍過濾）
+  const tasks = useSyncByType(client, 'quest_dispatch', cloudUser?.id);
+  const metrics = useSyncByType(client, 'economy_pulse', cloudUser?.id);
+  const templates = useSyncByType(client, 'citadel_layout', cloudUser?.id);
+  const cards = useSyncByType(client, 'omnicard_tcg', cloudUser?.id);
+  const auditLogs = useSyncByType(client, 'karma_truth_log', cloudUser?.id);
+  const memories = useSyncByType(client, 'second_brain', cloudUser?.id);
+  const comms = useSyncByType(client, 'rune_gennie_signal', cloudUser?.id);
+  const evolutions = useSyncByType(client, 'entropy_evolution', cloudUser?.id);
 
   const [snapshot, setSnapshot] = useState<MerkleSnapshot | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -96,7 +101,6 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
       if (idx > 0) setActiveTab(wbTabOrder[idx - 1]!);
     },
   });
-  const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [onlineDevices, setOnlineDevices] = useState<number>(1);
   const [deviceNames, setDeviceNames] = useState<string[]>([]);
 
@@ -213,6 +217,9 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   );
 
   const [rpgBridge, setRpgBridge] = useState<UnifiedBridgeSnapshot | null>(() => readRpgBridgeSnapshot());
+  const [mangaProgress, setMangaProgress] = useState<MangaProgressSnapshot | null>(() =>
+    readMangaProgressSnapshot()
+  );
   const rpgLiveState = useMemo(() => loadRpgState(), [rpgBridge]);
 
   useEffect(() => {
@@ -221,6 +228,9 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
     bc.onmessage = (ev) => {
       if (ev.data?.type === 'rpg_snapshot' && ev.data.snapshot) {
         setRpgBridge(ev.data.snapshot as UnifiedBridgeSnapshot);
+      } else if (ev.data?.type === 'manga_progress') {
+        const parsed = parseMangaProgressPayload(ev.data);
+        if (parsed) setMangaProgress(parsed);
       }
     };
     return () => bc.close();
@@ -1012,6 +1022,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
             <div className="flex items-center justify-between gap-1 pt-0.5">
               <span className="text-[10px] text-slate-300 truncate">
                 {rpgBridge ? `7日 +${rpgBridge.weeklyEvolution.totalXp} XP` : '本地即時同步'}
+                {mangaProgress ? ` · 📖 ${mangaProgress.chapter}/${mangaProgress.totalChapters}` : ''}
               </span>
               {rpgBridge && (
                 <button

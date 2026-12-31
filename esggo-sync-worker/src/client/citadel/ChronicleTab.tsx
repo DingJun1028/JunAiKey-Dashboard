@@ -403,7 +403,7 @@ export function ChronicleTab({
                 {state.seal.glyph}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-[13px] font-bold text-[var(--ink)] truncate">{state.seal.name}</div>
+                <div className="text-[13px] font-bold text-[var(--ink)] leading-snug break-words">{state.seal.name}</div>
                 <div className="text-[11px] citadel-sans text-[var(--ink-muted)]">點擊切換 48 枚雙環印記 ›</div>
               </div>
             </button>

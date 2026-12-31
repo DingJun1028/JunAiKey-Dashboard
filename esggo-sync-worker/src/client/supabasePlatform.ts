@@ -68,6 +68,8 @@ export interface EdgeAiDigestResult {
     actionQuest: string;
   };
   savedId?: string | null;
+  saved?: boolean;
+  saveError?: string;
   error?: string;
   message?: string;
 }
@@ -76,6 +78,7 @@ export interface EdgeWeeklyReportResult {
   ok: boolean;
   date?: string;
   markdown?: string;
+  warnings?: string[];
   stats?: {
     heroLevel: number;
     totalXp: number;
@@ -124,11 +127,15 @@ export function setCloudAutoSyncEnabled(enabled: boolean): void {
   }
 }
 
-/** 將 Supabase Auth JWT 同步給 Cloudflare Sync Worker（一份登入雙邊共用） */
+/** 將 Supabase Auth JWT 同步給 Cloudflare Sync Worker 與前端所有客戶端（一份登入全站共用） */
 export function mirrorSessionTokenToWorkbench(session: Session | null): void {
   try {
     if (session?.access_token) {
       localStorage.setItem('esggo_jwt', session.access_token);
+      localStorage.setItem('esggo_auth_token', session.access_token);
+    } else {
+      localStorage.removeItem('esggo_jwt');
+      localStorage.removeItem('esggo_auth_token');
     }
   } catch {
     // ignore
@@ -217,6 +224,7 @@ export async function signOutCloud(): Promise<void> {
   try {
     await supabase.auth.signOut();
     localStorage.removeItem('esggo_jwt');
+    localStorage.removeItem('esggo_auth_token');
   } catch {
     // ignore
   }

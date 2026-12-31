@@ -119,7 +119,7 @@ for (const vp of [
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await withFrontendServer(async (baseUrl) => {
-      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('header, nav', { timeout: 10000 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflow).toBe(false);
@@ -142,7 +142,7 @@ for (const vp of [
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await withFrontendServer(async (baseUrl) => {
-      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
 
       // Close onboarding comic modal if open
@@ -334,7 +334,7 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
 
   await withFrontendServer(async (baseUrl) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
 
     // Unlock all tabs (onboardingCompleted: true) so Chronicle/OmniNote tab is directly accessible
@@ -347,7 +347,7 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
         window.localStorage.setItem('omnikey_rpg_app_v4', JSON.stringify(parsed));
       }
     });
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.citadel-bottom-nav button', { timeout: 10000 });
 
     // Navigate to Chronicle / Second-Brain tab (index 5) -> OmniNote subtab
@@ -387,6 +387,99 @@ test('OmniNote knowledge clone multi-turn insight loop saves note and bridges to
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test('Service Worker caches os.html and serves it while offline', async ({ context, page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.goto(`${baseUrl}/os.html`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.taskbar')).toBeVisible({ timeout: 10000 });
+
+    const swReady = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      const reg = await navigator.serviceWorker.ready;
+      return Boolean(reg.active);
+    });
+    expect(swReady).toBe(true);
+
+    // Reload once so the active SW controls this client before going offline
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await context.setOffline(true);
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.taskbar')).toBeVisible({ timeout: 10000 });
+    } finally {
+      await context.setOffline(false);
+    }
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test('OmniManga broadcasts manga_progress across tabs to SyncWorkbench', async ({ context, page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/index.html?mode=workbench`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('萬能精靈 RPG 橋接')).toBeVisible({ timeout: 10000 });
+
+    const mangaPage = await context.newPage();
+    try {
+      await mangaPage.goto(`${baseUrl}/omnimanga.html`, { waitUntil: 'domcontentloaded' });
+      await mangaPage.waitForSelector('#nextBtn', { timeout: 10000 });
+      // Press '2' shortcut to jump directly to chapter 2 and broadcast manga_progress
+      await mangaPage.keyboard.press('2');
+      await expect(page.getByText(/📖 2\/\d+/)).toBeVisible({ timeout: 8000 });
+    } finally {
+      await mangaPage.close();
+    }
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test('V3 dual-theme toggle persists and StarlightSummonGate keeps dark cosmic gradient', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await withFrontendServer(async (baseUrl) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
+    const shell = page.locator('.citadel-shell');
+    await expect(shell).toBeVisible({ timeout: 15000 });
+    await expect(shell).toHaveAttribute('data-theme', 'v3-light');
+
+    // Close onboarding comic modal if open
+    const closeOnboardingBtn = page.locator('[role="dialog"] button:has-text("✕"), [role="dialog"] button:has-text("稍後")').first();
+    if (await closeOnboardingBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await closeOnboardingBtn.click();
+    }
+
+    // Toggle to V1 dark mode and verify reload persistence
+    await page.getByRole('button', { name: '切換至 V1 深色夜幕模式' }).click();
+    await expect(shell).toHaveAttribute('data-theme', 'v1-dark');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(shell).toHaveAttribute('data-theme', 'v1-dark', { timeout: 15000 });
+
+    // Close onboarding modal again if shown after reload, then switch back to V3 light
+    if (await closeOnboardingBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await closeOnboardingBtn.click();
+    }
+    await page.getByRole('button', { name: '切換至 V3 暖象牙羊皮紙模式' }).click();
+    await expect(shell).toHaveAttribute('data-theme', 'v3-light');
+
+    // Open 聖典寶庫 -> 124 codex and verify StarlightSummonGate keeps its dark gradient
+    await page.locator('.citadel-bottom-nav button').nth(7).click();
+    await page.getByRole('tab', { name: /124/ }).first().click();
+    const starlightPanel = page.locator('.citadel-panel.citadel-panel-dark').first();
+    await expect(starlightPanel).toBeVisible({ timeout: 10000 });
+    const bgImage = await starlightPanel.evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(bgImage).toContain('linear-gradient');
+
     expect(pageErrors).toEqual([]);
   });
 });

@@ -117,7 +117,7 @@ export function PatronStarChartModal({
       aria-label="四大神域五大陣營英雄星盤"
     >
       <div
-        className="w-full max-w-[540px] max-h-[92dvh] overflow-y-auto rounded-2xl border-2 border-[var(--gold)] bg-[#f6f0e2] p-3.5 sm:p-4 shadow-2xl space-y-2.5"
+        className="w-full max-w-[540px] max-h-[92svh] overflow-y-auto rounded-2xl border-2 border-[var(--gold)] bg-[#f6f0e2] p-3.5 sm:p-4 shadow-2xl space-y-2.5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 頂部標題與雙碎片餘額 */}

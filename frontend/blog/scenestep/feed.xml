@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>SceneStep 實戰部落格（非官方整理）</title>
+    <link>https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/</link>
+    <atom:link href="https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/feed.xml" rel="self" type="application/rss+xml" />
+    <description>SceneStep 爆款中心、說書中心與商業流水線的實測筆記。只列已發布的完整內容，索引卡不進feed。</description>
+    <language>zh-Hant-TW</language>
+    <lastBuildDate>Tue, 29 Dec 2026 09:00:00 +0800</lastBuildDate>
+    <item>
+      <title>一句話＋一個網址：拆完美鳳姐 181 萬爆款，50 點拿到 12 鏡</title>
+      <link>https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/baokuan/</link>
+      <guid isPermaLink="true">https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/baokuan/</guid>
+      <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
+      <category>開箱實測</category>
+      <description>輸入一句話主題＋一個連結，爆款中心拆出 12 鏡、扣 50 點。附 14 張真實點數拆帳、60 秒留存公式、複製即用提示詞與發稿前八點自檢。</description>
+    </item>
+  </channel>
+</rss>

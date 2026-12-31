@@ -224,7 +224,7 @@ export function QuestsTab({
           {/* 2×2 艾森豪四象限戰術格位（手機直式最大好按格局） */}
           <div className="citadel-panel !p-2.5 space-y-2 border-[var(--gold-dark)] bg-gradient-to-b from-[#fffdf7] to-[#f4ead4]">
             <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--border-line)]">
-              <div className="text-[11px] citadel-sans font-bold text-[var(--gold-dark)] truncate">
+              <div className="text-[11px] citadel-sans font-bold text-[var(--gold-dark)] leading-snug break-words">
                 🗺️ 2×2 艾森豪四象限（點卡迎戰出牌・點＋部署）
               </div>
               <span className="text-[10px] citadel-sans font-bold px-2 py-0.5 rounded-full bg-[#fffdf7] border border-[var(--gold)] text-[var(--accent-dark)] shrink-0">
@@ -253,7 +253,7 @@ export function QuestsTab({
                     <div className="space-y-0.5">
                       <div className="flex items-center justify-between gap-1">
                         <span
-                          className="text-[11px] citadel-sans font-bold flex items-center gap-1 truncate"
+                          className="text-[11px] citadel-sans font-bold flex items-center gap-1 leading-snug break-words"
                           style={{ color: qDef.accentColor }}
                         >
                           <span>{qDef.glyph}</span>
@@ -269,7 +269,7 @@ export function QuestsTab({
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-1 text-[9px] citadel-sans">
-                        <span className="text-[var(--ink-muted)] truncate">{qDef.matrixLabel}</span>
+                        <span className="text-[var(--ink-muted)] leading-snug break-words">{qDef.matrixLabel}</span>
                         <span
                           className="font-bold px-1.5 py-0.5 rounded bg-white/80 shrink-0"
                           style={{ color: qDef.accentColor }}
@@ -307,7 +307,7 @@ export function QuestsTab({
                                 title={`${q.title} — 點擊發起遭遇戰出牌破局`}
                               >
                                 <div className="flex items-center justify-between gap-1 text-[9.5px] citadel-sans">
-                                  <span className="truncate font-bold text-[var(--ink)] group-hover:text-[var(--accent-dark)]">
+                                  <span className="min-w-0 leading-snug break-words font-bold text-[var(--ink)] group-hover:text-[var(--accent-dark)]">
                                     {submerged ? '🌊 ' : `${q.glyph} `}
                                     {q.title}
                                   </span>
@@ -316,7 +316,7 @@ export function QuestsTab({
                                   </span>
                                 </div>
                                 {q.schedule && (
-                                  <div className="text-[8.5px] citadel-sans text-[var(--accent-dark)] truncate mt-0.5">
+                                  <div className="text-[8.5px] citadel-sans text-[var(--accent-dark)] leading-snug break-words mt-0.5">
                                     {formatScheduleBadge(q.schedule)}
                                   </div>
                                 )}
@@ -573,7 +573,7 @@ export function QuestsTab({
                   {state.seal.glyph}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-bold text-[var(--ink)] truncate">{state.seal.name}</div>
+                  <div className="text-[13px] font-bold text-[var(--ink)] leading-snug break-words">{state.seal.name}</div>
                   <div className="text-[11px] citadel-sans text-[var(--ink-muted)]">點擊切換 48 枚雙環印記 ›</div>
                 </div>
               </button>
@@ -862,7 +862,7 @@ export function QuestsTab({
                     key={q.id}
                     className="citadel-panel !py-2 flex justify-between items-center gap-2"
                   >
-                    <span className="text-xs citadel-sans truncate">
+                    <span className="min-w-0 text-xs citadel-sans leading-snug break-words">
                       {q.glyph} {q.title}
                       {q.steps.length > 0 && (
                         <span className="text-[10.5px] text-[var(--ink-muted)]"> ({q.steps.length} 步驟)</span>
@@ -917,12 +917,12 @@ export function QuestsTab({
                 return (
                   <div
                     key={h.id}
-                    className={`citadel-panel flex items-center justify-between gap-2 border-l-4 ${
-                      doneToday ? 'border-l-[var(--gold-dark)]' : 'border-l-[var(--accent)]'
+                    className={`citadel-panel no-break-inside flex items-center justify-between gap-2 border ${
+                      doneToday ? 'border-[#B8860B]/65 bg-[#FFEFD7]/35' : 'border-[#C0C9C3]'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="text-[13px] font-bold text-[var(--ink)] truncate">{h.name}</div>
+                      <div className="text-[13px] font-bold text-[var(--ink)] leading-snug break-words">{h.name}</div>
                       <div className="text-[11px] citadel-sans text-[var(--ink-muted)]">
                         🔥 連續 {h.streak} 天 · +{h.xpReward + (hasLantern ? 5 : 0)} {wv.vocab.xp}
                       </div>

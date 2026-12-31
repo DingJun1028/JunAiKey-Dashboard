@@ -549,7 +549,7 @@ export const TCG_MASTER_124: readonly TcgMasterCard[] = [
     "rarity": "SR",
     "themeStyle": "Styx_Obsidian",
     "keywords": [],
-    "rulesText": "犧牲我方 1 個隨從，抽 2 張牌，並從墓地將 1 張【冥界】隨從移回手牌且使其費用 -2。",
+    "rulesText": "奉獻我方 1 個隨從，抽 2 張牌，並從墓地將 1 張【冥界】隨從移回手牌且使其費用 -2。",
     "flavorText": "代價早已寫在契約背面，靈魂不過是等價交換的籌碼。"
   },
   {

@@ -150,7 +150,7 @@ export function OathsTab({
           onClick={onOpenOrderLamp}
           className="w-full py-1.5 px-3 rounded-xl border border-[#c9a14a] bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#0f2454] text-[#fef3c7] text-[11px] citadel-sans font-bold shadow-sm flex items-center justify-between gap-2 cursor-pointer hover:brightness-110"
         >
-          <span className="truncate">🏮 雅典娜・秩序蕃茄燈（番茄鐘 × 正計時 × 白噪音）</span>
+          <span className="leading-snug break-words text-left">🏮 雅典娜・秩序蕃茄燈（番茄鐘 × 正計時 × 白噪音）</span>
           <span className="text-[10px] text-[#ebd49a] shrink-0">累積 {state.pomodoroCount} 輪 ›</span>
         </button>
       )}
@@ -299,7 +299,7 @@ export function OathsTab({
                 </div>
               ) : (
                 state.communityPosts.map((p) => (
-                  <div key={p.id} className="citadel-panel border-l-4 border-l-[var(--gold-dark)] space-y-2">
+                  <div key={p.id} className="citadel-panel no-break-inside border border-[#B8860B]/60 space-y-2">
                     <div className="flex justify-between items-center text-[10px] citadel-sans text-[var(--accent-dark)] font-bold">
                       <span>
                         🌐 {p.tag || '#自律挑戰'} · {p.type.toUpperCase()}
@@ -350,12 +350,12 @@ export function OathsTab({
                 filteredOaths.map((o) => (
                   <div
                     key={o.id}
-                    className={`citadel-panel border-l-4 space-y-1.5 ${
+                    className={`citadel-panel no-break-inside border space-y-1.5 ${
                       o.status === 'styx'
-                        ? 'border-l-[#6b7280] opacity-85'
+                        ? 'border-[#6b7280]/60 opacity-85'
                         : o.status === 'done'
-                          ? 'border-l-[var(--gold-dark)]'
-                          : 'border-l-[var(--accent)]'
+                          ? 'border-[#B8860B]/65 bg-[#FFEFD7]/30'
+                          : 'border-[#C0C9C3]'
                     }`}
                   >
                     <div className="flex justify-between items-center gap-2">

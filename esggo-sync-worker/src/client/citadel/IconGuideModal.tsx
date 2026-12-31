@@ -286,7 +286,7 @@ export function IconGuideModal({
       aria-label={tc('iconGuideTitle', locale)}
     >
       <div
-        className="w-full max-w-[660px] max-h-[88dvh] flex flex-col rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] shadow-2xl overflow-hidden"
+        className="w-full max-w-[660px] max-h-[88svh] flex flex-col rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 頂部標題與三頁籤總覽 */}
@@ -650,10 +650,10 @@ export function IconGuideModal({
                         {f.sealChar}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-[11px] truncate">
+                        <div className="font-bold text-[11px] leading-snug break-words">
                           {f.heroCode} {f.heroName} ({f.cardCode} · {f.cardStats})
                         </div>
-                        <div className="text-[10px] text-[#6e604b] truncate">
+                        <div className="text-[10px] text-[#6e604b] leading-snug break-words">
                           {f.realmName}・{f.factionName} · {f.sealShape}/{f.framePattern} · {f.framePrimaryHex} · 信物：{f.relicToken}
                         </div>
                       </div>

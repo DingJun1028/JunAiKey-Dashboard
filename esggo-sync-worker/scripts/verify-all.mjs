@@ -5,7 +5,6 @@ const steps = [
   { name: 'Vitest unit + boundary tests', cmd: 'npm run test' },
   { name: 'Tailwind CSS production build', cmd: 'npm run build:css' },
   { name: 'Vite React production build', cmd: 'npm run build:react' },
-  { name: 'Schema baseline export', cmd: 'npm run schema:baseline' },
   { name: 'Schema current export', cmd: 'npm run schema:export' },
   { name: 'Schema backward-compat gate', cmd: 'npm run schema:check' },
 ];

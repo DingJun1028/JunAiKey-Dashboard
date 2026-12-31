@@ -530,7 +530,7 @@ export function LifeTrackerTab({
                   {savedMood ? `${currentMoodMeta.label} · ${activeDate}` : '寫點什麼，記錄此刻心情… (+15 XP)'}
                 </div>
                 {savedMood?.text && (
-                  <p className="text-[11px] citadel-sans text-[var(--ink-muted)] truncate mt-0.5">
+                  <p className="text-[11px] citadel-sans text-[var(--ink-muted)] leading-snug break-words mt-0.5">
                     「{savedMood.text}」
                   </p>
                 )}
@@ -637,7 +637,7 @@ export function LifeTrackerTab({
                     m.val ? 'border-emerald-500/60 bg-emerald-50/60' : 'border-dashed border-[var(--border-line)] bg-[#fffef9]'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-[#2a241c] truncate">
+                  <div className="text-[11px] font-bold text-[#2a241c] leading-snug break-words">
                     {m.val || '尚未記錄'}
                   </div>
                   <div className="text-[9.5px] citadel-sans text-[var(--ink-muted)] mt-0.5">{m.label}</div>
@@ -978,13 +978,13 @@ export function LifeTrackerTab({
                         }}
                         className="flex-1 text-left min-w-0 cursor-pointer"
                       >
-                        <div className="text-xs font-bold text-[#2a241c] truncate">{g.title}</div>
+                        <div className="text-xs font-bold text-[#2a241c] leading-snug break-words">{g.title}</div>
                         <div className="text-[10px] citadel-sans text-[var(--ink-muted)] tabular-nums">
                           {g.current} / {g.target} {g.unit} ({pct}%)
                           {g.focusMinutes > 0 ? ` · 🏮 已專注 ${g.focusMinutes} 分` : ''}
                         </div>
                         {g.schedule && (
-                          <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] truncate">
+                          <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] leading-snug break-words">
                             {formatScheduleBadge(g.schedule)}
                           </div>
                         )}

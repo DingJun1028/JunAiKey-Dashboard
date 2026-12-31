@@ -21,9 +21,9 @@
   "dependencies": {
     "@sinclair/typebox": "^0.34.0",
     "@supabase/supabase-js": "^2.45.0",
-    "chart.js": "^4.4.0",
+    "chart.js": "^4.6.4",
     "hono": "^4.7.0",
-    "msgpackr": "^2.1.4",
+    "msgpackr": "^2.1.6",
     "neverthrow": "^8.1.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0"
@@ -42,5 +42,13 @@
     "vite": "^7.3.8",
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "msgpackr-extract@3.0.7": true,
+    "workerd@1.20261217.1": true
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }

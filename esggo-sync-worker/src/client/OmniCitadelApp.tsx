@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { InnovationsPanel } from './citadel/InnovationsPanel';
+import { OnboardingRewardModal } from './citadel/OnboardingRewardModal';
 import { computeValenceWeather, parseRelicDeepLink } from './omniInnovations';
 import {
   ACHIEVEMENT_DEFS,
@@ -28,6 +29,7 @@ import {
   checkCloudConnection,
   checkinHabit,
   cheerCommunityPost,
+  claimOnboardingBonusThreePack,
   completeAllOnboarding,
   completePomodoro,
   computeLevelInfo,
@@ -76,6 +78,7 @@ import {
   toggleHabitDateCheckin,
   toggleQuestStep,
   toggleReminderDone,
+  toggleSaveOnboardingComicStage,
   trainSkill,
   transitionOath,
   unsocketRune,
@@ -411,6 +414,26 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [guideHighlightIcon, setGuideHighlightIcon] = useState<OmniIconName | null>(null);
   const [equipModalSlot, setEquipModalSlot] = useState<ArtifactEquipSlot | null>(null);
   const [playmatView, setPlaymatView] = useState(false);
+  const [uiTheme, setUiTheme] = useState<'v3-light' | 'v1-dark'>(() => {
+    try {
+      const saved = window.localStorage.getItem('junaikey_ui_theme_v3');
+      return saved === 'v1-dark' ? 'v1-dark' : 'v3-light';
+    } catch {
+      return 'v3-light';
+    }
+  });
+  const handleToggleUiTheme = () => {
+    setUiTheme((prev) => {
+      const next = prev === 'v3-light' ? 'v1-dark' : 'v3-light';
+      try {
+        window.localStorage.setItem('junaikey_ui_theme_v3', next);
+      } catch {
+        // ignore storage errors
+      }
+      showToast(next === 'v3-light' ? '☀️ 已切換至 V3 暖象牙羊皮紙模式' : '🌙 已切換至 V1 深色聖殿夜幕模式');
+      return next;
+    });
+  };
   const [battleCardOpen, setBattleCardOpen] = useState(false);
   const [starChartOpen, setStarChartOpen] = useState(false);
   const [toolbarMoreOpen, setToolbarMoreOpen] = useState(false);
@@ -420,6 +443,11 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
   const [onboardingTargetStage, setOnboardingTargetStage] = useState<number | undefined>(() =>
     state.onboardingCompleted ? undefined : (state.onboardingStage ?? 1)
   );
+  const [onboardingRewardModal, setOnboardingRewardModal] = useState<{
+    open: boolean;
+    cards: readonly CatalogItem[];
+    alreadyClaimed: boolean;
+  }>({ open: false, cards: [], alreadyClaimed: false });
   const [activeDueReminder, setActiveDueReminder] = useState<SmartReminderItem | null>(null);
   const [orderLampOpen, setOrderLampOpen] = useState(false);
   const [orderLampTimerMode, setOrderLampTimerMode] = useState<OrderLampTimerMode>('pomodoro');
@@ -695,6 +723,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           isLayoutLocked,
           prevSnapshot: prevMerkleRef.current,
           persistToIndexedDb: true,
+          userId: cloudUser?.id,
         }).then((report) => {
           if (cancelled) return;
           prevMerkleRef.current = report.snapshot;
@@ -706,7 +735,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [state, isLayoutLocked]);
+  }, [state, isLayoutLocked, cloudUser?.id]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -1907,12 +1936,13 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast(`⚗️ 元素合成成功！獲得【${res.card?.title}】(+30 XP · +15 碎片)`);
   };
 
-  const handleTruthLock = () => {
+  const handleTruthLock = useCallback(() => {
     void loadExNihiloKernel().then(({ runExNihiloKernelAudit }) =>
       runExNihiloKernelAudit(state, {
         isLayoutLocked,
         prevSnapshot: prevMerkleRef.current,
         persistToIndexedDb: true,
+        userId: cloudUser?.id,
       }).then((report) => {
         prevMerkleRef.current = report.snapshot;
         setKernelReport(report);
@@ -1929,14 +1959,15 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         );
       })
     );
-  };
+  }, [state, isLayoutLocked, cloudUser?.id, showToast]);
 
-  const handleAutoOrganize = () => {
+  const handleAutoOrganize = useCallback(() => {
     void loadExNihiloKernel().then(({ runExNihiloKernelAudit }) =>
       runExNihiloKernelAudit(state, {
         isLayoutLocked,
         prevSnapshot: prevMerkleRef.current,
         persistToIndexedDb: true,
+        userId: cloudUser?.id,
       }).then((report) => {
         prevMerkleRef.current = report.snapshot;
         setKernelReport(report);
@@ -1949,7 +1980,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         );
       })
     );
-  };
+  }, [state, isLayoutLocked, cloudUser?.id, showToast]);
 
   // ---- 異界符文系統 Handlers ----
   const handleSocketRune = (runeId: string, slotIdx = -1) => {
@@ -2482,6 +2513,34 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     showToast(`🍃 已自 Q4 斷捨離歸檔【${res.questTitle}】，獎勵 +${res.elementShardsGain} ❖ 元素碎片！`);
   };
 
+  const handleOpenOnboardingRewardPack = (baseState?: RpgAppState) => {
+    const source = baseState ?? state;
+    const reward = claimOnboardingBonusThreePack(source);
+    setState(reward.state);
+    setLastPulled(reward.pulled);
+    playHarmonicChime(988, 0.3);
+    announceAchievements(reward.newlyUnlocked);
+    setOnboardingRewardModal({
+      open: true,
+      cards: reward.pulled,
+      alreadyClaimed: reward.alreadyClaimed,
+    });
+    if (!reward.alreadyClaimed) {
+      triggerBurst('🎁 畢業大禮：免費 3 連抽實圖卡包 (+50 XP · +30✦)');
+    }
+  };
+
+  const handleToggleSaveOnboardingComic = (stage: number) => {
+    const res = toggleSaveOnboardingComicStage(state, stage);
+    setState(res.state);
+    playHarmonicChime(res.saved ? 700 : 440, 0.16);
+    showToast(
+      res.saved
+        ? `★ 已將第 ${stage} 話一頁式漫畫儲存至典藏庫（隨時可回顧與下載 PNG）！`
+        : `已將第 ${stage} 話漫畫移出收藏`
+    );
+  };
+
   const handleAdvanceOnboardingStage = (nextStage: number) => {
     const res = advanceOnboardingStage(state, nextStage);
     setState(res.state);
@@ -2489,7 +2548,10 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       playHarmonicChime(784, 0.24);
       if (res.completedAll) {
         triggerBurst('👑 新手啟程全解鎖 +50❖ +15✪');
-        showToast('👑 恭喜完成 6 話實操教學！全套基本牌組＋雙神器＋四大系統神具已全數就位！');
+        showToast('👑 恭喜完成 6 話實操教學！立即開啟你的免費 3 連抽實圖卡包！');
+        if (!res.state.onboardingBonusPackClaimed) {
+          handleOpenOnboardingRewardPack(res.state);
+        }
       } else {
         triggerBurst(`🎁 第 ${nextStage - 1} 話卡禮已發`);
         showToast(
@@ -2505,7 +2567,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
     const next = completeAllOnboarding(state);
     setState(next);
     playHarmonicChime(880, 0.22);
-    showToast('✦ 已全數解鎖並補發全套 6 話基本牌組、雙神器與四大系統神具！');
+    showToast('✦ 已全數解鎖並補發全套 6 話基本牌組，馬上開啟免費 3 連抽實圖卡包！');
+    handleOpenOnboardingRewardPack(next);
   };
 
   const handleResetFreshInit = () => {
@@ -3034,6 +3097,8 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       cycleForm,
       handleToggleLocale,
       handleToggleSound,
+      handleAutoOrganize,
+      handleTruthLock,
       onSwitchToWorkbench,
     ]
   );
@@ -3078,15 +3143,16 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       data-form={currentForm.id}
       data-playmat={playmatView ? 'true' : 'false'}
       data-weather={valenceWeather.mode}
+      data-theme={uiTheme}
     >
-      {/* 頂部全域單排極簡快捷列（高對比膠囊底＋不溢出橫向捲動，確保桌機與手機皆清晰可見） */}
-      <div className="citadel-stage mx-auto mb-1.5 flex items-center justify-between gap-2 px-2 py-1 rounded-xl border border-[#c9a14a]/45 bg-[#1a1610]/85 backdrop-blur-md flex-nowrap relative z-30">
+      {/* 頂部全域單排極簡快捷列（V3 暖象牙／V1 深色雙主題支援） */}
+      <div className="citadel-stage citadel-topbar mx-auto mb-1.5 flex items-center justify-between gap-2 px-2 py-1 rounded-xl border border-[#c9a14a]/45 bg-[#1a1610]/85 backdrop-blur-md flex-nowrap relative z-30">
         <div className="flex items-center gap-1.5 min-w-0 shrink">
-          <span className="text-xs sm:text-sm font-bold tracking-wider text-[#ebd49a] truncate">
+          <span className="citadel-topbar-title text-xs sm:text-sm font-bold tracking-wider text-[#ebd49a] truncate">
             ⚿ {locale === 'en' ? tc('appBadge', locale) : `《${wv.name.split('：')[0]}》`}
           </span>
           <span
-            className="hidden sm:inline-flex text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-[#c9a14a]/40 text-[#ebd49a]/90 bg-black/30 shrink-0"
+            className="citadel-topbar-status hidden sm:inline-flex text-[10px] citadel-sans px-2 py-0.5 rounded-full border border-[#c9a14a]/40 text-[#ebd49a]/90 bg-black/30 shrink-0"
             title={cloudReady ? tc('statusCloud', locale) : tc('statusLocal', locale)}
           >
             {cloudReady ? tc('statusCloud', locale) : tc('statusLocal', locale)}
@@ -3103,6 +3169,25 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
           role="toolbar"
           aria-label={tc('appBadge', locale)}
         >
+          <button
+            type="button"
+            onClick={handleToggleUiTheme}
+            aria-label={uiTheme === 'v3-light' ? '切換至 V1 深色夜幕模式' : '切換至 V3 暖象牙羊皮紙模式'}
+            title={uiTheme === 'v3-light' ? '目前：V3 暖象牙羊皮紙（點擊切換 V1 深色）' : '目前：V1 深色聖殿（點擊切換 V3 羊皮紙）'}
+            className="citadel-toolbar-icon shrink-0 px-2 text-[11px] font-bold"
+          >
+            {uiTheme === 'v3-light' ? '☀️' : '🌙'}
+          </button>
+          <a
+            href="blog/scenestep/"
+            target="_blank"
+            rel="noopener"
+            aria-label="SceneStep 實戰部落格（非官方整理）"
+            title="SceneStep 實戰部落格（非官方整理，另開新頁）"
+            className="citadel-toolbar-icon shrink-0 inline-flex items-center justify-center"
+          >
+            <OmniSvgIcon name="icon-note-compile" size={16} />
+          </a>
           <OmniIconButton
             icon="icon-cmd-palette"
             variant="toolbar"
@@ -3836,17 +3921,17 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
                             <button
                               type="button"
                               onClick={() => showToast(`${card.glyph} ${card.name}：${card.realityEffectDesc}（長按放大卡面）`)}
-                              className={`w-full rounded-lg border p-1.5 text-center cursor-pointer ${
+                              className={`w-full no-break-inside rounded-lg border p-1.5 text-center cursor-pointer ${
                                 used
                                   ? 'opacity-40 grayscale border-[var(--border-line)] bg-[#ece2cc]'
-                                  : 'tcg-foil-card border-[var(--gold-dark)] bg-gradient-to-b from-[#fffdf8] to-[#efe3c4]'
+                                  : 'tcg-foil-card border-[#B8860B] bg-gradient-to-b from-[#FFFDF8] to-[#F5ECD7]'
                               }`}
                             >
                               <div className="text-sm leading-none">{card.glyph}</div>
-                              <div className="text-[9.5px] citadel-sans font-bold text-[var(--ink)] mt-1 line-clamp-1">
+                              <div className="text-[9.5px] citadel-sans font-bold text-[var(--ink)] mt-1 leading-snug break-words">
                                 {card.name.split('·')[0]}
                               </div>
-                              <div className="text-[8.5px] citadel-sans text-[var(--accent-dark)] mt-0.5 line-clamp-1">
+                              <div className="text-[8.5px] citadel-sans text-[#006F85] mt-0.5 leading-snug break-words">
                                 {used ? '已使用' : card.realityActionLabel.split('・')[0]}
                               </div>
                             </button>
@@ -5171,7 +5256,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         </Suspense>
       )}
 
-      {/* 新藝術漫畫 6 幕逐步實操解鎖新手導覽劇院 */}
+      {/* 新藝術漫畫 6 幕逐步實操解鎖新手導覽劇院（含一頁式 4 格漫畫下載／儲存） */}
       {onboardingOpen && (
         <Suspense fallback={null}>
           <OnboardingComicModal
@@ -5182,9 +5267,27 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
             onAdvanceStage={handleAdvanceOnboardingStage}
             onCompleteAll={handleCompleteAllOnboarding}
             onResetFreshInit={handleResetFreshInit}
+            onToggleSaveComic={handleToggleSaveOnboardingComic}
+            onOpenRewardPack={() => handleOpenOnboardingRewardPack()}
+            onShowToast={showToast}
             onClose={() => setOnboardingOpen(false)}
           />
         </Suspense>
+      )}
+
+      {/* 新手教學畢業大禮：免費 3 連抽 3D 翻牌實圖開箱大典 */}
+      {onboardingRewardModal.open && (
+        <OnboardingRewardModal
+          open={onboardingRewardModal.open}
+          cards={onboardingRewardModal.cards}
+          alreadyClaimed={onboardingRewardModal.alreadyClaimed}
+          onOpenComics={() => {
+            setOnboardingRewardModal((prev) => ({ ...prev, open: false }));
+            setOnboardingTargetStage(6);
+            setOnboardingOpen(true);
+          }}
+          onClose={() => setOnboardingRewardModal((prev) => ({ ...prev, open: false }))}
+        />
       )}
 
       {/* 雅典娜・秩序蕃茄燈（由神具 OM01-016 驅動：番茄鐘 × 正計時 × 琉璃桌燈 × 白噪音） */}

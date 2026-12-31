@@ -110,7 +110,7 @@ export function TcgEncounterModal({
       aria-label="任務動態出牌遭遇戰"
     >
       <div
-        className="w-full max-w-[470px] max-h-[90dvh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3"
+        className="w-full max-w-[470px] max-h-[90svh] overflow-y-auto rounded-2xl border-2 border-[var(--gold-dark)] bg-[#f6f0e2] p-4 shadow-2xl space-y-3"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 頂部標題與雙能量即時條 */}
@@ -177,6 +177,19 @@ export function TcgEncounterModal({
               )}
             </div>
           )}
+          {starBonuses.activePassiveSkills && starBonuses.activePassiveSkills.length > 0 && (
+            <div className="flex items-center justify-center flex-wrap gap-1 text-[9px] citadel-sans">
+              {starBonuses.activePassiveSkills.map((ps) => (
+                <span
+                  key={ps.id}
+                  className="px-1.5 py-0.5 rounded-full bg-[#fefce8] text-[#854d0e] border border-[#fde047] font-semibold"
+                  title={ps.desc}
+                >
+                  ⚡ [{ps.badge}] {ps.name}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* 系統依難度打出的敵方阻礙牌組（1～4 張） */}
@@ -204,7 +217,7 @@ export function TcgEncounterModal({
                   }}
                 >
                   <div
-                    className={`rounded-xl border-2 p-2.5 transition ${
+                    className={`no-break-inside rounded-xl border-2 p-2.5 transition ${
                       countered
                         ? 'border-[#16a34a] bg-gradient-to-br from-[#142a1e] to-[#0d1f15] text-[#f0fdf4]'
                         : obs.is_boss
@@ -212,9 +225,9 @@ export function TcgEncounterModal({
                           : 'border-[#991b1b] bg-gradient-to-br from-[#27222f] to-[#1a1621] text-[#f6f0e2]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-start justify-between gap-1">
                       <div
-                        className={`text-[11px] font-bold truncate ${
+                        className={`text-[11px] font-bold leading-snug break-words ${
                           countered ? 'text-[#86efac]' : obs.is_boss ? 'text-[#e9d5ff]' : 'text-[#fca5a5]'
                         }`}
                       >
@@ -227,7 +240,7 @@ export function TcgEncounterModal({
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] citadel-sans mt-1 leading-snug opacity-90 line-clamp-2">
+                    <p className="text-[10px] citadel-sans mt-1 leading-relaxed break-words opacity-90">
                       {countered && obs.counter_effect ? obs.counter_effect : obs.effect}
                     </p>
                   </div>
@@ -475,10 +488,10 @@ export function TcgEncounterModal({
                     onClick={() => onSummonCard('pick_strategy', card.id, distractionText)}
                     className="rounded-lg border border-[var(--border-line)] bg-[#fffdf7] hover:border-[var(--accent)] p-2 text-left cursor-pointer disabled:opacity-45"
                   >
-                    <div className="text-[11px] font-bold text-[#2a241c] truncate">
+                    <div className="text-[11px] font-bold text-[#2a241c] leading-snug break-words">
                       {card.glyph} {card.name.split('·')[0]}
                     </div>
-                    <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] truncate">
+                    <div className="text-[9.5px] citadel-sans text-[var(--accent-dark)] leading-snug break-words">
                       💎 {pickSummonCost} · {card.realityActionLabel.split('・')[0]}
                     </div>
                   </button>
@@ -493,7 +506,7 @@ export function TcgEncounterModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 text-[10.5px] citadel-sans bg-[#fffdf7] border border-[var(--gold)] rounded-lg px-2.5 py-1.5">
               <div className="min-w-0">
-                <div className="font-bold text-[#2a241c] truncate">
+                <div className="font-bold text-[#2a241c] leading-snug break-words">
                   🗝️ 荷米斯本命
                   {activeAlly
                     ? ` ＋ 🚩 ${activeAlly.glyph} ${activeAlly.shortName}化身`

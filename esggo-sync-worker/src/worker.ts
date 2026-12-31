@@ -268,6 +268,12 @@ export function createWorkerApp(
     maxRequests: 60,
     bucketPrefix: 'saas-account',
   }));
+  app.use('/api/saas/admin*', supabaseAuthMiddleware);
+  app.use('/api/saas/admin*', createRateLimitMiddleware({
+    windowMs: 60_000,
+    maxRequests: 30,
+    bucketPrefix: 'saas-admin',
+  }));
   app.use('/api/gennie*', gennieRateLimit);
   app.use('/api/sprite*', gennieRateLimit);
 
@@ -309,7 +315,12 @@ export function createWorkerApp(
 
     const storage = storageFactory(c.env);
     const service = new SyncService(storage);
-    const saved = await service.upsertValidated(routed.value.entityType, routed.value, autoEmbedding);
+    const saved = await service.upsertValidated(
+      routed.value.entityType,
+      routed.value,
+      autoEmbedding,
+      c.get('userId')
+    );
 
     return saved.match(
       (record) => c.json({ ok: true, id: record.id, entityType: record.entityType }, 202),

@@ -7,6 +7,7 @@ import type {
 } from '../domain/registry';
 import type { SyncClient } from './syncClient';
 import { indexedDbAdapter } from './indexedDbAdapter';
+import { isRecordInUserScope } from './userScope';
 
 export interface UseSyncByTypeResult<K extends EntityType> {
   readonly items: readonly Immutable<EntityEnvelopeMap[K]>[];
@@ -21,7 +22,8 @@ export interface UseSyncByTypeResult<K extends EntityType> {
 
 export function useSyncByType<K extends EntityType>(
   client: SyncClient,
-  entityType: K
+  entityType: K,
+  userId?: string | null
 ): UseSyncByTypeResult<K> {
   const [items, setItems] = useState<readonly Immutable<EntityEnvelopeMap[K]>[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,7 +41,8 @@ export function useSyncByType<K extends EntityType>(
         try {
           const allLocal = await indexedDbAdapter.loadAllRecords();
           const matched = allLocal.filter(
-            (r): r is Immutable<EntityEnvelopeMap[K]> => r.entityType === entityType
+            (r): r is Immutable<EntityEnvelopeMap[K]> =>
+              r.entityType === entityType && isRecordInUserScope(r.id, userId)
           );
           if (matched.length > 0) {
             setItems(matched);
@@ -54,7 +57,7 @@ export function useSyncByType<K extends EntityType>(
       setError(res.error);
     }
     setLoading(false);
-  }, [client, entityType]);
+  }, [client, entityType, userId]);
 
   const upsert = useCallback(
     async (id: string, meta: EntityEnvelopeMap[K]['meta']): Promise<boolean> => {

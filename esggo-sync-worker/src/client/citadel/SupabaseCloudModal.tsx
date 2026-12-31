@@ -250,7 +250,15 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
             tags: res.digest.omniTags,
           });
         }
-        notify(`⚡ Edge Function 編撰完成並寫入雲端智庫（印記：${res.digest.starSeal}）`);
+        const saveFailed =
+          Boolean(res.saveError) || res.saved === false || (!res.saved && res.savedId === null);
+        if (saveFailed) {
+          notify(
+            `⚠️ Edge 編撰完成，但雲端智庫寫入失敗：${res.saveError || '未知錯誤'}（印記：${res.digest.starSeal}）`,
+          );
+        } else {
+          notify(`⚡ Edge Function 編撰完成並寫入雲端智庫（印記：${res.digest.starSeal}）`);
+        }
         await refreshCloudOverview();
       } else {
         notify(`Edge 編撰失敗：${res.message || res.error}`);
@@ -342,7 +350,11 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
       const res = await invokeEdgeWeeklyReport();
       if (res.ok && res.markdown) {
         setWeeklyMd(res.markdown);
-        notify(`📜 Edge Function 已鑄造 ${res.date} 雲端週報！`);
+        if (res.warnings?.length) {
+          notify(`⚠️ 雲端週報已產生（${res.date}），但部分查詢失敗：${res.warnings.join('；')}`);
+        } else {
+          notify(`📜 Edge Function 已鑄造 ${res.date} 雲端週報！`);
+        }
       } else {
         notify(`週報產生失敗：${res.message || res.error}`);
       }
@@ -390,7 +402,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-emerald-500/40 bg-slate-950 text-slate-100 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[90svh] flex flex-col rounded-2xl border border-emerald-500/40 bg-slate-950 text-slate-100 shadow-2xl overflow-hidden">
         {/* 頂部精簡單列標頭 */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-800 bg-gradient-to-r from-emerald-950/80 via-slate-950 to-cyan-950/60">
           <div className="flex items-center gap-2 min-w-0">
@@ -398,10 +410,10 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
               <OmniSvgIcon name="icon-rune-sockets" size={16} />
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-emerald-200 truncate">
+              <h2 className="text-sm font-bold text-emerald-200 leading-snug break-words">
                 Supabase 免費層全應用中樞
               </h2>
-              <p className="text-[10px] text-slate-400 truncate">
+              <p className="text-[10px] text-slate-400 leading-snug break-words">
                 Omniesggo · {getDeviceLabel()} · {user ? user.email || '匿名訪客' : '本機離線優先'}
               </p>
             </div>
@@ -679,12 +691,12 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                     {brainResults.map((item) => (
                       <div key={item.id} className="rounded-lg border border-slate-800 bg-slate-950 p-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-100 truncate">{item.title}</span>
+                          <span className="font-bold text-slate-100 leading-snug break-words">{item.title}</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">
                             {item.star_seal || 'INT'}
                           </span>
                         </div>
-                        <p className="text-[10.5px] text-slate-400 line-clamp-2 mt-0.5">{item.content}</p>
+                        <p className="text-[10.5px] text-slate-400 leading-relaxed break-words mt-0.5">{item.content}</p>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {(item.tags ?? []).map((tag) => (
                             <span key={tag} className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-slate-800 text-cyan-300">

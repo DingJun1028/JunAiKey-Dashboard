@@ -156,7 +156,7 @@
   box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
   display: flex;
   flex-direction: column;
-  height: clamp(600px, calc(100dvh - 54px), 940px);
+  height: clamp(600px, calc(100svh - 54px), 940px);
   transition: max-width 0.25s ease;
 }
 .citadel-shell[data-playmat="true"] .citadel-frame-outer {
@@ -170,7 +170,7 @@
     margin: 0 auto;
     border-radius: 18px 18px 14px 14px;
     padding: 4px;
-    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    height: calc(100svh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }
@@ -181,7 +181,7 @@
     max-width: 100%;
     border-radius: 16px 16px 12px 12px;
     padding: 3px;
-    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    height: calc(100svh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }
@@ -191,7 +191,7 @@
   .citadel-shell[data-playmat="true"] .citadel-frame-outer {
     border-radius: 14px;
     padding: 2px;
-    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    height: calc(100svh - 54px - env(safe-area-inset-top, 0px));
     min-height: 0;
   }
 }
@@ -223,7 +223,7 @@
   padding: 5px;
   box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
   flex-direction: column;
-  height: clamp(600px, calc(100dvh - 54px), 940px);
+  height: clamp(600px, calc(100svh - 54px), 940px);
   transition: max-width 0.25s ease;
 }
 .citadel-shell[data-playmat="true"] .citadel-side-outer {
@@ -1016,4 +1016,576 @@ body,
 .citadel-header > *,
 .citadel-main > * {
   min-width: 0;
+}
+
+/* 新手畢業免費 3 連抽 3D 翻牌動畫（Grid 疊層：隨最長文字自動撐高不裁切） */
+.onboarding-flip-scene {
+  perspective: 1200px;
+  min-height: 410px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.onboarding-flip-card {
+  display: grid;
+  position: relative;
+  min-height: 410px;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.onboarding-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+.onboarding-flip-face {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.onboarding-flip-front {
+  transform: rotateY(180deg);
+}
+
+/* 跨頁／列印保護：卡片與漫畫分鏡盡量不跨頁截斷 */
+.no-break-inside {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@media print {
+  .no-break-inside,
+  .citadel-panel,
+  .tcg-foil-card,
+  .onboarding-flip-scene {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-flip-card {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   V3 融合版（雙軌羊皮紙 × 深翡翠主色 × AI 青色 × 四重編碼陣營框）
+   預設 data-theme="v3-light"，可透過右上切換鍵切回 data-theme="v1-dark"
+   ========================================================================== */
+
+.citadel-shell[data-theme="v3-light"] {
+  --parchment: #FFF9ED;
+  --parchment-deep: #FAF3E5;
+  --ink: #2A241C;
+  --ink-muted: #5C5040;
+  --gold: #B8860B;
+  --gold-dark: #8C6408;
+  --gold-light: #FFEFD7;
+  --accent: #00362A;
+  --accent-dark: #00241C;
+  --ai-cyan: #00A8C6;
+  --ai-cyan-dark: #006F85;
+  --urgent: #673C2A;
+  --border-line: #C0C9C3;
+  --card-shadow: 0 10px 28px rgba(42, 36, 28, 0.08);
+  --font-display: "Cormorant Garamond", "Noto Serif TC", "Songti TC", Georgia, serif;
+  --font-ui: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  background: #FFF9ED radial-gradient(circle at 50% 0%, rgba(184, 134, 11, 0.08) 0%, #FFF9ED 68%, #F7EFE0 100%) !important;
+  color: var(--ink);
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-topbar {
+  background: rgba(250, 243, 229, 0.96) !important;
+  border-color: #C0C9C3 !important;
+  box-shadow: 0 4px 14px rgba(42, 36, 28, 0.06);
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-topbar-title {
+  color: #00362A !important;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-topbar-status {
+  color: #00362A !important;
+  border-color: rgba(184, 134, 11, 0.45) !important;
+  background: #FFFFFF !important;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-toolbar-icon {
+  color: #00362A;
+  border-color: #C0C9C3;
+  background: #FFFFFF;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-toolbar-icon:hover {
+  border-color: #B8860B;
+  background: #FFEFD7;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-frame-outer {
+  background: #FFFFFF;
+  border: 1.5px solid #B8860B;
+  box-shadow:
+    0 10px 28px rgba(42, 36, 28, 0.08),
+    0 4px 0 -2px #FAF3E5,
+    0 5px 0 -2px #C0C9C3,
+    0 9px 0 -5px #F5ECD7,
+    0 10px 0 -5px #C0C9C3;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-frame-inner {
+  background: #FFFDF8;
+  border-color: rgba(192, 201, 195, 0.8);
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-nav-btn.citadel-nav-center .ico {
+  background: linear-gradient(135deg, #00362A 0%, #006F85 60%, #00A8C6 100%);
+  border: 2px solid #B8860B;
+  box-shadow: 0 4px 14px rgba(0, 168, 198, 0.35);
+}
+
+/* V3 雙版卡背（主牌庫深靛藍黑 #0F172A / 覺醒月白 #F8FAFC） */
+.v3-cardback-main {
+  background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0F172A 72%, #020617 100%);
+  border-color: #B8860B;
+  color: #F5ECD7;
+}
+.v3-cardback-awakened {
+  background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #F8FAFC 72%, #E2E8F0 100%);
+  border-color: #B8860B;
+  color: #0F172A;
+}
+
+/* V3 四重無障礙編碼陣營框與徽記 */
+.v3-faction-card-frame {
+  border-width: 3px;
+  border-style: solid;
+  border-color: var(--faction-primary, #B8860B);
+  background: linear-gradient(180deg, var(--faction-primary, #B8860B) 0%, #F5ECD7 18%, #F5ECD7 82%, var(--faction-primary, #B8860B) 100%);
+}
+
+.v3-faction-badge {
+  --faction-color: #64748b;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--faction-color);
+  background-color: #F7F0DC;
+  color: #1F1A14;
+  font-family: "Noto Serif TC", Georgia, serif;
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.v3-faction-badge.is-compact {
+  width: 18px;
+  height: 18px;
+  border-width: 1.5px;
+  font-size: 9.5px;
+}
+
+.v3-faction-glyph {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 0 2px #F7F0DC;
+}
+
+/* 6 種正典徽記框形 */
+.v3-shape-arch {
+  border-radius: 9px 9px 2px 2px;
+}
+.v3-shape-circle {
+  border-radius: 9999px;
+}
+.v3-shape-square {
+  border-radius: 2px;
+}
+.v3-shape-diamond {
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.86);
+}
+.v3-shape-diamond .v3-faction-glyph {
+  transform: rotate(-45deg);
+}
+.v3-shape-shield {
+  border-radius: 2px 2px 9px 9px;
+}
+.v3-shape-hex {
+  clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
+  border-radius: 0;
+}
+
+/* 6 種正典紋樣（極低透明度背景確保徽記字高對比） */
+.v3-pattern-radiant::before,
+.v3-pattern-diagonal::before,
+.v3-pattern-dots::before,
+.v3-pattern-waves::before,
+.v3-pattern-grid::before,
+.v3-pattern-diamond-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.v3-pattern-radiant::before {
+  background: repeating-conic-gradient(var(--faction-color) 0deg 14deg, transparent 14deg 30deg);
+}
+.v3-pattern-diagonal::before {
+  background: repeating-linear-gradient(45deg, var(--faction-color) 0 2px, transparent 2px 5px);
+}
+.v3-pattern-dots::before {
+  background: radial-gradient(var(--faction-color) 1.2px, transparent 1.2px);
+  background-size: 4px 4px;
+}
+.v3-pattern-waves::before {
+  background: repeating-linear-gradient(180deg, var(--faction-color) 0 1.5px, transparent 1.5px 4px);
+}
+.v3-pattern-grid::before {
+  background:
+    linear-gradient(to right, var(--faction-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--faction-color) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+.v3-pattern-diamond-grid::before {
+  background:
+    repeating-linear-gradient(45deg, var(--faction-color) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, var(--faction-color) 0 1px, transparent 1px 5px);
+}
+
+/* V3 羊皮紙亮色模式：內部面板與按鈕語意統一 */
+.citadel-shell[data-theme="v3-light"] .citadel-panel:not(.citadel-panel-dark) {
+  background: #FFFFFF;
+  border: 1px solid #C0C9C3;
+  box-shadow: 0 2px 8px rgba(42, 36, 28, 0.04);
+}
+
+/* 深色特化面板（如星輝召喚門）：高特異性 (0,2,0)，避免被基礎 .citadel-panel 的 background 簡寫覆蓋 */
+.citadel-panel.citadel-panel-dark {
+  background: linear-gradient(135deg, #0e1b26 0%, #132638 55%, #1d1829 100%);
+  border-color: rgba(6, 182, 212, 0.6);
+  color: #f8fafc;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-primary {
+  background: #00362A;
+  border-color: #00241C;
+  color: #FFF9ED;
+  box-shadow: 0 2px 6px rgba(0, 54, 42, 0.18);
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-primary:hover {
+  background: #004A39;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-accent {
+  background: #FFEFD7;
+  border-color: #B8860B;
+  color: #673C2A;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-btn-accent:hover {
+  background: #FDE5BF;
+}
+
+.citadel-shell[data-theme="v3-light"] .citadel-divider-title {
+  color: #00362A;
+  border-color: rgba(184, 134, 11, 0.45);
+}
+
+/* ==========================================================================
+   OmniUIX × RWDUIX × 《萬能卡牌 OmniCard_TCG》正典卡框系統
+   12 / 48 / 28 / 12 視覺基準比例 · 3px 陣營框 · 雙線象牙內框 · 自然撐高不截斷
+   ========================================================================== */
+
+.omnicard-tcg-shell {
+  --faction-primary: #b8860b;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 14px;
+  border: 3px solid var(--faction-primary);
+  background:
+    linear-gradient(180deg, rgba(245, 236, 215, 0.96) 0%, #fffdf8 26%, #fffdf8 78%, rgba(245, 236, 215, 0.92) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 236, 215, 0.92),
+    0 6px 18px rgba(42, 36, 28, 0.09);
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.omnicard-tcg-shell:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 249, 237, 0.95),
+    0 12px 26px rgba(42, 36, 28, 0.16);
+}
+
+.omnicard-tcg-shell:focus-visible {
+  outline: 2px solid #00a8c6;
+  outline-offset: 2px;
+}
+
+.omnicard-tcg-shell.is-unowned {
+  opacity: 0.86;
+  filter: saturate(0.72);
+}
+
+.omnicard-tcg-shell.is-unowned:hover {
+  opacity: 1;
+  filter: saturate(0.92);
+}
+
+.omnicard-tcg-shell.is-dark {
+  background:
+    linear-gradient(180deg, rgba(24, 20, 16, 0.98) 0%, #1e1914 45%, #16120e 100%);
+  color: #f8fafc;
+  box-shadow:
+    inset 0 0 0 1px rgba(235, 212, 154, 0.35),
+    0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+.omnicard-tcg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  background: linear-gradient(90deg, rgba(247, 240, 220, 0.95) 0%, rgba(255, 253, 248, 0.9) 100%);
+  border-bottom: 1px solid rgba(184, 134, 11, 0.35);
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-header {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 25, 20, 0.92) 100%);
+  border-bottom-color: rgba(235, 212, 154, 0.25);
+}
+
+.omnicard-tcg-cost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #00362a;
+  color: #fff9ed;
+  border: 1px solid #b8860b;
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.omnicard-tcg-rarity {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+
+.omnicard-tcg-art {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #171511;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(184, 134, 11, 0.38);
+}
+
+.omnicard-tcg-art-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.04) 55%, rgba(15, 23, 42, 0.56) 100%);
+}
+
+.omnicard-tcg-art-chip {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #e0f2fe;
+  font-size: 8.5px;
+  font-weight: 700;
+  font-family: var(--font-ui, "Noto Sans TC", sans-serif);
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(4px);
+}
+
+.omnicard-tcg-status-chip {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 8.5px;
+  font-weight: 700;
+  font-family: var(--font-ui, "Noto Sans TC", sans-serif);
+  backdrop-filter: blur(4px);
+}
+
+.omnicard-tcg-status-chip.is-owned {
+  background: rgba(0, 54, 42, 0.92);
+  color: #fff9ed;
+  border: 1px solid rgba(184, 134, 11, 0.55);
+}
+
+.omnicard-tcg-status-chip.is-pending {
+  background: rgba(184, 134, 11, 0.92);
+  color: #171511;
+}
+
+.omnicard-tcg-plaque {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 8px 6px;
+  min-width: 0;
+}
+
+.omnicard-tcg-title {
+  font-family: var(--font-display, "Cormorant Garamond", "Noto Serif TC", Georgia, serif);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: #2a241c;
+  word-break: break-word;
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-title {
+  color: #fff9ed;
+}
+
+.omnicard-tcg-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+
+.omnicard-tcg-code {
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-weight: 600;
+  color: #8c6408;
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-code {
+  color: #ebd49a;
+}
+
+.omnicard-tcg-faction {
+  font-family: var(--font-ui, "Noto Sans TC", sans-serif);
+  color: #5c5040;
+  word-break: break-word;
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-faction {
+  color: rgba(245, 236, 215, 0.78);
+}
+
+.omnicard-tcg-rules {
+  margin-top: 2px;
+  font-family: var(--font-ui, "Noto Sans TC", sans-serif);
+  font-size: 10px;
+  line-height: 1.4;
+  color: #463c30;
+  word-break: break-word;
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-rules {
+  color: rgba(248, 250, 252, 0.82);
+}
+
+.omnicard-tcg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 8px;
+  background: rgba(245, 236, 215, 0.6);
+  border-top: 1px solid rgba(184, 134, 11, 0.28);
+  font-size: 9px;
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-footer {
+  background: rgba(15, 23, 42, 0.55);
+  border-top-color: rgba(235, 212, 154, 0.22);
+}
+
+.omnicard-tcg-pool {
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  color: #5c5040;
+  text-transform: uppercase;
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-pool {
+  color: rgba(235, 212, 154, 0.72);
+}
+
+.omnicard-tcg-pool-tag {
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #8c6408;
+}
+
+.omnicard-tcg-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffefd7;
+  border: 1px solid rgba(184, 134, 11, 0.45);
+  color: #673c2a;
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.omnicard-tcg-shell.is-dark .omnicard-tcg-stat-pill {
+  background: rgba(0, 168, 198, 0.16);
+  border-color: rgba(0, 168, 198, 0.45);
+  color: #e0f2fe;
+}
+
+/* SSR / UR / SEC 輕量金屬光澤（不干擾四重陣營框辨識） */
+.omnicard-tcg-shell.rarity-UR,
+.omnicard-tcg-shell.rarity-SEC {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 214, 0.96),
+    0 8px 22px rgba(184, 134, 11, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omnicard-tcg-shell {
+    transition: none !important;
+  }
 }
