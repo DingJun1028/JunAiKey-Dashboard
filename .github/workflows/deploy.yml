@@ -26,25 +26,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: esggo-sync-worker/.nvmrc
           cache: 'npm'
           cache-dependency-path: esggo-sync-worker/package-lock.json
 
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
-      - name: Run TypeScript typecheck
+      # Same list as `node scripts/verify-all.mjs` runs locally, so the two
+      # cannot drift: typecheck, vitest, Tailwind build, Vite build, schema
+      # export, schema backward-compat gate.
+      - name: Run verify-all (6 gates)
         working-directory: esggo-sync-worker
-        run: npm run typecheck
-
-      - name: Run Vitest unit & edge tests
-        working-directory: esggo-sync-worker
-        run: npx vitest run
-
-      - name: Run Schema backward-compat gate
-        working-directory: esggo-sync-worker
-        run: npm run schema:export && npm run schema:check
+        run: node scripts/verify-all.mjs
 
   deploy:
     name: Deploy Cloudflare Worker
@@ -61,13 +56,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: esggo-sync-worker/.nvmrc
           cache: 'npm'
           cache-dependency-path: esggo-sync-worker/package-lock.json
 
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Deploy Worker via Wrangler
         uses: cloudflare/wrangler-action@v4
@@ -88,7 +83,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: esggo-sync-worker/.nvmrc
 
       - name: Run full E2E smoke test against production Worker
         env:
