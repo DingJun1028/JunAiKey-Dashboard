@@ -218,7 +218,7 @@ function createWindow(appId, title){
   el.innerHTML = `
     <div class="win-titlebar">
       <span style="font-size:14px;">${emojiFor(appId)}</span>
-      <span class="win-title">${title}</span>
+      <span class="win-title">${esc(title)}</span>
       <button class="win-btn" title="${t("minimize")}" onclick="minimizeWindow('${esc(id)}')"><i class="fas fa-minus"></i></button>
       <button class="win-btn" title="${t("maximize")}" onclick="maximizeWindow('${esc(id)}')"><i class="fas fa-expand"></i></button>
       <button class="win-btn close" title="${t("close")}" onclick="closeWindow('${esc(id)}')"><i class="fas fa-times"></i></button>
@@ -373,23 +373,23 @@ function moduleView(m, winId){
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
         <span style="font-size:32px;">${esc(m.emoji)}</span>
         <div>
-          <div style="font-weight:700;font-size:16px;">${locale==="zh-TW"?m.cnName:m.name} <span style="opacity:.6;font-size:12px;">${locale==="zh-TW"?m.name:m.cnName}</span></div>
+          <div style="font-weight:700;font-size:16px;">${esc(locale==="zh-TW"?m.cnName:m.name)} <span style="opacity:.6;font-size:12px;">${esc(locale==="zh-TW"?m.name:m.cnName)}</span></div>
           <div style="font-size:12px;opacity:.7;">${esc(m.desc)}</div>
         </div>
         <span class="status-chip status-${esc(m.status)}" style="margin-left:auto;">${esc(m.status.toUpperCase())}</span>
       </div>
       <div style="margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${t("load")}</span><span style="font-weight:700;">${m.load}%</span></div>
-        <div class="progress-bg"><div class="progress-fill" style="width:${m.load}%;background:${color};"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${t("load")}</span><span style="font-weight:700;">${esc(m.load)}%</span></div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${esc(m.load)}%;background:${esc(color)};"></div></div>
       </div>
       <div style="margin-bottom:10px;">
         <div style="font-size:11px;font-weight:700;opacity:.7;margin-bottom:4px;">${t("services")}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;">${m.services.map(s=>`<span style="padding:2px 8px;background:var(--border);border-radius:6px;font-size:11px;">${s}</span>`).join("")}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">${m.services.map(s=>`<span style="padding:2px 8px;background:var(--border);border-radius:6px;font-size:11px;">${esc(s)}</span>`).join("")}</div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
-        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#3b82f6;">${m.metrics.tasks}</div><div style="font-size:10px;opacity:.7;">${t("tasks")}</div></div>
-        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#22c55e;">${m.metrics.success}%</div><div style="font-size:10px;opacity:.7;">${t("success")}</div></div>
-        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#f59e0b;">${m.metrics.avgTime}</div><div style="font-size:10px;opacity:.7;">${t("avgTime")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#3b82f6;">${esc(m.metrics.tasks)}</div><div style="font-size:10px;opacity:.7;">${t("tasks")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#22c55e;">${esc(m.metrics.success)}%</div><div style="font-size:10px;opacity:.7;">${t("success")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#f59e0b;">${esc(m.metrics.avgTime)}</div><div style="font-size:10px;opacity:.7;">${t("avgTime")}</div></div>
       </div>
       <button onclick="send({type:'module:action',moduleId:'${esc(m.id)}',action:'run'});this.textContent='${t("runTask")} ✓';" style="width:100%;padding:8px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;">${t("runTask")}</button>
     </div>
