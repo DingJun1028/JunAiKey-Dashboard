@@ -263,8 +263,11 @@ scheduled Cron 0 16 * * *       ──► 每日熵減排程（UTC 16:00 = 台�
 | `20261227000300_storage_rls_hardening.sql` | Storage 政策強化 |
 | `20261227000400_storage_rls_initplan_perf.sql` | Storage 政策 `TO authenticated` + `(SELECT auth.uid())` InitPlan 優化 |
 | `20261227000500_membership_status_profiles.sql` | `profiles` 會員等級／狀態欄位、保護觸發器與 `TO authenticated` RLS 收斂 |
+| `20261228000100_drop_duplicate_indexes_draft.sql` | 已套用（prod version `20261228011347`）：移除 6 組重複索引 |
+| `20261228000200_rls_initplan_and_policy_perf.sql` | 已套用（prod version `20261228013245`）：RLS `auth.uid()` InitPlan 與 multiple_permissive_policies 效能優化 |
+| `20261228000300_move_postgis_to_extensions.sql` | 已套用（prod version `20261228120634`）：PostGIS 搬移至 `extensions` schema，含安全護欄與交易內回滾 |
 
-`esggo-sync-worker/supabase/migration.sql` 為初始單表結構參考。Production 已套用上述 5 支（可用 Supabase `list_migrations` 核對）。
+`esggo-sync-worker/supabase/migration.sql` 為初始單表結構參考。上述 8 支已全部套用至 Production（可用 Supabase `list_migrations` 核對）。
 
 ### Storage Buckets
 
@@ -286,7 +289,7 @@ Production 另部署 `docs-render`、`ai-run`、`team-invite`（原始碼不在�
 
 ### 安全狀態與待辦
 
-- 已知 Security Advisor 項目：PostGIS `spatial_ref_sys` 未啟用 RLS（擴充套件內建表）、`extension_in_public`、SECURITY DEFINER 函式可執行性警告、`rls_enabled_no_policy`。詳見 [Supabase Database Linter](https://supabase.com/docs/guides/database/database-linter)。
+- PostGIS 已搬移至 `extensions` schema（migration `20261228000300`），原 `public.spatial_ref_sys` 未啟用 RLS、`extension_in_public` 與 `st_estimatedextent` 可執行性警告已解除。其餘已知 Security Advisor 項目：SECURITY DEFINER 函式可執行性警告、`rls_enabled_no_policy`。詳見 [Supabase Database Linter](https://supabase.com/docs/guides/database/database-linter)。
 - **需手動**：啟用洩漏密碼防護（`auth_leaked_password_protection`）→ [Auth Providers 設定](https://supabase.com/dashboard/project/achguefnmctyfprajdsl/auth/providers)。
 
 ---
