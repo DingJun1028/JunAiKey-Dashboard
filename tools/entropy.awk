@@ -3,6 +3,8 @@
 # 公開型金鑰（Supabase publishable）不列入。輸出檔名:行 與遮罩後前綴。
 {
   if ($0 ~ /data:image|base64,|integrity|sha512-|sha256-|node_modules|sb_publishable_/) next
+  # URL 行整行略過：長網址、百分比編碼路徑會被誤算成高熵（PR #72 實例）
+  if ($0 ~ /https?:\/\//) next
   line = $0
   while (match(line, /[A-Za-z0-9_-]{24,80}/)) {
     tok = substr(line, RSTART, RLENGTH)

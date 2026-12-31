@@ -17,7 +17,7 @@ case "$MODE" in
   commit) FILES=$(git show --name-only --pretty=format: "$SHA" --diff-filter=ACM) ;;
   *)      FILES=$(git ls-files) ;;
 esac
-FILES=$(printf '%s\n' "$FILES" | grep -Ev '^(node_modules|frontend/dist|\.git)/' |
+FILES=$(printf '%s\n' "$FILES" | grep -Ev '^(node_modules|frontend/dist|\.git)(/|$)|/\.(wrangler|svelte-kit)/|/coverage/' |
         grep -Ei "$TEXT_RE" | sort -u)
 if [ -z "$FILES" ]; then echo "secret-scan: 沒有可掃的檔案"; exit 0; fi
 SCANNED=$(printf '%s\n' "$FILES" | grep -c .)
