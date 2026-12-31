@@ -1,0 +1,60 @@
+version: 2
+
+updates:
+  # 站台前端與共用工具鏈（根目錄）
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Taipei
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    labels: ["deps", "npm"]
+    commit-message:
+      prefix: "deps"
+
+  # Sync Worker（含 ws overrides，見 esggo-sync-worker/RUNBOOK.md）
+  - package-ecosystem: npm
+    directory: "/esggo-sync-worker"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Taipei
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    labels: ["deps", "worker"]
+    commit-message:
+      prefix: "deps(worker)"
+    ignore:
+      # ws 由 overrides 控管（miniflare 釘死），不要讓 Dependabot 再對它開 PR
+      - dependency-name: "ws"
+
+  # ai-chat 金鑰代理
+  - package-ecosystem: npm
+    directory: "/ai-chat-proxy"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    labels: ["deps", "worker"]
+    commit-message:
+      prefix: "deps(proxy)"
+
+  # Actions 版本
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    labels: ["deps", "ci"]
+    commit-message:
+      prefix: "ci"
