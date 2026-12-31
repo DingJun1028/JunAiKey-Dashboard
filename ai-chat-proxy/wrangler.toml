@@ -1,0 +1,9 @@
+name = "ai-chat-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# 前端來源（Pages 站台）。部署前改成實際網域；不要用 "*"。
+[vars]
+ALLOWED_ORIGIN = "https://dingjun1028.github.io"
+
+# 金鑰不入檔：wrangler secret put OPENAI_API_KEY

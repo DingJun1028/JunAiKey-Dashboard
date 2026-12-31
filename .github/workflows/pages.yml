@@ -17,7 +17,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Secret scan (tracked files)
+        run: sh tools/secret-scan.sh
+      - name: Secret scan (push commit)
+        if: github.event_name == 'push'
+        run: sh tools/secret-scan.sh --commit "$GITHUB_SHA"
+
   build:
+    needs: guard
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,6 +39,8 @@ jobs:
           node-version-file: esggo-sync-worker/.nvmrc
           cache: npm
           cache-dependency-path: esggo-sync-worker/package-lock.json
+      - name: Head meta check (og/canonical/description)
+        run: python3 tools/head_check.py frontend
       - name: Install dependencies
         working-directory: esggo-sync-worker
         run: npm ci --no-audit --no-fund
@@ -42,6 +57,11 @@ jobs:
           mkdir -p _site/css
           cp esggo-sync-worker/public/output.css _site/css/tailwind.css
           if [ -d frontend/dist ]; then cp -r frontend/dist/* _site/; fi
+      - name: Stamp asset cache version
+        run: |
+          V="${GITHUB_SHA:0:7}"
+          sed -i -E "s#=\"(assets/main\.js|css/tailwind\.css)\"#=\"\1?v=${V}\"#g" _site/index.html
+          grep -Eo '(assets/main\.js|css/tailwind\.css)\?v=[0-9a-f]+' _site/index.html
       - name: Inject Service Worker precache manifest
         run: node esggo-sync-worker/scripts/inject-sw-precache.mjs _site
       - if: github.event_name != 'pull_request'
@@ -59,3 +79,36 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  smoke:
+    needs: deploy
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Smoke test homepage
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/"
+      - name: Smoke test SceneStep blog (md5)
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/" "frontend/blog/scenestep/index.html"
+      - name: Smoke test vault page (md5)
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/vault/" "frontend/vault/index.html"
+      - name: Smoke test vault og cover (200)
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/vault/og-cover.jpg"
+      - name: Smoke test sw cache version
+        run: sh tools/version-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/"
+      - name: Smoke test og covers (200 x5)
+        run: |
+          for n in home os blog scenestep character; do
+            sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/og/$n.jpg" >/dev/null || exit 1
+          done
+          echo "og covers ok"
+      - name: Smoke test favicon (200)
+        run: sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/favicon.svg" >/dev/null
+      - name: Smoke test sitemap consistency
+        run: python3 tools/sitemap_check.py frontend --online
+      - name: Smoke test internal links
+        run: python3 tools/link_check.py frontend --online
+      - name: Smoke test sitemap (200 + well-formed)
+        run: |
+          sh tools/deploy-check.sh "https://dingjun1028.github.io/JunAiKey-Dashboard/sitemap.xml" >/dev/null
+          curl -s "https://dingjun1028.github.io/JunAiKey-Dashboard/sitemap.xml" | python3 -c "import sys,xml.dom.minidom as m; m.parseString(sys.stdin.read()); print('sitemap xml ok')"
