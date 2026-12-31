@@ -181,14 +181,16 @@ const SYS_APPS = [
 function appName(m){ return locale==="zh-TW" ? (m.cnName||m.name) : m.name; }
 
 // ---------- desktop icons ----------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
 function renderIcons(){
   const el = document.getElementById("icons");
   const items = [...(state?.modules||[]).map(m=>({id:m.id, name:m.name, cnName:m.cnName, emoji:m.emoji, kind:"module"})), ...SYS_APPS.map(a=>({...a, kind:"system"}))];
   const isTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 768;
   el.innerHTML = items.map(it=>`
-    <div class="icon" data-app="${it.id}" ${isTouch ? `onclick="launchApp('${it.id}')"` : `ondblclick="launchApp('${it.id}')"`}>
-      <div class="glyph">${it.emoji}</div>
-      <div class="label">${appName(it)}</div>
+    <div class="icon" data-app="${esc(it.id)}" ${isTouch ? `onclick="launchApp('${esc(it.id)}')"` : `ondblclick="launchApp('${esc(it.id)}')"`}>
+      <div class="glyph">${esc(it.emoji)}</div>
+      <div class="label">${esc(appName(it))}</div>
     </div>
   `).join("");
 }
@@ -199,9 +201,9 @@ function renderAppGrid(filter=""){
   const all = [...mods, ...SYS_APPS];
   const filtered = all.filter(a=> appName(a).toLowerCase().includes(q) || a.id.includes(q));
   document.getElementById("appGrid").innerHTML = filtered.map(a=>`
-    <div class="app-tile" onclick="launchApp('${a.id}');closeStart();">
-      <div class="g">${a.emoji}</div>
-      <div class="n">${appName(a)}</div>
+    <div class="app-tile" onclick="launchApp('${esc(a.id)}');closeStart();">
+      <div class="g">${esc(a.emoji)}</div>
+      <div class="n">${esc(appName(a))}</div>
     </div>
   `).join("");
 }
@@ -216,10 +218,10 @@ function createWindow(appId, title){
   el.innerHTML = `
     <div class="win-titlebar">
       <span style="font-size:14px;">${emojiFor(appId)}</span>
-      <span class="win-title">${title}</span>
-      <button class="win-btn" title="${t("minimize")}" onclick="minimizeWindow('${id}')"><i class="fas fa-minus"></i></button>
-      <button class="win-btn" title="${t("maximize")}" onclick="maximizeWindow('${id}')"><i class="fas fa-expand"></i></button>
-      <button class="win-btn close" title="${t("close")}" onclick="closeWindow('${id}')"><i class="fas fa-times"></i></button>
+      <span class="win-title">${esc(title)}</span>
+      <button class="win-btn" title="${t("minimize")}" onclick="minimizeWindow('${esc(id)}')"><i class="fas fa-minus"></i></button>
+      <button class="win-btn" title="${t("maximize")}" onclick="maximizeWindow('${esc(id)}')"><i class="fas fa-expand"></i></button>
+      <button class="win-btn close" title="${t("close")}" onclick="closeWindow('${esc(id)}')"><i class="fas fa-times"></i></button>
     </div>
     <div class="win-body" id="body-${id}"></div>
     <div class="resize-handle"></div>
@@ -328,7 +330,7 @@ function syncWindow(id){
 function renderTaskButtons(){
   const el = document.getElementById("taskButtons");
   el.innerHTML = [...windows.values()].map(w=>`
-    <button class="task-btn ${w.el.classList.contains("focused")?"active":""}" onclick="restoreOrFocus('${w.data.id}')">${emojiFor(w.data.appId)} ${w.data.title}</button>
+    <button class="task-btn ${w.el.classList.contains("focused")?"active":""}" onclick="restoreOrFocus('${esc(w.data.id)}')">${emojiFor(w.data.appId)} ${w.data.title}</button>
   `).join("");
 }
 
@@ -369,27 +371,27 @@ function moduleView(m, winId){
   return `
     <div>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-        <span style="font-size:32px;">${m.emoji}</span>
+        <span style="font-size:32px;">${esc(m.emoji)}</span>
         <div>
-          <div style="font-weight:700;font-size:16px;">${locale==="zh-TW"?m.cnName:m.name} <span style="opacity:.6;font-size:12px;">${locale==="zh-TW"?m.name:m.cnName}</span></div>
-          <div style="font-size:12px;opacity:.7;">${m.desc}</div>
+          <div style="font-weight:700;font-size:16px;">${esc(locale==="zh-TW"?m.cnName:m.name)} <span style="opacity:.6;font-size:12px;">${esc(locale==="zh-TW"?m.name:m.cnName)}</span></div>
+          <div style="font-size:12px;opacity:.7;">${esc(m.desc)}</div>
         </div>
-        <span class="status-chip status-${m.status}" style="margin-left:auto;">${m.status.toUpperCase()}</span>
+        <span class="status-chip status-${esc(m.status)}" style="margin-left:auto;">${esc(m.status.toUpperCase())}</span>
       </div>
       <div style="margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${t("load")}</span><span style="font-weight:700;">${m.load}%</span></div>
-        <div class="progress-bg"><div class="progress-fill" style="width:${m.load}%;background:${color};"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${t("load")}</span><span style="font-weight:700;">${esc(m.load)}%</span></div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${esc(m.load)}%;background:${esc(color)};"></div></div>
       </div>
       <div style="margin-bottom:10px;">
         <div style="font-size:11px;font-weight:700;opacity:.7;margin-bottom:4px;">${t("services")}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;">${m.services.map(s=>`<span style="padding:2px 8px;background:var(--border);border-radius:6px;font-size:11px;">${s}</span>`).join("")}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">${m.services.map(s=>`<span style="padding:2px 8px;background:var(--border);border-radius:6px;font-size:11px;">${esc(s)}</span>`).join("")}</div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
-        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#3b82f6;">${m.metrics.tasks}</div><div style="font-size:10px;opacity:.7;">${t("tasks")}</div></div>
-        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#22c55e;">${m.metrics.success}%</div><div style="font-size:10px;opacity:.7;">${t("success")}</div></div>
-        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#f59e0b;">${m.metrics.avgTime}</div><div style="font-size:10px;opacity:.7;">${t("avgTime")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#3b82f6;">${esc(m.metrics.tasks)}</div><div style="font-size:10px;opacity:.7;">${t("tasks")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#22c55e;">${esc(m.metrics.success)}%</div><div style="font-size:10px;opacity:.7;">${t("success")}</div></div>
+        <div style="background:var(--border);border-radius:8px;padding:8px;text-align:center;"><div style="font-weight:800;color:#f59e0b;">${esc(m.metrics.avgTime)}</div><div style="font-size:10px;opacity:.7;">${t("avgTime")}</div></div>
       </div>
-      <button onclick="send({type:'module:action',moduleId:'${m.id}',action:'run'});this.textContent='${t("runTask")} ✓';" style="width:100%;padding:8px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;">${t("runTask")}</button>
+      <button onclick="send({type:'module:action',moduleId:'${esc(m.id)}',action:'run'});this.textContent='${t("runTask")} ✓';" style="width:100%;padding:8px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;">${t("runTask")}</button>
     </div>
   `;
 }

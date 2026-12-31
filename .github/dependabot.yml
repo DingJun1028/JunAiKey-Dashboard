@@ -45,6 +45,9 @@ updates:
     ignore:
       # ws 由 overrides 控管（miniflare 釘死），不要讓 Dependabot 再對它開 PR
       - dependency-name: "ws"
+      # hono 5 為 major，現行 typecheck 會失敗，需人工遷移
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
 
   # ai-chat 金鑰代理
   - package-ecosystem: npm
