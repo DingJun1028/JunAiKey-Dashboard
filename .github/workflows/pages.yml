@@ -36,14 +36,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: esggo-sync-worker/.nvmrc
           cache: npm
           cache-dependency-path: esggo-sync-worker/package-lock.json
       - name: Head meta check (og/canonical/description)
         run: python3 tools/head_check.py frontend
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build Tailwind CSS
         working-directory: esggo-sync-worker
         run: npm run build:css
