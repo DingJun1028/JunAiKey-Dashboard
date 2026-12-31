@@ -71,3 +71,13 @@
 - **最後更新**：2026-12-28
 - **升級狀態**：未達門檻（使用 1/5，改進 0/2）
 
+
+### Dependabot Major Peer-Dependency 衝突分流（React 18 vs `@types/react-dom@19`）
+- **解決的問題**：Dependabot 單獨將 `@types/react-dom` 升級至 `19.x`（或跨大版型別包）時，會要求 peer `@types/react@^19`，與鎖定 `react@18.x` 的專案在 `npm ci` 階段發生 `ERESOLVE` 失敗。
+- **方案 / 倉庫**：`DingJun1028/JunAiKey-Dashboard`（PR #74 分流、`junaikey-passive-guard`）
+- **用法**：先檢視失敗 job 的 `npm ci` peer tree；若確認為大版型別跨界且無意同步升級主框架（React 18 → 19），直接附上 peer 衝突理由關閉該 Dependabot PR，**禁止**以 `--legacy-peer-deps` 硬繞過。
+- **限制**：僅適用於未排入框架大版遷移之被動依賴升級；若確定要升 React 19，須單獨開立完整遷移 PR 並通過 `verify-all` 6/6 與 E2E。
+- **使用次數**：1
+- **改進次數**：0
+- **最後更新**：2026-12-31
+- **升級狀態**：未達門檻（使用 1/5，改進 0/2）
