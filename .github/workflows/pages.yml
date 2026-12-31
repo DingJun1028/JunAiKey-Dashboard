@@ -43,7 +43,7 @@ jobs:
         run: python3 tools/head_check.py frontend
       - name: Install dependencies
         working-directory: esggo-sync-worker
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build Tailwind CSS
         working-directory: esggo-sync-worker
         run: npm run build:css
