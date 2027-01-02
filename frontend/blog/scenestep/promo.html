@@ -97,6 +97,7 @@
     .btn:hover{border-color:var(--ink)}
     .btn.primary{background:var(--green);border-color:var(--green);color:#04231a;font-weight:600}
     .btn.gold{background:var(--gold);border-color:var(--gold);color:#211a05;font-weight:600}
+    .foot div{font-size:12px;line-height:1.75}
     .foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);
       font-size:12px;display:flex;flex-direction:column;gap:4px}
     .ico{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
@@ -113,6 +114,29 @@
     .consent button[data-cs="yes"][aria-pressed="true"]{background:color-mix(in srgb,var(--green) 14%,transparent);border-color:var(--green);color:var(--green)}
     .consent button[data-cs="no"][aria-pressed="true"]{background:color-mix(in srgb,var(--warn) 12%,transparent);border-color:var(--warn);color:var(--warn)}
     .miniLink{margin-top:8px;padding:0;border:0;background:none;color:var(--green);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+    .batch{margin-top:18px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--sh);overflow:hidden}
+    .batch summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:13.5px;font-weight:600;color:var(--ink)}
+    .batch summary::-webkit-details-marker{display:none}
+    .batch summary:hover{background:rgba(0,0,0,.02)}
+    .bchip{margin-left:auto;font-weight:500;font-size:11px;color:var(--green);border:1px solid rgba(5,150,105,.35);border-radius:999px;padding:2px 8px;white-space:nowrap}
+    .bbody{padding:0 16px 16px}
+    .bbody{padding:2px 16px 16px}
+    .bgrid{display:grid;grid-template-columns:1fr 220px;gap:14px;align-items:start}
+    .bbody textarea{width:100%;height:104px;min-height:104px;resize:vertical;font-size:13px}
+    .bbody .btn{font-size:12.5px;padding:7px 12px}
+    .bctl{display:flex;flex-direction:column;gap:8px}
+    .blabel{display:block;font-size:12px !important;font-weight:400;color:var(--muted);margin:0 0 5px;line-height:1.6}
+    .blabel select{width:100%;margin-top:4px;padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:12.5px}
+    #names{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:12.5px;line-height:1.7;resize:vertical}
+    .bstat{margin-top:12px;font-size:12.5px;color:var(--muted)}
+    .blist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .bitem{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted);white-space:nowrap}
+    .bitem.done{color:var(--green);border-color:rgba(5,150,105,.4);background:rgba(5,150,105,.08)}
+    .bitem.cur{color:var(--ink);border-color:var(--ink);background:rgba(0,0,0,.05);font-weight:600}
+    .bacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+    @media (max-width:560px){ .bgrid{grid-template-columns:1fr} .bacts{grid-template-columns:repeat(2,minmax(0,1fr))} }
+    .bacts .btn{font-size:12.5px;padding:9px 10px;white-space:nowrap}
+    @media (max-width:860px){.bgrid{grid-template-columns:1fr}.bacts{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .hint{margin:5px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
     .blk{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:12px;color:var(--muted);cursor:pointer}
     .blk input{accent-color:var(--warn)}
@@ -207,6 +231,34 @@
     </section>
   </div>
 
+  <details class="batch" id="batchPanel">
+    <summary><svg class="ico"><use href="#i-share"/></svg>LINE 私訊・一鍵分批傳送
+      <span class="bchip" id="bchip">半自動・不外送</span></summary>
+    <div class="bbody">
+      <div class="bgrid">
+        <div>
+          <div class="blabel">名單（每行一位，可寫「名字,同意」）</div>
+          <textarea id="names" rows="4" spellcheck="false" placeholder="小美,同意&#10;阿宏,同意&#10;老王"></textarea>
+        </div>
+        <div class="bctl">
+          <label class="blabel" for="bsize">每批人數 <select id="bsize"><option value="1">1 位</option><option value="2">2 位</option><option value="3">3 位</option><option value="4">4 位</option><option value="5" selected>5 位</option><option value="6">6 位</option><option value="7">7 位</option><option value="8">8 位</option><option value="9">9 位</option><option value="10">10 位</option></select></label>
+          <label class="blabel" for="bgap">批間間隔 <select id="bgap"><option value="60">60 秒</option><option value="90" selected>90 秒</option><option value="120">120 秒</option><option value="180">180 秒</option></select></label>
+          <label class="blk"><input type="checkbox" id="bonly" checked> 只納入標記「同意」者</label>
+          <button class="btn" id="bsplit" type="button">切成批次</button>
+        </div>
+      </div>
+      <div class="bstat" id="bstat">尚未建立批次</div>
+      <div class="blist" id="blist"></div>
+      <div class="bacts">
+        <button class="btn primary" id="bCopy" type="button">複製本批文案</button>
+        <button class="btn" id="bSend" type="button">開 LINE 分享（本批）</button>
+        <button class="btn gold" id="bDone" type="button">標記本批已送出</button>
+        <button class="btn" id="bCsv" type="button">匯出批次紀錄</button>
+      </div>
+      <p class="hint">個人 LINE 無群發 API：代理負責名單分切、逐人個人化文案、批次冷卻與紀錄；最後一步在 LINE 分享畫面選人送出。官方帳號可改走 Messaging API（需 OmniGenie Worker 持 token，不在此頁）。</p>
+    </div>
+  </details>
+
   <div class="foot">
     <div>文案含推薦連結 <code>app.scenestep.com/r/DINGJUNHONG1028?to=trial</code>，屬個人推薦、非官方帳號發言；發送前需取得對方同意，勿購買名單或自動登入代發。</div>
     <div>代理層：OmniGenie 萬能精靈代理系統（渠道派送代理）・合規自檢於本頁完成，派送需逐筆核准。</div>
@@ -259,6 +311,99 @@
   function ny(c){
     return c.id === 'reddit' ? 'Happy New Year 2027!\n\n' : '2027 新年快樂！\n\n';
   }
+
+  /* ── LINE 私訊・一鍵分批傳送（OmniGenie 渠道派送代理）── */
+  var B = {size:5, gap:90, batches:[], cur:0, coolUntil:0, log:[]};
+
+  function parseNames(txt){
+    var seen = {};
+    return txt.split('\n').map(function(l){ return l.trim(); }).filter(Boolean).map(function(l){
+      var parts = l.split(/[,，\t]/);
+      return {name: parts[0].trim(), ok: /同意|yes|ok/i.test(parts.slice(1).join(''))};
+    }).filter(function(r){ if (!r.name || seen[r.name]) return false; seen[r.name] = 1; return true; });
+  }
+
+  function splitBatches(){
+    var only = $('bonly').checked;
+    var list = parseNames($('names').value).filter(function(r){ return !only || r.ok; });
+    B.size = parseInt($('bsize').value, 10) || 5;
+    B.gap = parseInt($('bgap').value, 10) || 90;
+    if (!list.length) { toast('名單為空，或全部未標記同意'); return; }
+    B.batches = [];
+    for (var i = 0; i < list.length; i += B.size) B.batches.push(list.slice(i, i + B.size));
+    B.cur = 0; B.coolUntil = 0;
+    renderBatch();
+    toast('已切成 ' + B.batches.length + ' 批，共 ' + list.length + ' 人');
+  }
+
+  function curBatch(){ return B.batches[B.cur] || []; }
+
+  function renderBatch(){
+    var box = $('blist'), st = $('bstat');
+    box.innerHTML = '';
+    B.batches.forEach(function(b, i){
+      var el = document.createElement('div');
+      el.className = 'bitem' + (i < B.cur ? ' done' : i === B.cur ? ' cur' : '');
+      var names = b.map(function(r){ return r.name; }).join('、');
+      el.addEventListener('click', function(){ B.cur = i; renderBatch(); });
+      el.innerHTML = '<b>批 ' + (i + 1) + '</b><span>' + names + '</span><i>' + (i < B.cur ? '已送出' : i === B.cur ? '進行中' : '待處理') + '</i>';
+      box.appendChild(el);
+    });
+    if (!B.batches.length) { st.textContent = '尚未建立批次'; return; }
+    if (B.cur >= B.batches.length) { st.textContent = '全部 ' + B.batches.length + ' 批完成・共 ' + B.log.length + ' 人'; return; }
+    var left = B.coolUntil ? Math.ceil((B.coolUntil - Date.now()) / 1000) : 0;
+    st.textContent = '進度 ' + B.cur + '/' + B.batches.length + ' 批・本批 ' + curBatch().length + ' 人' + (left > 0 ? '・冷卻 ' + left + ' 秒' : '');
+  }
+
+  function batchText(){
+    var c = pick(state.ch);
+    return curBatch().map(function(r){ return ny(c) + fill(c.A, r.name); }).join('\n\n---\n\n');
+  }
+
+  function copyBatch(){
+    if (!curBatch().length) { toast('沒有可複製的批次'); return; }
+    var t = batchText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function(){ toast('已複製本批 ' + curBatch().length + ' 份'); }, function(){ toast('複製失敗，請手動選取'); });
+    } else { toast('此瀏覽器不支援自動複製'); }
+  }
+
+  function sendBatch(){
+    if (!curBatch().length) { toast('沒有可開啟的批次'); return; }
+    if (B.coolUntil && Date.now() < B.coolUntil) { toast('冷卻中，請稍候'); return; }
+    var c = pick(state.ch), txt = ny(c) + fill(c.A, curBatch()[0].name);
+    var mobile = /iPhone|iPad|Android/.test(navigator.userAgent || '');
+    var url = mobile ? 'line://msg/text/' + encodeURIComponent(txt) : 'https://line.me/R/share?text=' + encodeURIComponent(txt);
+    window.open(url, '_blank');
+    toast('已開分享畫面：本批 ' + curBatch().length + ' 人，逐位選人送出');
+  }
+
+  function doneBatch(){
+    if (!curBatch().length) { toast('沒有進行中的批次'); return; }
+    if (B.coolUntil && Date.now() < B.coolUntil) { toast('冷卻中，請稍候'); return; }
+    var now = new Date(), stamp = now.toLocaleString('zh-TW', {hour12:false}).replace(/\//g, '-');
+    curBatch().forEach(function(r){ B.log.push([B.cur + 1, r.name, r.ok ? '同意' : '未標記', stamp]); });
+    record('batch');
+    B.cur += 1;
+    B.coolUntil = B.cur < B.batches.length ? Date.now() + B.gap * 1000 : 0;
+    renderBatch();
+    toast(B.cur >= B.batches.length ? '全部批次完成' : '已記錄，下一批 ' + B.gap + ' 秒後可送');
+  }
+
+  function csvBatch(){
+    if (!B.log.length) { toast('尚無批次紀錄'); return; }
+    var rows = [['批號', '姓名', '同意狀態', '時間']].concat(B.log);
+    download('scenestep-line-batch-' + new Date().toISOString().slice(0, 10) + '.csv',
+      '\ufeff' + rows.map(function(r){ return r.join(','); }).join('\n'), 'text/csv;charset=utf-8');
+    toast('已匯出批次紀錄');
+  }
+
+  setInterval(function(){
+    if (!B.coolUntil) return;
+    if (Date.now() >= B.coolUntil) { B.coolUntil = 0; }
+    renderBatch();
+  }, 1000);
+
   function pick(id){
     for (var i = 0; i < CH.length; i++) { if (CH[i].id === id) return CH[i]; }
     return CH[0];
@@ -482,6 +627,11 @@
   });
   ta.addEventListener('input', syncCounter);
   $('copyBtn').addEventListener('click', copyText);
+  $('bsplit').addEventListener('click', splitBatches);
+  $('bCopy').addEventListener('click', copyBatch);
+  $('bSend').addEventListener('click', sendBatch);
+  $('bDone').addEventListener('click', doneBatch);
+  $('bCsv').addEventListener('click', csvBatch);
   $('lineBtn').addEventListener('click', shareLine);
   $('askBtn').addEventListener('click', copyAsk);
   $('threadsBtn').addEventListener('click', shareThreads);
