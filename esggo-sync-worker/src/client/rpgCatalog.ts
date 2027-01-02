@@ -231,7 +231,7 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
     category: '核心基座',
     elementId: 'omni_govern',
     accentColor: '#00a8c6',
-    launchUrl: 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev/health',
+    launchUrl: 'https://sync.esggo.co/health',
     integrationEffect: '開啟邊緣雲端完全集成：即時探測 Cloudflare Worker × Supabase 健康延遲並驅動 Workers AI 同步。',
     actionLabel: '邊緣健康探測巡檢',
     actionXp: 30,
@@ -242,7 +242,7 @@ export const OTHERWORLD_RUNES: readonly OtherworldRuneDef[] = [
       '可自訂 Worker 端點網址並自動記錄巡檢結果',
     ],
     defaultConfig: {
-      endpointOrUrl: 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev',
+      endpointOrUrl: 'https://sync.esggo.co',
       accountOrRepo: 'achguefnmctyfprajdsl (Supabase)',
       queryOrTag: 'ap-east-1',
       autoCreateQuest: false,

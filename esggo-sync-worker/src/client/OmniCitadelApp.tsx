@@ -904,7 +904,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
         typeof window !== 'undefined' &&
         (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
           ? ''
-          : 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
+          : 'https://sync.esggo.co';
       void indexedDbAdapter.flushOutbox(async (item) => {
         if (!item.endpoint) return true;
         const res = await fetch(`${apiBase}${item.endpoint}`, {
@@ -2111,7 +2111,7 @@ export function OmniCitadelApp({ onSwitchToWorkbench }: OmniCitadelAppProps) {
       return;
     }
     if (actionId === 'edge-health-ping') {
-      const base = (cfg.endpointOrUrl || 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev').replace(/\/+$/, '');
+      const base = (cfg.endpointOrUrl || 'https://sync.esggo.co').replace(/\/+$/, '');
       const started = performance.now();
       showToast(`📡 正在探測邊緣節點 ${base}/health…`);
       void fetch(`${base}/health`)

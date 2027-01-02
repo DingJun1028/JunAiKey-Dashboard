@@ -6,7 +6,7 @@
 
 ## 認證、共享契約與安全邊界
 
-- **線上端點**：`https://omniesggo-sync-worker.dingjunhong1028.workers.dev`
+- **線上端點**：`https://sync.esggo.co`
 - **認證機制**：除 `/health` 與公開的 `/api/saas/plans` 外，所有 `/api/*` 路由皆受 `supabaseAuthMiddleware` 保護，須於標頭夾帶 `Authorization: Bearer <SUPABASE_JWT>`。
 - **共享 TypeBox 契約**：前後端共同引用 `esggo-sync-worker/src/shared/contracts/apiContracts.ts`（如 `GennieThinkRequestSchema`、`ErrorLogReportSchema`、`GennieHealthResponseSchema`、`SemanticSearchRequestSchema`）與 `esggo-sync-worker/src/domain/registry.ts` 進行 AOT 編譯驗證。
 - **防護機制**：CORS 白名單、128KB Payload 上限、以及 `RateLimiterDO` Durable Objects SQLite 滑動視窗限流（`/api/sync*` 每分鐘 60 次、`/api/gennie*` 每分鐘 10 次）。
