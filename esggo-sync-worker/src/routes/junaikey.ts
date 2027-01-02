@@ -88,7 +88,7 @@ export function createJunAiKeyRouter<E extends JunAiKeyRouteEnv>() {
         400
       );
     }
-    const body = await c.req.json().catch(() => null);
+    const body: Record<string, unknown> | null = await c.req.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return c.json(
         { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Missing or invalid request body' } },
