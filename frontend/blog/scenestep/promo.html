@@ -92,12 +92,13 @@
     .checks li{display:flex;gap:8px;align-items:flex-start;color:var(--muted)}
     .checks .ok{color:var(--ok)} .checks .warn{color:var(--warn)}
     .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+    @media (max-width:860px){ .acts{grid-template-columns:repeat(2,minmax(0,1fr))} .acts .btn{min-width:0} }
     .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:9px;cursor:pointer;
       font-size:13px;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink)}
     .btn:hover{border-color:var(--ink)}
     .btn.primary{background:var(--green);border-color:var(--green);color:#04231a;font-weight:600}
     .btn.gold{background:var(--gold);border-color:var(--gold);color:#211a05;font-weight:600}
-    .foot div{font-size:12px;line-height:1.75}
+    .foot div{font-size:12px !important;line-height:1.75}
     .foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);
       font-size:12px;display:flex;flex-direction:column;gap:4px}
     .ico{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
@@ -118,6 +119,7 @@
     .batch summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:13.5px;font-weight:600;color:var(--ink)}
     .batch summary::-webkit-details-marker{display:none}
     .batch summary:hover{background:rgba(0,0,0,.02)}
+    input#bonly{accent-color:var(--green)}
     .bchip{margin-left:auto;font-weight:500;font-size:11px;color:var(--green);border:1px solid rgba(5,150,105,.35);border-radius:999px;padding:2px 8px;white-space:nowrap}
     .bbody{padding:0 16px 16px}
     .bbody{padding:2px 16px 16px}
@@ -134,7 +136,10 @@
     .bitem.done{color:var(--green);border-color:rgba(5,150,105,.4);background:rgba(5,150,105,.08)}
     .bitem.cur{color:var(--ink);border-color:var(--ink);background:rgba(0,0,0,.05);font-weight:600}
     .bacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-    @media (max-width:560px){ .bgrid{grid-template-columns:1fr} .bacts{grid-template-columns:repeat(2,minmax(0,1fr))} }
+    @media (max-width:560px){ .bgrid{grid-template-columns:1fr} .bacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .acts .btn{font-size:12px;padding:8px 6px;letter-spacing:0;min-width:0}
+      .acts .btn .ico{width:13px;height:13px}
+    }
     .bacts .btn{font-size:12.5px;padding:9px 10px;white-space:nowrap}
     @media (max-width:860px){.bgrid{grid-template-columns:1fr}.bacts{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .hint{margin:5px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
@@ -244,7 +249,7 @@
           <label class="blabel" for="bsize">每批人數 <select id="bsize"><option value="1">1 位</option><option value="2">2 位</option><option value="3">3 位</option><option value="4">4 位</option><option value="5" selected>5 位</option><option value="6">6 位</option><option value="7">7 位</option><option value="8">8 位</option><option value="9">9 位</option><option value="10">10 位</option></select></label>
           <label class="blabel" for="bgap">批間間隔 <select id="bgap"><option value="60">60 秒</option><option value="90" selected>90 秒</option><option value="120">120 秒</option><option value="180">180 秒</option></select></label>
           <label class="blk"><input type="checkbox" id="bonly" checked> 只納入標記「同意」者</label>
-          <button class="btn" id="bsplit" type="button">切成批次</button>
+          <button class="btn primary" id="bsplit" type="button">切成批次</button>
         </div>
       </div>
       <div class="bstat" id="bstat">尚未建立批次</div>
