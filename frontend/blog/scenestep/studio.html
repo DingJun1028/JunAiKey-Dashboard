@@ -304,9 +304,16 @@
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
-  </style>
+  
+  /* ===== Unified icon system - 24 grid / stroke 1.8 / currentColor ===== */
+  .ico{width:1em;height:1em;flex:none;display:inline-block;vertical-align:-.14em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ico-14{width:14px;height:14px;vertical-align:-2px}
+  .ico-16{width:16px;height:16px;vertical-align:-3px}
+  .ico-nav{width:14px;height:14px;stroke-width:1.9}
+</style>
 </head>
 <body class="antialiased min-h-screen">
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.7 12 3.8l8.5 6.9"/><path d="M5.7 9.4V20h12.6V9.4"/><path d="M9.8 20v-5.4h4.4V20"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.1 1.9"/></symbol><symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6.2" cy="17.6" r="2.6"/><circle cx="17.8" cy="6.4" r="2.6"/><circle cx="6.2" cy="6.4" r="2.6"/><path d="M8.8 6.4h6.3"/><path d="M6.2 9v6"/><path d="M8.4 15.6 15.5 8.5"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.4"/><circle cx="8.6" cy="9.8" r="1.4"/><path d="m4.2 17.2 4.6-4.8 3.4 3.6 3-3 4.6 4.2"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h9.2"/><path d="M18.2 7.5H20"/><circle cx="15.8" cy="7.5" r="2.4"/><path d="M4 16.5h4.2"/><path d="M13.2 16.5H20"/><circle cx="10.8" cy="16.5" r="2.4"/></symbol><symbol id="i-hash" viewBox="0 0 24 24"><path d="M9.4 3.6 7.6 20.4"/><path d="M16.4 3.6 14.6 20.4"/><path d="M4.2 8.6h15.6"/><path d="M4.2 15.4h15.6"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 10.2l6-.9z"/></symbol><symbol id="i-star-fill" viewBox="0 0 24 24"><path d="m12 3.8 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 10.2l6-.9z" fill="currentColor" stroke="none"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.4" y="4.8" width="17.2" height="14.4" rx="2.2"/><path d="M9.4 4.8v14.4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="m16 16 4.2 4.2"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.5"/><path d="m7.8 10.6 4.2 4.2 4.2-4.2"/><path d="M5 19.4h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9.5"/><path d="m7.8 13.4 4.2-4.2 4.2 4.2"/><path d="M5 4.6h14"/></symbol><symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 4.4v15.2"/><path d="m5 7.4 3-3 3 3"/><path d="M16 19.6V4.4"/><path d="m13 16.6 3 3 3-3"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6.2 6.2 11.6 11.6"/><path d="M17.8 6.2 6.2 17.8"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10.4 13.6a4.2 4.2 0 0 0 6 0l2.4-2.4a4.2 4.2 0 0 0-6-6l-1.2 1.2"/><path d="M13.6 10.4a4.2 4.2 0 0 0-6 0l-2.4 2.4a4.2 4.2 0 0 0 6 6l1.2-1.2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m4.8 12.6 4.8 4.8L19.2 7"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.4 19.6h4.2L19 9.2a2.9 2.9 0 0 0-4.2-4.2L4.4 15.4z"/><path d="m14.2 5.6 4.2 4.2"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9.2" y="9.2" width="10.8" height="10.8" rx="2.2"/><path d="M15.4 5.8A2.6 2.6 0 0 0 12.8 3.2H6.4A3 3 0 0 0 3.4 6.2v6.4a2.6 2.6 0 0 0 2.6 2.6"/></symbol><symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/></symbol><symbol id="i-dot-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></symbol><symbol id="i-diamond" viewBox="0 0 24 24"><path d="M12 3.4 20.6 12 12 20.6 3.4 12z"/></symbol><symbol id="i-diamond-dot" viewBox="0 0 24 24"><path d="M12 3.4 20.6 12 12 20.6 3.4 12z"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol><symbol id="i-diamond-fill" viewBox="0 0 24 24"><path d="M12 3.4 20.6 12 12 20.6 3.4 12z" fill="currentColor" stroke="none"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.4c.5 4.4 2.3 6.2 6.7 6.7-4.4.5-6.2 2.3-6.7 6.7-.5-4.4-2.3-6.2-6.7-6.7 4.4-.5 6.2-2.3 6.7-6.7Z"/><path d="M17.4 15.4c.2 1.8.9 2.5 2.7 2.7-1.8.2-2.5.9-2.7 2.7-.2-1.8-.9-2.5-2.7-2.7 1.8-.2 2.5-.9 2.7-2.7Z"/></symbol></svg>
   <a href="#mainCanvas" class="skip-link brand-btn text-xs font-semibold shadow-md">跳至主畫布</a>
 
   <!-- Reading Progress Hairline -->
@@ -324,8 +331,8 @@
         <!-- Theme Switcher -->
         <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg surface-soft text-[11px]" role="group" aria-label="工作室主題切換" id="deskThemeSwitch"></div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button id="railDownloadBtn" type="button" class="min-h-[32px] text-[11px] font-medium px-2 py-1 rounded-lg surface-card hover:border-[var(--foreground,#1c1917)] transition text-center" title="下載單檔 HTML 給 Muse">⬇ 匯出 HTML</button>
-          <button id="railBackupBtn" type="button" class="min-h-[32px] text-[11px] font-medium px-2 py-1 rounded-lg surface-card hover:border-[var(--foreground,#1c1917)] transition text-center" title="備份或還原筆記、收藏與進度">⇅ 備份進度</button>
+          <button id="railDownloadBtn" type="button" class="min-h-[32px] text-[11px] font-medium px-2 py-1 rounded-lg surface-card hover:border-[var(--foreground,#1c1917)] transition text-center" title="下載單檔 HTML 給 Muse"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-download"/></svg> 匯出 HTML</button>
+          <button id="railBackupBtn" type="button" class="min-h-[32px] text-[11px] font-medium px-2 py-1 rounded-lg surface-card hover:border-[var(--foreground,#1c1917)] transition text-center" title="備份或還原筆記、收藏與進度"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-sort"/></svg> 備份進度</button>
         </div>
       </div>
     </aside>
@@ -336,8 +343,8 @@
       <header class="sticky top-0 z-30 backdrop-blur-md cap-topbar">
         <div class="px-3 sm:px-6 h-12 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <button id="openMobSidebarBtn" type="button" aria-label="開啟工作室導覽側欄" class="lg:hidden min-h-[34px] min-w-[34px] rounded-lg surface-card flex items-center justify-center text-sm shrink-0">☰</button>
-            <button id="toggleLeftRailBtn" type="button" aria-label="折疊或展開左側欄" title="切換左側導覽欄（快速鍵 [ ）" class="hidden lg:inline-flex min-h-[30px] min-w-[30px] rounded-lg surface-card items-center justify-center text-xs muted-text hover:text-[var(--foreground,#1c1917)] transition shrink-0">◧</button>
+            <button id="openMobSidebarBtn" type="button" aria-label="開啟工作室導覽側欄" class="lg:hidden min-h-[34px] min-w-[34px] rounded-lg surface-card flex items-center justify-center text-sm shrink-0"><svg class="ico ico-16" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+            <button id="toggleLeftRailBtn" type="button" aria-label="折疊或展開左側欄" title="切換左側導覽欄（快速鍵 [ ）" class="hidden lg:inline-flex min-h-[30px] min-w-[30px] rounded-lg surface-card items-center justify-center text-xs muted-text hover:text-[var(--foreground,#1c1917)] transition shrink-0"><svg class="ico ico-16" aria-hidden="true" focusable="false"><use href="#i-panel"/></svg></button>
             <div id="topBreadcrumb" class="flex items-center gap-1.5 text-xs sm:text-[13px] truncate min-w-0"></div>
           </div>
 
@@ -346,12 +353,12 @@
               <span>搜尋</span>
               <kbd class="hidden sm:inline-block text-[10px] font-mono px-1 rounded border border-[var(--border,#e7e5e0)]">⌘K</kbd>
             </button>
-            <button id="topBookmarkBtn" type="button" class="hidden min-h-[32px] text-xs px-2.5 py-1 rounded-lg surface-card transition" aria-label="收藏目前物件">☆</button>
+            <button id="topBookmarkBtn" type="button" class="hidden min-h-[32px] text-xs px-2.5 py-1 rounded-lg surface-card transition" aria-label="收藏目前物件"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></button>
             <button id="toggleInspectorBtn" type="button" class="hidden min-h-[32px] text-xs px-2.5 py-1 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition items-center gap-1" title="切換右側資訊與大綱欄（快速鍵 ] ）">
               <span>資訊欄</span>
             </button>
             <button id="openShortcutsBtn" type="button" aria-label="鍵盤快捷鍵說明" title="快捷鍵一覽（?）" class="hidden md:inline-flex min-h-[32px] min-w-[32px] rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition items-center justify-center text-xs font-mono">?</button>
-            <button id="topDownloadBtn" type="button" class="lg:hidden min-h-[32px] text-xs px-2.5 py-1 rounded-lg surface-card muted-text" title="匯出單檔 HTML">⬇</button>
+            <button id="topDownloadBtn" type="button" class="lg:hidden min-h-[32px] text-xs px-2.5 py-1 rounded-lg surface-card muted-text" title="匯出單檔 HTML"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-download"/></svg></button>
           </div>
         </div>
 
@@ -380,15 +387,15 @@
       <div>
         <div class="flex items-center justify-between px-1 pb-2 mb-2 border-b border-[var(--border,#e7e5e0)]">
           <span class="text-xs font-bold">SceneStep Studio</span>
-          <button id="closeMobSidebarBtn" type="button" class="min-h-[34px] px-2.5 rounded-lg surface-card text-xs">✕</button>
+          <button id="closeMobSidebarBtn" type="button" class="min-h-[34px] px-2.5 rounded-lg surface-card text-xs"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
         </div>
         <div id="mobLeftRailMount" class="space-y-4"></div>
       </div>
       <div class="pt-3 mt-4 border-t border-[var(--border,#e7e5e0)] space-y-2">
         <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg surface-soft text-[11px]" role="group" aria-label="行動主題切換" id="mobThemeSwitch"></div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button id="mobDownloadBtn" type="button" class="min-h-[36px] text-xs font-medium px-2.5 py-1.5 rounded-lg surface-card text-center">⬇ 匯出 HTML</button>
-          <button id="mobBackupBtn" type="button" class="min-h-[36px] text-xs font-medium px-2.5 py-1.5 rounded-lg surface-card text-center">⇅ 備份進度</button>
+          <button id="mobDownloadBtn" type="button" class="min-h-[36px] text-xs font-medium px-2.5 py-1.5 rounded-lg surface-card text-center"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-download"/></svg> 匯出 HTML</button>
+          <button id="mobBackupBtn" type="button" class="min-h-[36px] text-xs font-medium px-2.5 py-1.5 rounded-lg surface-card text-center"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-sort"/></svg> 備份進度</button>
         </div>
       </div>
     </div>
@@ -399,7 +406,7 @@
     <div class="max-w-md mx-auto grid grid-cols-5 gap-1 text-[11px] font-medium">
       <button id="mobTocBtn" type="button" class="min-h-[44px] flex flex-col items-center justify-center rounded-xl hover:bg-black/5 transition"><span class="text-sm leading-none">≡</span><span class="mt-1">大綱/筆記</span></button>
       <button id="mobPrevBtn" type="button" class="min-h-[44px] flex flex-col items-center justify-center rounded-xl hover:bg-black/5 transition"><span class="text-sm leading-none">←</span><span class="mt-1">上一篇</span></button>
-      <button id="mobBookmarkBtn" type="button" class="min-h-[44px] flex flex-col items-center justify-center rounded-xl hover:bg-black/5 transition"><span id="mobBookmarkIcon" class="text-sm leading-none">☆</span><span id="mobBookmarkLabel" class="mt-1">收藏</span></button>
+      <button id="mobBookmarkBtn" type="button" class="min-h-[44px] flex flex-col items-center justify-center rounded-xl hover:bg-black/5 transition"><span id="mobBookmarkIcon" class="text-sm leading-none"><svg class="ico ico-16" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span><span id="mobBookmarkLabel" class="mt-1">收藏</span></button>
       <button id="mobNextBtn" type="button" class="min-h-[44px] flex flex-col items-center justify-center rounded-xl hover:bg-black/5 transition"><span class="text-sm leading-none">→</span><span class="mt-1">下一篇</span></button>
       <button id="mobTopBtn" type="button" class="min-h-[44px] flex flex-col items-center justify-center rounded-xl hover:bg-black/5 transition"><span class="text-sm leading-none">↑</span><span class="mt-1">頂部</span></button>
     </div>
@@ -455,7 +462,7 @@
           <div class="text-[11px] font-mono uppercase tracking-wider muted-text">Keyboard Navigation</div>
           <h2 class="text-base font-bold">工作室快捷鍵一覽</h2>
         </div>
-        <button id="shortcutsCloseBtn" type="button" class="min-h-[32px] px-2.5 rounded-lg surface-card text-xs">✕</button>
+        <button id="shortcutsCloseBtn" type="button" class="min-h-[32px] px-2.5 rounded-lg surface-card text-xs"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
       </div>
       <div class="divide-y divide-[var(--border,#e7e5e0)] text-xs">
         <div class="py-2 flex items-center justify-between"><span>全域快速搜尋（物件／標籤／實拍／工具）</span><kbd class="font-mono px-2 py-0.5 rounded surface-soft">⌘K / Ctrl+K</kbd></div>
@@ -477,16 +484,16 @@
           <div class="text-[11px] font-mono uppercase tracking-wider muted-text">Local Studio Backup</div>
           <h2 class="text-base font-bold">備份／還原個人工作室進度</h2>
         </div>
-        <button id="backupCloseBtn" type="button" class="min-h-[32px] px-2.5 rounded-lg surface-card text-xs">✕</button>
+        <button id="backupCloseBtn" type="button" class="min-h-[32px] px-2.5 rounded-lg surface-card text-xs"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
       </div>
       <p class="text-xs muted-text leading-relaxed">
         完整保存你的<strong>收藏物件、已讀進度、個人文章筆記、SOP 打卡、QA 打分與 30 天日曆勾選</strong>，可跨裝置或換瀏覽器匯入還原。
       </p>
       <div id="backupStats" class="surface-soft rounded-xl p-3 text-xs grid grid-cols-2 gap-2 tabular-nums"></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button id="exportJsonBtn" type="button" class="min-h-[38px] text-xs font-semibold px-3 py-2 rounded-lg brand-btn">⬇ 下載 JSON 備份檔</button>
+        <button id="exportJsonBtn" type="button" class="min-h-[38px] text-xs font-semibold px-3 py-2 rounded-lg brand-btn"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-download"/></svg> 下載 JSON 備份檔</button>
         <label class="min-h-[38px] text-xs font-semibold px-3 py-2 rounded-lg surface-card hover:border-[var(--foreground,#1c1917)] transition cursor-pointer flex items-center justify-center">
-          <span>⬆ 匯入 JSON 還原</span>
+          <span><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-upload"/></svg> 匯入 JSON 還原</span>
           <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
         </label>
       </div>
@@ -500,7 +507,7 @@
         <span id="lightboxCounter" class="px-3 py-1 rounded-full bg-white/15 font-mono tabular-nums">1 / 1</span>
         <div class="flex items-center gap-2">
           <button id="lightboxJumpArticleBtn" type="button" class="hidden min-h-[34px] px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 font-medium transition">前往來源文章 →</button>
-          <button id="lightboxCloseBtn" type="button" aria-label="關閉預覽" class="min-h-[34px] px-3.5 py-1 rounded-full bg-white/15 hover:bg-white/25 font-semibold transition">✕ 關閉</button>
+          <button id="lightboxCloseBtn" type="button" aria-label="關閉預覽" class="min-h-[34px] px-3.5 py-1 rounded-full bg-white/15 hover:bg-white/25 font-semibold transition"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-close"/></svg> 關閉</button>
         </div>
       </div>
 
@@ -3601,13 +3608,14 @@
     // =========================================================================
     // OBJECT TYPE SCHEMA, TAGS, MEDIA CATALOG, DAILY LOG & TOOLS
     // =========================================================================
+    function ico(n, c) { return '<svg class="' + (c || 'ico') + '" aria-hidden="true" focusable="false"><use href="#i-' + n + '"/></svg>'; }
     const OBJECT_TYPES = {
-      "實測開箱": { label: "實測開箱", dot: "#ea580c", pillClass: "type-pill-unboxing", icon: "◎", desc: "含真實手機實拍截圖、實扣點數紀錄與誠實邊界驗證的開箱物件。" },
-      "公式與流水線": { label: "公式與流水線", dot: "#d97706", pillClass: "type-pill-formula", icon: "◈", desc: "60 秒留存節奏、5 大商業畫風、Prompt 權重、6 步 SOP 與 Hero Shot 算力模型。" },
-      "系統架構": { label: "系統架構", dot: "#2563eb", pillClass: "type-pill-tech", icon: "◇", desc: "16+ 核心功能中樞、三欄改稿、四語出海與低算力靜態推拉運鏡。" },
-      "說書中心": { label: "說書中心", dot: "#9333ea", pillClass: "type-pill-story", icon: "❖", desc: "給小說作者與知識創作者的說書攻略、反轉短劇與《維度信使》60 章實戰手冊。" },
-      "品牌與電商": { label: "品牌與電商", dot: "#059669", pillClass: "type-pill-business", icon: "◆", desc: "SaaS 與精品咖啡商案腳本、B2B 話術、7 天試用與 30 天內容日曆。" },
-      "待補實測": { label: "待補實測", dot: "#78716c", pillClass: "type-pill-pending", icon: "○", desc: "保留給下一支真實爆款案例與新實拍截圖的物件預留席。" }
+      "實測開箱": { label: "實測開箱", dot: "#ea580c", pillClass: "type-pill-unboxing", icon: "dot-circle", desc: "含真實手機實拍截圖、實扣點數紀錄與誠實邊界驗證的開箱物件。" },
+      "公式與流水線": { label: "公式與流水線", dot: "#d97706", pillClass: "type-pill-formula", icon: "diamond-dot", desc: "60 秒留存節奏、5 大商業畫風、Prompt 權重、6 步 SOP 與 Hero Shot 算力模型。" },
+      "系統架構": { label: "系統架構", dot: "#2563eb", pillClass: "type-pill-tech", icon: "diamond", desc: "16+ 核心功能中樞、三欄改稿、四語出海與低算力靜態推拉運鏡。" },
+      "說書中心": { label: "說書中心", dot: "#9333ea", pillClass: "type-pill-story", icon: "sparkle", desc: "給小說作者與知識創作者的說書攻略、反轉短劇與《維度信使》60 章實戰手冊。" },
+      "品牌與電商": { label: "品牌與電商", dot: "#059669", pillClass: "type-pill-business", icon: "diamond-fill", desc: "SaaS 與精品咖啡商案腳本、B2B 話術、7 天試用與 30 天內容日曆。" },
+      "待補實測": { label: "待補實測", dot: "#78716c", pillClass: "type-pill-pending", icon: "circle", desc: "保留給下一支真實爆款案例與新實拍截圖的物件預留席。" }
     };
 
     const ARTICLE_TAGS = {
@@ -3944,31 +3952,31 @@
         <!-- Core Studio Views (Studio Core Hierarchy) -->
         <div class="space-y-0.5">
           <button type="button" onclick="goHome(); closeMobSidebar();" class="cap-nav-item ${state.route === "home" ? "cap-nav-item-active" : ""}">
-            <span class="flex items-center gap-2"><span>⌂</span><span>工作室首頁</span></span>
+            <span class="flex items-center gap-2"><svg class="ico ico-nav" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>工作室首頁</span></span>
             <span class="text-[11px] muted-text tabular-nums">${ARTICLES.length}</span>
           </button>
           <button type="button" onclick="openDailyLog(); closeMobSidebar();" class="cap-nav-item ${state.route === "daily" ? "cap-nav-item-active" : ""}">
-            <span class="flex items-center gap-2"><span>◷</span><span>實戰時間軸</span></span>
+            <span class="flex items-center gap-2"><svg class="ico ico-nav" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span>實戰時間軸</span></span>
             <span class="text-[11px] muted-text tabular-nums">${DAILY_NOTES_LOG.length}</span>
           </button>
           <button type="button" onclick="openGraphView(); closeMobSidebar();" class="cap-nav-item ${state.route === "graph" ? "cap-nav-item-active" : ""}">
-            <span class="flex items-center gap-2"><span>☍</span><span>知識關聯圖</span></span>
+            <span class="flex items-center gap-2"><svg class="ico ico-nav" aria-hidden="true" focusable="false"><use href="#i-graph"/></svg><span>知識關聯圖</span></span>
             <span class="text-[11px] muted-text tabular-nums">Graph</span>
           </button>
           <button type="button" onclick="openMediaWall(); closeMobSidebar();" class="cap-nav-item ${state.route === "media" ? "cap-nav-item-active" : ""}">
-            <span class="flex items-center gap-2"><span>▣</span><span>媒體庫（實拍）</span></span>
+            <span class="flex items-center gap-2"><svg class="ico ico-nav" aria-hidden="true" focusable="false"><use href="#i-image"/></svg><span>媒體庫（實拍）</span></span>
             <span class="text-[11px] muted-text tabular-nums">${MEDIA_CATALOG.length}</span>
           </button>
           <button type="button" onclick="openToolsHub(); closeMobSidebar();" class="cap-nav-item ${state.route === "tools" ? "cap-nav-item-active" : ""}">
-            <span class="flex items-center gap-2"><span>⚙</span><span>互動工具箱</span></span>
+            <span class="flex items-center gap-2"><svg class="ico ico-nav" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg><span>互動工具箱</span></span>
             <span class="text-[11px] muted-text tabular-nums">${TOOL_SHORTCUTS.length}</span>
           </button>
           <button type="button" onclick="openTagsDirectory(); closeMobSidebar();" class="cap-nav-item ${state.route === "tags" || state.route === "tag" ? "cap-nav-item-active" : ""}">
-            <span class="flex items-center gap-2"><span>#</span><span>標籤總覽</span></span>
+            <span class="flex items-center gap-2"><svg class="ico ico-nav" aria-hidden="true" focusable="false"><use href="#i-hash"/></svg><span>標籤總覽</span></span>
             <span class="text-[11px] muted-text tabular-nums">${tagTotal}</span>
           </button>
           <button type="button" onclick="openBookmarks(); closeMobSidebar();" class="cap-nav-item ${state.route === "bookmarks" ? "cap-nav-item-active" : ""}">
-            <span class="flex items-center gap-2"><span>★</span><span>已收藏物件</span></span>
+            <span class="flex items-center gap-2"><svg class="ico ico-nav" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span>已收藏物件</span></span>
             <span id="railBookmarkCount" class="text-[11px] muted-text tabular-nums">${state.bookmarks.length}</span>
           </button>
         </div>
@@ -4006,10 +4014,10 @@
               return `
                 <button type="button" onclick="openArticle('${a.id}'); closeMobSidebar();" class="cap-nav-item ${active ? "cap-nav-item-active" : ""}">
                   <span class="flex items-center gap-2 min-w-0">
-                    <span class="text-[11px] shrink-0" style="color:${meta.dot};">${meta.icon}</span>
+                    <span class="text-[11px] shrink-0" style="color:${meta.dot};">${ico(meta.icon, "ico ico-14")}</span>
                     <span class="truncate text-xs">${a.shortLabel}</span>
                   </span>
-                  ${hasNote(a.id) ? `<span class="text-[10px] muted-text" title="已有個人筆記">✎</span>` : ""}
+                  ${hasNote(a.id) ? `<span class="text-[10px] muted-text" title="已有個人筆記"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg></span>` : ""}
                 </button>
               `;
             }).join("")}
@@ -4244,11 +4252,11 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   ${renderTypeBadge(a.category, false)}
                   <span class="text-[11px] font-mono muted-text font-semibold">${a.ep}</span>
-                  ${rd ? `<span class="text-[11px] text-emerald-700 font-semibold" title="已讀">✓</span>` : ""}
-                  ${nt ? `<span class="text-[11px] muted-text" title="已有個人筆記">✎</span>` : ""}
+                  ${rd ? `<span class="text-[11px] text-emerald-700 font-semibold" title="已讀"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>` : ""}
+                  ${nt ? `<span class="text-[11px] muted-text" title="已有個人筆記"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg></span>` : ""}
                 </div>
                 <button type="button" onclick="toggleBookmark('${a.id}', event)" aria-label="${bm ? "取消收藏" : "收藏物件"}" class="min-h-[28px] min-w-[28px] rounded-md flex items-center justify-center text-sm transition ${bm ? "text-amber-600" : "muted-text hover:text-[var(--foreground,#1c1917)]"}">
-                  ${bm ? "★" : "☆"}
+                  ${bm ? ico("star-fill", "ico ico-14") : ico("star", "ico ico-14")}
                 </button>
               </div>
               <h3 class="text-[15px] sm:text-base font-bold leading-snug tracking-tight group-hover:underline decoration-[var(--border,#d6d3cd)] underline-offset-4">${a.title}</h3>
@@ -4330,8 +4338,8 @@
                     <td class="px-4 py-3 whitespace-nowrap">${getTags(a.id).slice(0, 2).map(t => `<button type="button" onclick="event.stopPropagation(); openTagView('${t}')" class="text-[11px] px-1.5 py-0.5 rounded surface-soft muted-text mr-1 hover:text-[var(--foreground,#1c1917)]">#${t}</button>`).join("")}</td>
                     <td class="px-4 py-3 text-right whitespace-nowrap">
                       ${isRead(a.id) ? '<span class="text-[11px] text-emerald-700 font-semibold mr-1">已讀</span>' : '<span class="text-[11px] muted-text mr-1">未讀</span>'}
-                      ${hasNote(a.id) ? '<span class="text-[11px] muted-text mr-1" title="有筆記">✎</span>' : ''}
-                      <button type="button" onclick="toggleBookmark('${a.id}', event)" class="px-1.5 py-1 rounded hover:bg-black/5 text-sm">${isBookmarked(a.id) ? "★" : "☆"}</button>
+                      ${hasNote(a.id) ? '<span class="text-[11px] muted-text mr-1" title="有筆記"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg></span>' : ''}
+                      <button type="button" onclick="toggleBookmark('${a.id}', event)" class="px-1.5 py-1 rounded hover:bg-black/5 text-sm">${isBookmarked(a.id) ? ico("star-fill", "ico ico-14") : ico("star", "ico ico-14")}</button>
                     </td>
                   </tr>
                 `).join("")}
@@ -4353,12 +4361,12 @@
                   ${renderEpMiniThumb(a)}
                   <span class="font-mono text-xs font-bold muted-text w-11 shrink-0">${a.ep}</span>
                   <span class="text-sm font-semibold truncate">${a.title}</span>
-                  ${isRead(a.id) ? `<span class="text-[11px] text-emerald-700 shrink-0">✓</span>` : ""}
-                  ${hasNote(a.id) ? `<span class="text-[11px] muted-text shrink-0" title="有筆記">✎</span>` : ""}
+                  ${isRead(a.id) ? `<span class="text-[11px] text-emerald-700 shrink-0"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>` : ""}
+                  ${hasNote(a.id) ? `<span class="text-[11px] muted-text shrink-0" title="有筆記"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg></span>` : ""}
                 </div>
                 <div class="flex items-center gap-2 shrink-0 text-xs muted-text">
                   <span class="hidden sm:inline">${a.boundaryBadge}</span>
-                  <button type="button" onclick="toggleBookmark('${a.id}', event)" class="min-h-[30px] min-w-[30px] rounded hover:bg-black/5">${isBookmarked(a.id) ? "★" : "☆"}</button>
+                  <button type="button" onclick="toggleBookmark('${a.id}', event)" class="min-h-[30px] min-w-[30px] rounded hover:bg-black/5">${isBookmarked(a.id) ? ico("star-fill", "ico ico-14") : ico("star", "ico ico-14")}</button>
                 </div>
               </div>
             `;
@@ -4391,9 +4399,9 @@
           ${showQuickFilters ? `
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
               <button type="button" onclick="setCollectionFilter('all')" class="px-2.5 py-1 rounded-lg border transition ${state.collectionFilter === "all" ? "pill-nav-active" : "surface-card muted-text"}">全部物件</button>
-              <button type="button" onclick="setCollectionFilter('real')" class="px-2.5 py-1 rounded-lg border transition ${state.collectionFilter === "real" ? "pill-nav-active" : "surface-card muted-text"}">◎ 僅看真實實拍（2）</button>
-              <button type="button" onclick="setCollectionFilter('unread')" class="px-2.5 py-1 rounded-lg border transition ${state.collectionFilter === "unread" ? "pill-nav-active" : "surface-card muted-text"}">○ 僅看未讀</button>
-              <button type="button" onclick="setCollectionFilter('noted')" class="px-2.5 py-1 rounded-lg border transition ${state.collectionFilter === "noted" ? "pill-nav-active" : "surface-card muted-text"}">✎ 僅看有個人筆記</button>
+              <button type="button" onclick="setCollectionFilter('real')" class="px-2.5 py-1 rounded-lg border transition ${state.collectionFilter === "real" ? "pill-nav-active" : "surface-card muted-text"}"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-dot-circle"/></svg> 僅看真實實拍（2）</button>
+              <button type="button" onclick="setCollectionFilter('unread')" class="px-2.5 py-1 rounded-lg border transition ${state.collectionFilter === "unread" ? "pill-nav-active" : "surface-card muted-text"}"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-circle"/></svg> 僅看未讀</button>
+              <button type="button" onclick="setCollectionFilter('noted')" class="px-2.5 py-1 rounded-lg border transition ${state.collectionFilter === "noted" ? "pill-nav-active" : "surface-card muted-text"}"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> 僅看有個人筆記</button>
             </div>
           ` : ""}
         </div>
@@ -4439,7 +4447,7 @@
               <div class="rounded-xl overflow-hidden shadow-xl border border-white/10 max-w-[300px] mx-auto bg-slate-950">
                 <img src="${src}" alt="${num} ${title}" loading="lazy" class="w-full max-h-[420px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.02]" />
               </div>
-              <span class="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-black/75 text-white backdrop-blur-sm border border-white/10">🔍 放大</span>
+              <span class="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-black/75 text-white backdrop-blur-sm border border-white/10"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-search"/></svg> 放大</span>
             </button>
             <div class="p-4 space-y-1">
               <div class="flex items-center justify-between gap-2 text-[11px]">
@@ -4579,8 +4587,8 @@
             <div class="flex flex-wrap items-center gap-2 pt-1">
               <button type="button" onclick="openArticle('ep01-meifeng-unboxing')" class="min-h-[38px] px-4 py-2 rounded-lg brand-btn text-xs sm:text-sm font-semibold">開啟 EP.01 實測開箱</button>
               <button type="button" onclick="openArticle('ep20-real-ui-credits-deepdive')" class="min-h-[38px] px-4 py-2 rounded-lg surface-card text-xs sm:text-sm font-semibold hover:border-[var(--foreground,#1c1917)] transition">檢視 EP.20 官方點數拆帳</button>
-              <button type="button" onclick="openGraphView()" class="min-h-[38px] px-4 py-2 rounded-lg surface-soft text-xs sm:text-sm font-medium hover:border-[var(--foreground,#1c1917)] transition">☍ 探索知識關聯圖</button>
-              <button type="button" onclick="openDailyLog()" class="min-h-[38px] px-4 py-2 rounded-lg surface-soft text-xs sm:text-sm font-medium hover:border-[var(--foreground,#1c1917)] transition">◷ 實戰時間軸</button>
+              <button type="button" onclick="openGraphView()" class="min-h-[38px] px-4 py-2 rounded-lg surface-soft text-xs sm:text-sm font-medium hover:border-[var(--foreground,#1c1917)] transition"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-graph"/></svg> 探索知識關聯圖</button>
+              <button type="button" onclick="openDailyLog()" class="min-h-[38px] px-4 py-2 rounded-lg surface-soft text-xs sm:text-sm font-medium hover:border-[var(--foreground,#1c1917)] transition"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg> 實戰時間軸</button>
             </div>
           </header>
 
@@ -4631,7 +4639,7 @@
     // DAILY NOTES / TIMELINE VIEW
     function renderDailyLogView() {
       document.title = "實戰時間軸｜SceneStep Studio";
-      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold">◷ 實戰時間軸（Daily Notes）</span>`, false);
+      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg> 實戰時間軸（Daily Notes）</span>`, false);
 
       document.getElementById("mainCanvas").innerHTML = `
         <div class="max-w-4xl mx-auto px-4 sm:px-8 pt-8 sm:pt-11 space-y-8">
@@ -4664,7 +4672,7 @@
 
                     ${day.mediaCount ? `
                       <div class="pt-1">
-                        <button type="button" onclick="openMediaWall()" class="text-xs font-semibold px-3 py-1.5 rounded-lg surface-soft hover:border-[var(--foreground,#1c1917)] transition">▣ 檢視當日 21 張手機實拍媒體庫 →</button>
+                        <button type="button" onclick="openMediaWall()" class="text-xs font-semibold px-3 py-1.5 rounded-lg surface-soft hover:border-[var(--foreground,#1c1917)] transition"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-image"/></svg> 檢視當日 21 張手機實拍媒體庫 →</button>
                       </div>
                     ` : ""}
 
@@ -4757,7 +4765,7 @@
 
     function renderGraphView() {
       document.title = "知識關聯圖｜SceneStep Studio";
-      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold">☍ 知識關聯圖（Graph View）</span>`, false);
+      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-graph"/></svg> 知識關聯圖（Graph View）</span>`, false);
 
       const { W, H, nodes, nodeMap, edges } = buildGraphLayout(state.graphFilter);
       const citeEdges = edges.filter(e => e.kind === "citation").length;
@@ -4992,7 +5000,7 @@
     function renderMediaWallView() {
       const items = getFilteredMediaItems();
       document.title = "媒體庫（21 張實拍）｜SceneStep Studio";
-      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold">▣ 媒體庫（21 張實拍）</span>`, false);
+      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-image"/></svg> 媒體庫（21 張實拍）</span>`, false);
 
       document.getElementById("mainCanvas").innerHTML = `
         <div class="max-w-5xl mx-auto px-4 sm:px-8 pt-8 sm:pt-11 space-y-6">
@@ -5032,7 +5040,7 @@
 
     function renderToolsHubView() {
       document.title = "互動工具箱｜SceneStep Studio";
-      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold">⚙ 互動工具箱（${TOOL_SHORTCUTS.length}）</span>`, false);
+      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg> 互動工具箱（${TOOL_SHORTCUTS.length}）</span>`, false);
 
       document.getElementById("mainCanvas").innerHTML = `
         <div class="max-w-4xl mx-auto px-4 sm:px-8 pt-8 sm:pt-11 space-y-6">
@@ -5067,18 +5075,18 @@
       const baseList = ARTICLES.filter(a => isBookmarked(a.id));
       const filtered = filterListByQuery(baseList, false);
       document.title = "已收藏物件｜SceneStep Studio";
-      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold">★ 已收藏物件</span>`, false);
+      updateTopBar(`<button type="button" onclick="goHome()" class="muted-text hover:underline">Studio</button><span class="muted-text">/</span><span class="font-semibold"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-star"/></svg> 已收藏物件</span>`, false);
 
       document.getElementById("mainCanvas").innerHTML = `
         <div class="max-w-5xl mx-auto px-4 sm:px-8 pt-8 sm:pt-11 space-y-6">
           <header class="space-y-2">
             <div class="text-xs font-mono uppercase tracking-wider muted-text">Starred Objects</div>
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">已收藏物件（${baseList.length}）</h1>
-            <p class="text-sm muted-text">你在本工作室點擊 ★ 收藏的文章皆會自動保留在瀏覽器中。</p>
+            <p class="text-sm muted-text">你在本工作室點擊 <svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-star"/></svg> 收藏的文章皆會自動保留在瀏覽器中。</p>
           </header>
           ${baseList.length ? renderCollectionToolbar(`${filtered.length} / ${baseList.length} 個物件`, false) : ""}
           <div id="bmColMount">
-            ${baseList.length ? renderCollectionItems(filtered) : `<div class="surface-card rounded-2xl p-10 text-center space-y-3"><div class="text-sm font-semibold">目前還沒有收藏任何文章</div><p class="text-xs muted-text">在任何卡片或文章頂部點擊 ☆ 即可收藏。</p><button type="button" onclick="goHome()" class="text-xs font-semibold px-4 py-2 rounded-lg brand-btn">回首頁探索物件</button></div>`}
+            ${baseList.length ? renderCollectionItems(filtered) : `<div class="surface-card rounded-2xl p-10 text-center space-y-3"><div class="text-sm font-semibold">目前還沒有收藏任何文章</div><p class="text-xs muted-text">在任何卡片或文章頂部點擊 <svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-star"/></svg> 即可收藏。</p><button type="button" onclick="goHome()" class="text-xs font-semibold px-4 py-2 rounded-lg brand-btn">回首頁探索物件</button></div>`}
           </div>
         </div>
       `;
@@ -5110,12 +5118,12 @@
       const bm = isBookmarked(id);
       const topBm = document.getElementById("topBookmarkBtn");
       if (topBm) {
-        topBm.textContent = bm ? "★ 已收藏" : "☆ 收藏";
+        topBm.innerHTML = bm ? ico("star-fill", "ico ico-14") + " 已收藏" : ico("star", "ico ico-14") + " 收藏";
         topBm.className = `min-h-[32px] text-xs px-2.5 py-1 rounded-lg border transition ${bm ? "pill-nav-active" : "surface-card muted-text"}`;
       }
       const mobIcon = document.getElementById("mobBookmarkIcon");
       const mobLbl = document.getElementById("mobBookmarkLabel");
-      if (mobIcon) mobIcon.textContent = bm ? "★" : "☆";
+      if (mobIcon) mobIcon.innerHTML = bm ? ico("star-fill", "ico ico-16") : ico("star", "ico ico-16");
       if (mobLbl) mobLbl.textContent = bm ? "已收藏" : "收藏";
     }
 
@@ -5192,7 +5200,7 @@
             ${artMedia.length ? `
               <div class="pt-2 border-t border-[var(--border,#e7e5e0)] space-y-2">
                 <div class="text-[10px] font-bold uppercase tracking-wider muted-text">本篇實拍媒體（${artMedia.length}）</div>
-                <button type="button" onclick="openMediaLightbox('${art.ep}', 0)" class="w-full text-xs font-semibold px-3 py-2 rounded-lg surface-card hover:border-[var(--foreground,#1c1917)] transition text-left">▣ 燈箱連播本篇 ${artMedia.length} 張原圖 →</button>
+                <button type="button" onclick="openMediaLightbox('${art.ep}', 0)" class="w-full text-xs font-semibold px-3 py-2 rounded-lg surface-card hover:border-[var(--foreground,#1c1917)] transition text-left"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-image"/></svg> 燈箱連播本篇 ${artMedia.length} 張原圖 →</button>
               </div>
             ` : ""}
           </div>
@@ -5215,9 +5223,9 @@
             <span class="muted-text">閱讀字體</span>
             <div class="flex items-center gap-1" id="deskFontBtns"></div>
           </div>
-          <button id="deskReadBtn" type="button" onclick="toggleReadManual('${art.id}')" class="w-full min-h-[32px] px-2.5 py-1.5 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition text-left">${isRead(art.id) ? "✓ 已標記為已讀" : "○ 標記為已讀"}</button>
-          <button type="button" onclick="copyCurrentArticleMarkdown()" class="w-full min-h-[32px] px-2.5 py-1.5 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition text-left">📋 複製本篇 Markdown</button>
-          <button type="button" onclick="copyText(window.location.href, '已複製物件連結')" class="w-full min-h-[32px] px-2.5 py-1.5 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition text-left">🔗 複製本篇連結</button>
+          <button id="deskReadBtn" type="button" onclick="toggleReadManual('${art.id}')" class="w-full min-h-[32px] px-2.5 py-1.5 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition text-left">${isRead(art.id) ? ico("check", "ico ico-14") + " 已標記為已讀" : ico("circle", "ico ico-14") + " 標記為已讀"}</button>
+          <button type="button" onclick="copyCurrentArticleMarkdown()" class="w-full min-h-[32px] px-2.5 py-1.5 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition text-left"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg> 複製本篇 Markdown</button>
+          <button type="button" onclick="copyText(window.location.href, '已複製物件連結')" class="w-full min-h-[32px] px-2.5 py-1.5 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition text-left"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-link"/></svg> 複製本篇連結</button>
         </div>
       `;
       updateFontSizeButtons();
@@ -5325,7 +5333,7 @@
                 ${renderTypeBadge(art.category, true)}
                 <span class="text-xs font-mono muted-text font-semibold">${art.ep}</span>
               </div>
-              <button type="button" onclick="copyCurrentArticleMarkdown()" class="text-[11px] font-medium px-2.5 py-1 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition">📋 複製 Markdown</button>
+              <button type="button" onclick="copyCurrentArticleMarkdown()" class="text-[11px] font-medium px-2.5 py-1 rounded-lg surface-card muted-text hover:text-[var(--foreground,#1c1917)] transition"><svg class="ico ico-14" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg> 複製 Markdown</button>
             </div>
 
             <h1 class="text-2xl sm:text-[34px] font-extrabold tracking-tight leading-[1.26]">${art.title}</h1>
@@ -5881,11 +5889,11 @@
     function getCommandItems(query) {
       const q = (query || "").trim().toLowerCase();
       const views = [
-        { kind: "Studio", badge: "◷", title: "實戰時間軸（Daily Notes）", sub: "依 2026-12-25 / 12-28 歸檔的真實研究日誌", searchBlob: "實戰時間軸 daily notes 日誌 時間軸", action: openDailyLog },
-        { kind: "Studio", badge: "☍", title: "知識關聯圖（Graph View）", sub: "21 個物件與引用／標籤的互動拓撲圖", searchBlob: "知識關聯圖 graph 網路 拓撲 關聯", action: openGraphView },
-        { kind: "Studio", badge: "▣", title: "媒體庫（21 張實拍原圖）", sub: "集中檢視 EP.01 與 EP.20 全部手機實拍截圖", searchBlob: "媒體庫 實拍 截圖 圖片 media gallery 21", action: openMediaWall },
-        { kind: "Studio", badge: "⚙", title: "互動工具箱（6 個組件）", sub: "官方點數試算、Hero Shot、SOP、Prompt、打分卡、30 天日曆", searchBlob: "互動工具箱 工具 計算機 日曆 tools 6", action: openToolsHub },
-        { kind: "Studio", badge: "#", title: "標籤總覽（All Tags）", sub: "瀏覽全站所有 #標籤集合", searchBlob: "標籤總覽 tags taxonomy #", action: openTagsDirectory }
+        { kind: "Studio", badge: ico("clock", "ico ico-14"), title: "實戰時間軸（Daily Notes）", sub: "依 2026-12-25 / 12-28 歸檔的真實研究日誌", searchBlob: "實戰時間軸 daily notes 日誌 時間軸", action: openDailyLog },
+        { kind: "Studio", badge: ico("graph", "ico ico-14"), title: "知識關聯圖（Graph View）", sub: "21 個物件與引用／標籤的互動拓撲圖", searchBlob: "知識關聯圖 graph 網路 拓撲 關聯", action: openGraphView },
+        { kind: "Studio", badge: ico("image", "ico ico-14"), title: "媒體庫（21 張實拍原圖）", sub: "集中檢視 EP.01 與 EP.20 全部手機實拍截圖", searchBlob: "媒體庫 實拍 截圖 圖片 media gallery 21", action: openMediaWall },
+        { kind: "Studio", badge: ico("sliders", "ico ico-14"), title: "互動工具箱（6 個組件）", sub: "官方點數試算、Hero Shot、SOP、Prompt、打分卡、30 天日曆", searchBlob: "互動工具箱 工具 計算機 日曆 tools 6", action: openToolsHub },
+        { kind: "Studio", badge: ico("hash", "ico ico-14"), title: "標籤總覽（All Tags）", sub: "瀏覽全站所有 #標籤集合", searchBlob: "標籤總覽 tags taxonomy #", action: openTagsDirectory }
       ];
       const toolItems = TOOL_SHORTCUTS.map(t => ({
         kind: "工具", badge: t.tag, title: t.title, sub: t.sub,
@@ -5898,7 +5906,7 @@
         action: () => openArticle(a.id)
       }));
       const typeItems = Object.keys(OBJECT_TYPES).map(t => ({
-        kind: "物件類型", badge: OBJECT_TYPES[t].icon, title: `類型：${t}`, sub: OBJECT_TYPES[t].desc,
+        kind: "物件類型", badge: ico(OBJECT_TYPES[t].icon, "ico ico-14"), title: `類型：${t}`, sub: OBJECT_TYPES[t].desc,
         searchBlob: ("類型 " + t + " " + OBJECT_TYPES[t].desc).toLowerCase(),
         action: () => openTypeCollection(t)
       }));
@@ -5908,7 +5916,7 @@
         action: () => openSingleMediaByKey(m.key)
       }));
       const tagItems = getAllTagsWithCounts().map(x => ({
-        kind: "標籤", badge: "#", title: `#${x.tag}`, sub: `共 ${x.count} 個關聯物件`,
+        kind: "標籤", badge: ico("hash", "ico ico-14"), title: `#${x.tag}`, sub: `共 ${x.count} 個關聯物件`,
         searchBlob: ("#" + x.tag + " " + x.tag + " 標籤 tag").toLowerCase(),
         action: () => openTagView(x.tag)
       }));
@@ -6090,7 +6098,7 @@
       persistState();
       renderLeftRails();
       const btn = document.getElementById("deskReadBtn");
-      if (btn) btn.textContent = isRead(id) ? "✓ 已標記為已讀" : "○ 標記為已讀";
+      if (btn) btn.innerHTML = isRead(id) ? ico("check", "ico ico-14") + " 已標記為已讀" : ico("circle", "ico ico-14") + " 標記為已讀";
     }
 
     function setFontSize(size) {
