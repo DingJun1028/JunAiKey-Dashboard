@@ -591,6 +591,7 @@ h1,h2,h3,h4,summary,.hero-title,.sec-title{text-wrap:balance}
           <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem;">
             <button type="button" class="pill-btn brand-btn" style="padding:0.6rem 1.25rem;font-size:0.875rem;" data-open="ep01">從 EP01 開始閱讀 →</button>
             <a href="${INVITE_URL}" target="_blank" rel="noopener noreferrer" class="pill-btn surface-card" style="padding:0.6rem 1.25rem;font-size:0.875rem;">前往試用 SceneStep</a>
+            <a href="./studio.html" class="pill-btn surface-card" style="padding:0.6rem 1.25rem;font-size:0.875rem;">Studio 全系列工作室 →</a>
           </div>
           <div class="filter-bar" role="tablist" aria-label="文章分類篩選">
             ${CATS.map(c => `<button type="button" class="filter-chip ${STATE.filter === c ? "active" : ""}" data-filter="${c}">${c}${c === "已收藏" ? ` (${STATE.bookmarks.length})` : ""}</button>`).join("")}
