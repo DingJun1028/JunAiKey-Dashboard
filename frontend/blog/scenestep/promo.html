@@ -16,6 +16,11 @@
   <meta name="twitter:image" content="https://dingjun1028.github.io/JunAiKey-Dashboard/og/scenestep.jpg" />
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
   <style>
+  /* 孤兒句防護：標題 balance、段落 pretty、按鈕不折行 */
+  .hero h1,h2,.outTitle,.acts .btn,.tag{text-wrap:balance}
+  p,.checks,.foot div,.hint,.sub{text-wrap:pretty}
+  .acts .btn{white-space:nowrap}
+
     :root{
       --paper:#f6f7f9; --grid:#e6e8ec; --ink:#1a1a1a; --muted:#5b6068;
       --gold:#b9932f; --green:#059669; --line:#dfe2e7; --card:#ffffff;
@@ -43,7 +48,7 @@
     header.hero{position:relative;padding:4px 0 14px}
     header.hero::before{content:"";position:absolute;left:-20px;top:2px;width:4px;height:70px;border-radius:2px;
       background:linear-gradient(180deg,var(--gold),var(--green))}
-    h1{margin:0;font-size:clamp(26px,4.2vw,40px);line-height:1.22;letter-spacing:-.01em}
+    h1{margin:0;font-size:clamp(25px,3.9vw,35px);line-height:1.2;letter-spacing:-.01em}
     h1 .g{color:var(--green)}
     .sub{margin:10px 0 0;color:var(--muted);font-size:15px;max-width:64ch}
     .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
@@ -51,20 +56,29 @@
       padding:5px 10px;border-radius:999px}
     .fact b{color:var(--ink);font-weight:600}
     .grid2{display:grid;grid-template-columns:300px 1fr;gap:18px;margin-top:16px}
-    @media (max-width:860px){ .grid2{grid-template-columns:1fr} }
+    @media (max-width:860px){ .grid2{grid-template-columns:1fr} .acts{grid-template-columns:repeat(2,minmax(0,1fr))} }
+    @media (max-width:560px){
+      .top .badge:first-of-type{display:none}
+      .back{white-space:nowrap;font-size:12.5px}
+      .badge{font-size:11.5px}
+      .panel{padding:14px 12px}
+      .wrap{padding-left:18px;padding-right:18px}
+      .sub{font-size:13px}
+      .hero h1{letter-spacing:0}
+    }
     .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
     .panel h2{margin:0 0 10px;font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:700}
     .chans{display:flex;flex-direction:column;gap:4px}
     .chan{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;
-      color:var(--ink);font-size:14px;padding:9px 10px;border-radius:9px;cursor:pointer;font-family:inherit}
+      color:var(--ink);font-size:13.5px;padding:7px 9px;border-radius:9px;cursor:pointer;font-family:inherit}
     .chan:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
     .chan[aria-selected="true"]{background:color-mix(in srgb,var(--green) 12%,transparent);font-weight:600}
     .chan .tag{margin-left:auto;font-size:11px;color:var(--muted);font-weight:400}
-    .ab{display:flex;gap:6px;margin-top:12px}
+    .ab{display:flex;gap:6px;margin-top:9px}
     .ab button{flex:1;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:none;
       color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit}
     .ab button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-    .nameRow{display:flex;gap:8px;margin-top:12px}
+    .nameRow{display:flex;gap:8px;margin-top:9px}
     .nameRow input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
       background:var(--paper);color:var(--ink);font-size:13px;font-family:inherit}
     .out{display:flex;flex-direction:column;gap:12px}
@@ -74,10 +88,10 @@
     textarea{width:100%;min-height:230px;resize:vertical;padding:14px;border-radius:10px;
       border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.7;
       font-family:inherit}
-    .checks{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+    .checks{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;font-size:12.5px}
     .checks li{display:flex;gap:8px;align-items:flex-start;color:var(--muted)}
     .checks .ok{color:var(--ok)} .checks .warn{color:var(--warn)}
-    .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+    .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
     .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:9px;cursor:pointer;
       font-size:13px;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink)}
     .btn:hover{border-color:var(--ink)}
@@ -92,6 +106,20 @@
       transition:opacity .18s,transform .18s;z-index:20}
     .toast.show{opacity:1;transform:translate(-50%,0)}
     .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    .consent{display:flex;gap:5px}
+    .consent button{flex:1;padding:5px 0;border-radius:8px;border:1px solid var(--line);background:none;
+      color:var(--muted);font-size:11.5px;cursor:pointer;font-family:inherit}
+    .consent button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:600}
+    .consent button[data-cs="yes"][aria-pressed="true"]{background:color-mix(in srgb,var(--green) 14%,transparent);border-color:var(--green);color:var(--green)}
+    .consent button[data-cs="no"][aria-pressed="true"]{background:color-mix(in srgb,var(--warn) 12%,transparent);border-color:var(--warn);color:var(--warn)}
+    .miniLink{margin-top:8px;padding:0;border:0;background:none;color:var(--green);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+    .hint{margin:5px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+    .blk{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:12px;color:var(--muted);cursor:pointer}
+    .blk input{accent-color:var(--warn)}
+    .chip{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:var(--muted)}
+    .chip.on{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,var(--line))}
+    .logrow{margin-top:12px;font-size:11.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .logrow b{color:var(--ink)}
   </style>
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -115,8 +143,7 @@
 
   <header class="hero">
     <h1>七渠道文案，<span class="g">一次備好</span></h1>
-    <p class="sub">一鍵推廣程式的瀏覽器版：選渠道、選 A/B 變體、填入對方名字，文案即時生成並自動自檢。
-      全程零安裝、零外送，預設不外發任何訊息。</p>
+    <p class="sub">選渠道、填名字，文案即時生成並自檢。</p>
     <div class="facts">
       <span class="fact">註冊送 <b>1000 點</b></span>
       <span class="fact">免費試用 <b>7 天</b></span>
@@ -140,23 +167,41 @@
       <div class="nameRow">
         <input id="who" type="text" placeholder="例：小明" autocomplete="off" />
       </div>
+
+      <h2 style="margin-top:18px">同意狀態（發送前）</h2>
+      <div class="consent" id="consent" role="group" aria-label="同意狀態">
+        <button type="button" data-cs="none" aria-pressed="true">未確認</button>
+        <button type="button" data-cs="yes" aria-pressed="false">已同意</button>
+        <button type="button" data-cs="no" aria-pressed="false">不發送</button>
+      </div>
+      <button type="button" id="askBtn" class="miniLink">複製同意詢問句</button>
+      <p class="hint" id="consentHint">未同意時僅供預覽與複製，送出前先取得對方同意。</p>
+      <label class="blk"><input type="checkbox" id="blk" /> 列入黑名單（不再主動聯繫）</label>
+
+      <div class="logrow" id="logrow">今日已記錄 <b id="logN">0</b> 筆 <button class="btn" type="button" id="logBtn" style="padding:4px 8px;font-size:11px">匯出紀錄</button></div>
     </section>
 
     <section class="panel out" aria-label="文案輸出">
       <div class="outHead">
         <h3 id="outTitle">LINE 個人私訊</h3>
-        <span class="meta" id="counter">0 字</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="chip on" title="本頁只產生與複製文案，不代為發送">dry-run・不外送</span>
+          <span class="chip" id="consentChip">未確認同意</span>
+          <span class="meta" id="counter">0 字</span>
+        </div>
       </div>
 
       <label class="sr" for="text">產生的文案</label>
-      <textarea id="text" rows="9" spellcheck="false"></textarea>
+      <textarea id="text" rows="5" spellcheck="false"></textarea>
 
       <ul class="checks" id="checks"></ul>
 
       <div class="acts">
         <button class="btn primary" type="button" id="copyBtn"><svg class="ico"><use href="#i-copy"/></svg>複製文案</button>
         <button class="btn" type="button" id="lineBtn"><svg class="ico"><use href="#i-share"/></svg>LINE 分享</button>
+        <button class="btn" type="button" id="threadsBtn" title="僅在支援的裝置開啟 Threads 發文視窗"><svg class="ico"><use href="#i-share"/></svg>Threads</button>
         <button class="btn gold" type="button" id="packBtn"><svg class="ico"><use href="#i-download"/></svg>下載七渠道封包</button>
+        <button class="btn" type="button" id="allBtn">複製 A+B 全文</button>
         <button class="btn" type="button" id="resetBtn">重設文案</button>
       </div>
     </section>
@@ -180,7 +225,7 @@
   var CH = [
     {id:'line', name:'LINE 個人私訊', tag:'3–5 行', limit:600,
      A:'{who}跟你分享一個影片工具 SceneStep：\n貼上網址，1 分鐘內就有一支能發的短影音（最長 1 分鐘、帶浮水印）。\n註冊送 1000 點、免費試用 7 天。\n用這個連結：'+LINK+'\n實測 8.6，覺得合用再開。這是推薦連結、非官方。',
-     B:'{who}新年快樂，今年先把影音這件事變簡單：\n「走出別人沒走的路」不是口號，貼一個網址就能出片。\nSceneStep 註冊送 1000 點、試用 7 天：'+LINK+'\n推薦連結、非官方。'},
+     B:'{who}今年先把影音這件事變簡單：\n「走出別人沒走的路」不是口號，貼一個網址就能出片。\nSceneStep 註冊送 1000 點、試用 7 天：'+LINK+'\n推薦連結、非官方。'},
     {id:'linebc', name:'LINE 官方廣播', tag:'含 CTA 按鈕', limit:900,
      A:'【SceneStep 一鍵出片】\n貼一個網址，1 分鐘內拿到可發布的短影音：自動寫腳本、配畫面、上字幕。\n・註冊送 1000 點・免費試用 7 天\n・邀請碼 '+CODE+'\n・實測 8.6（上限 1 分鐘、帶浮水印）\n立即試用 → '+LINK+'\n（推薦連結・非官方）',
      B:'【你的第一步，是新事業的一大步】\nSceneStep 把腳本、畫面、字幕一次做完，貼網址 1 分鐘出片。\n註冊送 1000 點、試用 7 天，邀請碼 '+CODE+'。\n開始試用 → '+LINK+'\n（推薦連結・非官方）'},
@@ -192,7 +237,7 @@
      B:'你的第一步，是新事業的一大步。\n走出別人沒走的路：貼上網址，1 分鐘拿到可發的短影音。\nSceneStep 註冊送 1000 點・試用 7 天・邀請碼 '+CODE+'\n連結 👉 '+LINK+'\n推薦連結・非官方\n#SceneStep #新腳步 #AI影片 #創作者'},
     {id:'igdm', name:'Instagram 私訊', tag:'短句', limit:500,
      A:'{who}打擾一下，分享一個短影音工具：\n貼網址 1 分鐘出片，註冊送 1000 點、7 天試用。\n用這個連結：'+LINK+'\n（推薦連結・非官方）',
-     B:'{who}新年快樂！今年的新腳步：貼網址 1 分鐘出片。\nSceneStep 送 1000 點、試用 7 天：'+LINK+'\n（推薦連結・非官方）'},
+     B:'{who}今年的新腳步：貼網址 1 分鐘出片。\nSceneStep 送 1000 點、試用 7 天：'+LINK+'\n（推薦連結・非官方）'},
     {id:'x', name:'X（Twitter）', tag:'≤280 字元', limit:280,
      A:'貼上網址，1 分鐘內拿到可發的短影音：腳本、畫面、字幕一次做完。\nSceneStep・註冊送 1000 點・7 天試用・邀請碼 '+CODE+'\n'+LINK+'\n實測 8.6｜推薦連結',
      B:'走出別人沒走的路。\n貼網址 → 1 分鐘出片，SceneStep 送 1000 點、7 天試用。\n'+LINK+'\n推薦連結・非官方'},
@@ -200,7 +245,8 @@
      A:'Tested SceneStep for a week: paste a URL, get a 60s video with script, visuals and captions in about a minute.\nFree trial: 7 days, 1000 credits on signup.\n'+LINK+'\nBuild quality is decent; watermark stays on free tier. Referral link, not affiliated.',
      B:'If your bottleneck is turning ideas into video, SceneStep is worth a look: URL in, 60s video out (script + visuals + captions).\n7-day trial, 1000 credits on signup.\n'+LINK+'\nReferral link, not affiliated.'}
   ];
-var state = {ch:'line', v:'A'};
+  var LOG_KEY = 'scenestep_promo_log_v1';
+  var state = {ch:'line', v:'A', consent:'none'};
   var $ = function(id){ return document.getElementById(id); };
   var chansEl = $('chans'), abEl = $('ab'), ta = $('text'),
       counter = $('counter'), outTitle = $('outTitle'), checksEl = $('checks'),
@@ -210,11 +256,58 @@ var state = {ch:'line', v:'A'};
     var name = (w || '').trim();
     return s.replace(/\{who\}/g, name ? name + '，' : '');
   }
+  function ny(c){
+    return c.id === 'reddit' ? 'Happy New Year 2027!\n\n' : '2027 新年快樂！\n\n';
+  }
   function pick(id){
     for (var i = 0; i < CH.length; i++) { if (CH[i].id === id) return CH[i]; }
     return CH[0];
   }
   function countChars(s){ return s.replace(/\s/g, '').length; }
+  // X 的計法：URL 一律折 23 字元、emoji/符號算 2、其餘算 1
+  function xCount(s){
+    var url = /https?:\/\/\S+/g;
+    var n = s.replace(url, '').replace(/\s/g, '').length;
+    var urls = s.match(url);
+    var out = n + (urls ? urls.length * 23 : 0);
+    var astral = s.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu);
+    return out + (astral ? astral.length : 0);
+  }
+  function effCount(c, s){ return c.id === 'x' ? xCount(s) : countChars(s); }
+  function readLog(){
+    try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function writeLog(list){
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-200))); } catch (e) {}
+  }
+  function todayCount(list){
+    var d = new Date(), key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    return list.filter(function(r){ return (r.t || '').slice(0,10) === key; }).length;
+  }
+  function record(action){
+    var list = readLog(), c = pick(state.ch);
+    var same = list.filter(function(r){ return (r.ch === c.id) && (r.t||'').slice(0,10) === new Date().toISOString().slice(0,10); }).length;
+    list.push({
+      t: new Date().toISOString(), ch: c.id, chName: c.name, v: state.v,
+      action: action, chars: effCount(c, ta.value), consent: state.consent,
+      blocked: $('blk').checked, who: (who.value || '').trim()
+    });
+    writeLog(list);
+    $('logN').textContent = todayCount(list);
+    if (same >= 3) toast('同渠道今日已達 ' + (same + 1) + ' 筆，注意頻率');
+  }
+  function stampName(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function download(name, text, mime){
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  }
   function toast(m){
     toastEl.textContent = m;
     toastEl.classList.add('show');
@@ -231,26 +324,51 @@ var state = {ch:'line', v:'A'};
   }
 
   function runChecks(){
-    var t = ta.value, c = pick(state.ch), n = countChars(t);
+    var t = ta.value, c = pick(state.ch), n = effCount(c, t);
     var hit = BLOCK.filter(function(w){ return t.indexOf(w) > -1; });
     var items = [
       { ok: (t.indexOf('非官方') > -1 || t.indexOf('推薦連結') > -1), label: '含推薦揭露（非官方／推薦連結）' },
       { ok: t.indexOf(CODE) > -1, label: '含邀請碼 ' + CODE },
       { ok: t.indexOf(LINK) > -1, label: '含推薦連結' },
       { ok: hit.length === 0, label: hit.length ? '出現禁用詞：' + hit.join('、') : '無誇大或保證性用語' },
-      { ok: n <= c.limit, label: '字數 ' + n + ' / 上限 ' + c.limit }
+      { ok: n <= c.limit, label: (c.id === 'x' ? '字元（URL 折 23）' : '字數') + ' ' + n + ' / 上限 ' + c.limit },
+      { ok: state.consent === 'yes', label: state.consent === 'yes' ? '已取得對方同意' : '同意狀態：未確認（發送前先取得同意）', warn: state.consent === 'none' },
+      { ok: !$('blk').checked, label: $('blk').checked ? '已列入黑名單，請勿發送' : '不在黑名單' }
     ];
+    var trimmed = t.replace(/\s+$/,'');
+    var endsOK = /[。！？…」』）!?~～]$/.test(trimmed);
+    items.push({ ok: endsOK, label: endsOK ? '句尾完整（以標點收尾，無孤兒句）' : '句尾未以標點收尾，恐被截斷', warn: !endsOK });
+    if (c.id === 'ig') {
+      var hook = t.split('\n').filter(function(x){ return x.trim(); })[1] || t.split('\n')[0];
+      var over = hook.length > 125;
+      var cut = hook.slice(0, 125);
+      var stop = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'), cut.lastIndexOf('，'));
+      items.push({ ok: !over, label: 'IG 內文首行 ' + hook.length + ' / 125 字（僅前 125 字露出）', warn: over });
+      if (over) items.push({ ok: stop >= 100, label: stop >= 100 ? 'IG 125 字落點在停頓處，未斷在半句' : 'IG 125 字恐斷在半句，建議先斷行', warn: true });
+    }
+    if (c.id === 'x' && n > c.limit) {
+      items.push({ ok: false, label: 'X 超限，建議改 B 版或刪一行', warn: true });
+    }
     checksEl.innerHTML = items.map(function(x){
-      return '<li class="' + (x.ok ? 'ok' : 'no') + '"><svg class="ico" aria-hidden="true"><use href="#i-' +
+      var cls = x.ok ? 'ok' : (x.warn ? 'warn' : 'no');
+      return '<li class="' + cls + '"><svg class="ico" aria-hidden="true"><use href="#i-' +
         (x.ok ? 'check' : 'circle') + '"/></svg><span>' + x.label + '</span></li>';
     }).join('');
+    var chip = $('consentChip');
+    chip.textContent = state.consent === 'yes' ? '已取得同意' : (state.consent === 'no' ? '已標記不發送' : '未確認同意');
+    chip.className = 'chip' + (state.consent === 'yes' ? ' on' : '');
+    $('consentHint').textContent = state.consent === 'yes'
+      ? '已標記同意：可複製或開啟分享；派送仍由本人手動完成。'
+      : (state.consent === 'no'
+        ? '已標記不發送：請勿複製或分享此文案，並尊重對方意願。'
+        : '未同意時僅供預覽與複製，送出前先取得對方同意。');
   }
 
   function refresh(){
     var c = pick(state.ch);
-    ta.value = fill(c[state.v], who.value);
+    ta.value = ny(c) + fill(c[state.v], who.value);
     outTitle.textContent = c.name;
-    counter.textContent = countChars(ta.value) + ' 字 / 上限 ' + c.limit;
+    counter.textContent = effCount(c, ta.value) + (c.id === 'x' ? ' 字元 / ' : ' 字 / ') + c.limit + ' 上限';
     Array.prototype.forEach.call(abEl.querySelectorAll('button'), function(b){
       b.setAttribute('aria-pressed', b.getAttribute('data-v') === state.v);
     });
@@ -262,7 +380,7 @@ var state = {ch:'line', v:'A'};
 
   function copyText(){
     var t = ta.value;
-    function done(){ toast('已複製目前渠道文案'); }
+    function done(){ record('copy'); toast('已複製目前渠道文案'); }
     function fallback(){
       ta.focus(); ta.setSelectionRange(0, 99999);
       try { document.execCommand('copy'); done(); }
@@ -273,14 +391,37 @@ var state = {ch:'line', v:'A'};
     } else { fallback(); }
   }
 
+  var ASK = '想問一下，方便傳一個 AI 影片工具的試用連結給您嗎？不感興趣直接說就好，之後不會再打擾。';
+
+  function copyAsk(){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ASK).then(function(){ toast('已複製同意詢問句'); }, fallbackAsk);
+    } else { fallbackAsk(); }
+  }
+  function fallbackAsk(){
+    var t = document.createElement('textarea'); t.value = ASK; document.body.appendChild(t);
+    t.select(); try { document.execCommand('copy'); toast('已複製同意詢問句'); } catch(e){ toast('複製失敗，請手動複製'); }
+    document.body.removeChild(t);
+  }
+
   function shareLine(){
-    window.open('https://line.me/R/share?text=' + encodeURIComponent(ta.value), '_blank', 'noopener');
+    record('share-open');
+    var enc = encodeURIComponent(ta.value);
+    var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    var url = isMobile ? ('line://msg/text/' + enc) : ('https://line.me/R/share?text=' + enc);
+    var w = window.open(url, '_blank', 'noopener');
+    if (!w) { location.href = url; }
+    toast('已開啟分享視窗，送出前請自行確認對象');
+  }
+  function shareThreads(){
+    record('threads-open');
+    var url = 'https://www.threads.net/intent/post?text=' + encodeURIComponent(ta.value);
+    window.open(url, '_blank', 'noopener');
+    toast('已開啟 Threads 發文視窗');
   }
 
   function downloadPack(){
-    var d = new Date();
-    var stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
-      String(d.getDate()).padStart(2, '0');
+    var d = new Date(), stamp = stampName();
     var L = [
       '# SceneStep 推廣封包（七渠道）', '',
       '產生時間：' + d.toISOString(),
@@ -290,21 +431,34 @@ var state = {ch:'line', v:'A'};
     ];
     CH.forEach(function(c){
       L.push('## ' + c.name + '（' + c.tag + '，上限 ' + c.limit + ' 字）', '');
-      L.push('### A｜實測路線', fill(c.A, who.value), '');
-      L.push('### B｜口號路線', fill(c.B, who.value), '');
+      L.push('### 0｜先取得同意（先問一句）', ASK, '');
+      L.push('### A｜實測路線', ny(c) + fill(c.A, who.value), '');
+      L.push('### B｜口號路線', ny(c) + fill(c.B, who.value), '');
     });
+    L.push('## 同意徵求範本（發送前先問）', '',
+      fill('{who}想先問一句：方便接收一則影片工具推薦嗎？不方便就跳過、不會再打擾。', who.value), '');
+    L.push('## 本次紀錄摘要', '',
+      '- 渠道：' + pick(state.ch).name + '（' + state.v + ' 版）',
+      '- 同意狀態：' + (state.consent === 'yes' ? '已取得同意' : (state.consent === 'no' ? '標記不發送' : '未確認')),
+      '- 黑名單：' + ($('blk').checked ? '是' : '否'),
+      '- 今日已記錄：' + todayCount(readLog()) + ' 筆');
     L.push('---', '口徑：註冊送 1000 點、7 天試用、短影音上限 1 分鐘含浮水印、實測 8.6。');
-    var blob = new Blob([L.join('\n')], { type: 'text/markdown;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'scenestep-promo-pack-' + stamp + '.md';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    download('scenestep-promo-pack-' + stamp + '.md', L.join('\n'), 'text/markdown;charset=utf-8');
     toast('七渠道封包已下載');
   }
 
+  chansEl.addEventListener('keydown', function(e){
+    var keys = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'];
+    if (keys.indexOf(e.key) < 0) return;
+    e.preventDefault();
+    var arr = CH.map(function(c){ return c.id; });
+    var i = arr.indexOf(state.ch);
+    i = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (i + 1) % arr.length : (i - 1 + arr.length) % arr.length;
+    state.ch = arr[i];
+    refresh();
+    var btn = chansEl.querySelector('button[data-c="' + state.ch + '"]');
+    if (btn) btn.focus();
+  });
   chansEl.addEventListener('click', function(e){
     var b = e.target.closest('button[data-c]');
     if (!b) return;
@@ -317,28 +471,59 @@ var state = {ch:'line', v:'A'};
     state.v = b.getAttribute('data-v');
     refresh();
   });
+  function syncCounter(){
+    var c = pick(state.ch);
+    counter.textContent = effCount(c, ta.value) + (c.id === 'x' ? ' 字元 / ' : ' 字 / ') + c.limit + ' 上限';
+    runChecks();
+  }
   who.addEventListener('input', function(){
-    ta.value = fill(pick(state.ch)[state.v], who.value);
-    counter.textContent = countChars(ta.value) + ' 字 / 上限 ' + pick(state.ch).limit;
-    runChecks();
+    ta.value = ny(pick(state.ch)) + fill(pick(state.ch)[state.v], who.value);
+    syncCounter();
   });
-  ta.addEventListener('input', function(){
-    counter.textContent = countChars(ta.value) + ' 字 / 上限 ' + pick(state.ch).limit;
-    runChecks();
-  });
+  ta.addEventListener('input', syncCounter);
   $('copyBtn').addEventListener('click', copyText);
   $('lineBtn').addEventListener('click', shareLine);
+  $('askBtn').addEventListener('click', copyAsk);
+  $('threadsBtn').addEventListener('click', shareThreads);
   $('packBtn').addEventListener('click', downloadPack);
+  $('consent').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-cs]');
+    if (!b) return;
+    state.consent = b.getAttribute('data-cs');
+    Array.prototype.forEach.call($('consent').querySelectorAll('button'), function(x){
+      x.setAttribute('aria-pressed', x.getAttribute('data-cs') === state.consent);
+    });
+    runChecks();
+  });
+  $('blk').addEventListener('change', runChecks);
+  $('allBtn').addEventListener('click', function(){
+    var c = pick(state.ch);
+    var t = '【' + c.name + '｜A 版】\n' + ny(c) + fill(c.A, who.value) + '\n\n【' + c.name + '｜B 版】\n' + ny(c) + fill(c.B, who.value);
+    navigator.clipboard && navigator.clipboard.writeText
+      ? navigator.clipboard.writeText(t).then(function(){ record('copy-ab'); toast('已複製 A+B 全文'); }, function(){ toast('複製失敗，請手動選取'); })
+      : toast('此裝置不支援自動複製');
+  });
+  $('logBtn').addEventListener('click', function(){
+    var list = readLog();
+    if (!list.length) { toast('尚無派送紀錄'); return; }
+    download('scenestep-promo-log-' + stampName() + '.json', JSON.stringify(list, null, 2), 'application/json');
+    toast('已匯出 ' + list.length + ' 筆紀錄');
+  });
   $('resetBtn').addEventListener('click', function(){
-    state = { ch:'line', v:'A' };
+    state = { ch:'line', v:'A', consent:'none' };
     who.value = '';
+    $('blk').checked = false;
+    Array.prototype.forEach.call($('consent').querySelectorAll('button'), function(x){
+      x.setAttribute('aria-pressed', x.getAttribute('data-cs') === 'none');
+    });
     renderChans();
     refresh();
-    toast('已回到預設文案');
+    toast('已回到預設狀態');
   });
 
   renderChans();
   refresh();
+  $('logN').textContent = todayCount(readLog());
 })();
 </script>
 </body>
