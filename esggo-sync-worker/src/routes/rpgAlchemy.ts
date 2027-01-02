@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import type { Static } from '@sinclair/typebox';
 import { TypeCompiler } from '@sinclair/typebox/compiler';
 import { AiService } from '../aiService';
 import {
@@ -18,7 +19,9 @@ export function createRpgAlchemyRouter<E extends RpgAlchemyRouteEnv>() {
   const router = new Hono<{ Bindings: E; Variables: AuthVariables }>();
 
   router.post('/rpg/entropy-alchemy', async (c) => {
-    const body = await c.req.json().catch(() => null);
+    const body = (await c.req.json().catch(() => null)) as Partial<
+      Static<typeof EntropyAlchemyRequestSchema>
+    > | null;
     if (!validateEntropyAlchemy.Check(body ?? {})) {
       return c.json(
         { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid entropy alchemy payload' } },
