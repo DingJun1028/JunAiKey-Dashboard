@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SceneStep 一鍵推廣工具箱｜七渠道文案・A/B 變體・合規自檢</title>
+  <meta name="description" content="把 SceneStep 一鍵推廣程式帶到瀏覽器：七渠道文案、A/B 變體、合規自檢、一鍵複製與 LINE 分享深連結，產出可直接貼上的推廣封包。" />
+  <link rel="canonical" href="https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/promo.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="JunAiKey" />
+  <meta property="og:title" content="SceneStep 一鍵推廣工具箱｜七渠道文案・A/B 變體・合規自檢" />
+  <meta property="og:description" content="七渠道文案、A/B 變體、合規自檢、一鍵複製與 LINE 分享深連結；零安裝、零外送、預設不外發。" />
+  <meta property="og:url" content="https://dingjun1028.github.io/JunAiKey-Dashboard/blog/scenestep/promo.html" />
+  <meta property="og:image" content="https://dingjun1028.github.io/JunAiKey-Dashboard/og/scenestep.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://dingjun1028.github.io/JunAiKey-Dashboard/og/scenestep.jpg" />
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <style>
+    :root{
+      --paper:#f6f7f9; --grid:#e6e8ec; --ink:#1a1a1a; --muted:#5b6068;
+      --gold:#b9932f; --green:#059669; --line:#dfe2e7; --card:#ffffff;
+      --ok:#059669; --warn:#c2410c;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --paper:#0f1114; --grid:#191d22; --ink:#eef1f4; --muted:#a0a7b0;
+             --gold:#d9b24c; --green:#34d399; --line:#242a31; --card:#161a1f; }
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{
+      background:var(--paper); color:var(--ink);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;
+      line-height:1.6; -webkit-font-smoothing:antialiased;
+      background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+      background-size:28px 28px;
+    }
+    a{color:inherit}
+    .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 56px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-decoration:none}
+    .back:hover{color:var(--ink)}
+    .badge{font-size:11px;letter-spacing:.12em;color:var(--gold);font-weight:700}
+    header.hero{position:relative;padding:4px 0 14px}
+    header.hero::before{content:"";position:absolute;left:-20px;top:2px;width:4px;height:70px;border-radius:2px;
+      background:linear-gradient(180deg,var(--gold),var(--green))}
+    h1{margin:0;font-size:clamp(26px,4.2vw,40px);line-height:1.22;letter-spacing:-.01em}
+    h1 .g{color:var(--green)}
+    .sub{margin:10px 0 0;color:var(--muted);font-size:15px;max-width:64ch}
+    .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .fact{font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);
+      padding:5px 10px;border-radius:999px}
+    .fact b{color:var(--ink);font-weight:600}
+    .grid2{display:grid;grid-template-columns:300px 1fr;gap:18px;margin-top:16px}
+    @media (max-width:860px){ .grid2{grid-template-columns:1fr} }
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .panel h2{margin:0 0 10px;font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:700}
+    .chans{display:flex;flex-direction:column;gap:4px}
+    .chan{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;
+      color:var(--ink);font-size:14px;padding:9px 10px;border-radius:9px;cursor:pointer;font-family:inherit}
+    .chan:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+    .chan[aria-selected="true"]{background:color-mix(in srgb,var(--green) 12%,transparent);font-weight:600}
+    .chan .tag{margin-left:auto;font-size:11px;color:var(--muted);font-weight:400}
+    .ab{display:flex;gap:6px;margin-top:12px}
+    .ab button{flex:1;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:none;
+      color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit}
+    .ab button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+    .nameRow{display:flex;gap:8px;margin-top:12px}
+    .nameRow input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
+      background:var(--paper);color:var(--ink);font-size:13px;font-family:inherit}
+    .out{display:flex;flex-direction:column;gap:12px}
+    .outHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .outHead h3{margin:0;font-size:14px}
+    .meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+    textarea{width:100%;min-height:230px;resize:vertical;padding:14px;border-radius:10px;
+      border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.7;
+      font-family:inherit}
+    .checks{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+    .checks li{display:flex;gap:8px;align-items:flex-start;color:var(--muted)}
+    .checks .ok{color:var(--ok)} .checks .warn{color:var(--warn)}
+    .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:9px;cursor:pointer;
+      font-size:13px;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+    .btn:hover{border-color:var(--ink)}
+    .btn.primary{background:var(--green);border-color:var(--green);color:#04231a;font-weight:600}
+    .btn.gold{background:var(--gold);border-color:var(--gold);color:#211a05;font-weight:600}
+    .foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);
+      font-size:12px;display:flex;flex-direction:column;gap:4px}
+    .ico{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
+      stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
+    .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+      background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:999px;font-size:13px;
+      transition:opacity .18s,transform .18s;z-index:20}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  </style>
+</head>
+<body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9.2" y="9.2" width="10.8" height="10.8" rx="2.2"/><path d="M15.4 5.8A2.6 2.6 0 0 0 12.8 3.2H6.4A3 3 0 0 0 3.4 6.2v6.4a2.6 2.6 0 0 0 2.6 2.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.8 12.6 4.8 4.8L19.2 7"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.5"/><path d="m7.8 10.6 4.2 4.2 4.2-4.2"/><path d="M5 19.4h14"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7.8 8.2 4.2-4.2 4.2 4.2"/><path d="M5 14v4.4A1.6 1.6 0 0 0 6.6 20h10.8a1.6 1.6 0 0 0 1.6-1.6V14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.8 12.6 4.8 4.8L19.2 7"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.4 5 6.2v5.2c0 4.2 2.8 7.4 7 9.2 4.2-1.8 7-5 7-9.2V6.2z"/><path d="m9 11.8 2.2 2.2 4-4.2"/></symbol>
+</svg>
+
+<main class="wrap">
+  <div class="top">
+    <a class="back" href="./"><svg class="ico"><use href="#i-back"/></svg>SceneStep 系列</a>
+    <span class="badge">SCENESTEP · 推廣工具箱</span>
+    <span class="badge" style="color:var(--muted);letter-spacing:.06em">OmniGenie 代理</span>
+  </div>
+
+  <header class="hero">
+    <h1>七渠道文案，<span class="g">一次備好</span></h1>
+    <p class="sub">一鍵推廣程式的瀏覽器版：選渠道、選 A/B 變體、填入對方名字，文案即時生成並自動自檢。
+      全程零安裝、零外送，預設不外發任何訊息。</p>
+    <div class="facts">
+      <span class="fact">註冊送 <b>1000 點</b></span>
+      <span class="fact">免費試用 <b>7 天</b></span>
+      <span class="fact">邀請碼 <b>DINGJUNHONG1028</b></span>
+      <span class="fact">推薦連結・<b>非官方</b></span>
+    </div>
+  </header>
+
+  <div class="grid2">
+    <section class="panel" aria-label="渠道與變體">
+      <h2>渠道</h2>
+      <div class="chans" role="tablist" id="chans"></div>
+
+      <h2 style="margin-top:18px">A/B 變體</h2>
+      <div class="ab" id="ab">
+        <button type="button" data-v="A" aria-pressed="true">A｜實測路線</button>
+        <button type="button" data-v="B" aria-pressed="false">B｜口號路線</button>
+      </div>
+
+      <h2 style="margin-top:18px">對方名字（LINE 私訊用）</h2>
+      <div class="nameRow">
+        <input id="who" type="text" placeholder="例：小明" autocomplete="off" />
+      </div>
+    </section>
+
+    <section class="panel out" aria-label="文案輸出">
+      <div class="outHead">
+        <h3 id="outTitle">LINE 個人私訊</h3>
+        <span class="meta" id="counter">0 字</span>
+      </div>
+
+      <label class="sr" for="text">產生的文案</label>
+      <textarea id="text" rows="9" spellcheck="false"></textarea>
+
+      <ul class="checks" id="checks"></ul>
+
+      <div class="acts">
+        <button class="btn primary" type="button" id="copyBtn"><svg class="ico"><use href="#i-copy"/></svg>複製文案</button>
+        <button class="btn" type="button" id="lineBtn"><svg class="ico"><use href="#i-share"/></svg>LINE 分享</button>
+        <button class="btn gold" type="button" id="packBtn"><svg class="ico"><use href="#i-download"/></svg>下載七渠道封包</button>
+        <button class="btn" type="button" id="resetBtn">重設文案</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="foot">
+    <div>文案含推薦連結 <code>app.scenestep.com/r/DINGJUNHONG1028?to=trial</code>，屬個人推薦、非官方帳號發言；發送前需取得對方同意，勿購買名單或自動登入代發。</div>
+    <div>代理層：OmniGenie 萬能精靈代理系統（渠道派送代理）・合規自檢於本頁完成，派送需逐筆核准。</div>
+    <div>口徑承 2026-12-27 素材包：一句話＋一網址、實測 8.6、口號「走出別人沒走的路 Scene Step, 新腳步／你的第一步，是新事業的一大步」。</div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div><script>
+/* OmniGenie 萬能精靈代理系統｜渠道派送代理：文案生成、合規自檢、同意與派送紀錄 */
+(function(){
+  'use strict';
+  var LINK = 'https://app.scenestep.com/r/DINGJUNHONG1028?to=trial';
+  var CODE = 'DINGJUNHONG1028';
+  var BLOCK = ['保證','穩賺','內線','必賺','零風險','飆股','獨家保證','百分之百','100% 賺','躺著賺'];
+
+  var CH = [
+    {id:'line', name:'LINE 個人私訊', tag:'3–5 行', limit:600,
+     A:'{who}跟你分享一個影片工具 SceneStep：\n貼上網址，1 分鐘內就有一支能發的短影音（最長 1 分鐘、帶浮水印）。\n註冊送 1000 點、免費試用 7 天。\n用這個連結：'+LINK+'\n實測 8.6，覺得合用再開。這是推薦連結、非官方。',
+     B:'{who}新年快樂，今年先把影音這件事變簡單：\n「走出別人沒走的路」不是口號，貼一個網址就能出片。\nSceneStep 註冊送 1000 點、試用 7 天：'+LINK+'\n推薦連結、非官方。'},
+    {id:'linebc', name:'LINE 官方廣播', tag:'含 CTA 按鈕', limit:900,
+     A:'【SceneStep 一鍵出片】\n貼一個網址，1 分鐘內拿到可發布的短影音：自動寫腳本、配畫面、上字幕。\n・註冊送 1000 點・免費試用 7 天\n・邀請碼 '+CODE+'\n・實測 8.6（上限 1 分鐘、帶浮水印）\n立即試用 → '+LINK+'\n（推薦連結・非官方）',
+     B:'【你的第一步，是新事業的一大步】\nSceneStep 把腳本、畫面、字幕一次做完，貼網址 1 分鐘出片。\n註冊送 1000 點、試用 7 天，邀請碼 '+CODE+'。\n開始試用 → '+LINK+'\n（推薦連結・非官方）'},
+    {id:'fb', name:'Facebook', tag:'200–400 字', limit:1200,
+     A:'最近實測 SceneStep 這支 AI 影片工具：\n只貼一個網址，1 分鐘內就跑出腳本＋畫面＋字幕的短影音（上限 1 分鐘、帶浮水印）。\n註冊送 1000 點、7 天免費試用，邀請碼 '+CODE+'。\n試用連結：'+LINK+'\n實測 8.6。這是推薦連結，非官方合作。',
+     B:'「走出別人沒走的路 Scene Step, 新腳步。」\n影音不是拚設備，是拚誰先把想法變成畫面。\nSceneStep：貼網址 1 分鐘出片，註冊送 1000 點、試用 7 天。\n邀請碼 '+CODE+'｜'+LINK+'\n推薦連結・非官方。'},
+    {id:'ig', name:'Instagram', tag:'前 125 字可見', limit:2200,
+     A:'貼網址 → 1 分鐘出片。\nSceneStep 把腳本、畫面、字幕一次做完。\n註冊送 1000 點・試用 7 天・邀請碼 '+CODE+'\n連結在個人檔案與限動 👉 '+LINK+'\n實測 8.6｜推薦連結・非官方\n#SceneStep #AI影片 #短影音 #影音創作 #一分鐘出片',
+     B:'你的第一步，是新事業的一大步。\n走出別人沒走的路：貼上網址，1 分鐘拿到可發的短影音。\nSceneStep 註冊送 1000 點・試用 7 天・邀請碼 '+CODE+'\n連結 👉 '+LINK+'\n推薦連結・非官方\n#SceneStep #新腳步 #AI影片 #創作者'},
+    {id:'igdm', name:'Instagram 私訊', tag:'短句', limit:500,
+     A:'{who}打擾一下，分享一個短影音工具：\n貼網址 1 分鐘出片，註冊送 1000 點、7 天試用。\n用這個連結：'+LINK+'\n（推薦連結・非官方）',
+     B:'{who}新年快樂！今年的新腳步：貼網址 1 分鐘出片。\nSceneStep 送 1000 點、試用 7 天：'+LINK+'\n（推薦連結・非官方）'},
+    {id:'x', name:'X（Twitter）', tag:'≤280 字元', limit:280,
+     A:'貼上網址，1 分鐘內拿到可發的短影音：腳本、畫面、字幕一次做完。\nSceneStep・註冊送 1000 點・7 天試用・邀請碼 '+CODE+'\n'+LINK+'\n實測 8.6｜推薦連結',
+     B:'走出別人沒走的路。\n貼網址 → 1 分鐘出片，SceneStep 送 1000 點、7 天試用。\n'+LINK+'\n推薦連結・非官方'},
+    {id:'reddit', name:'Reddit', tag:'先讀版規', limit:1000,
+     A:'Tested SceneStep for a week: paste a URL, get a 60s video with script, visuals and captions in about a minute.\nFree trial: 7 days, 1000 credits on signup.\n'+LINK+'\nBuild quality is decent; watermark stays on free tier. Referral link, not affiliated.',
+     B:'If your bottleneck is turning ideas into video, SceneStep is worth a look: URL in, 60s video out (script + visuals + captions).\n7-day trial, 1000 credits on signup.\n'+LINK+'\nReferral link, not affiliated.'}
+  ];
+var state = {ch:'line', v:'A'};
+  var $ = function(id){ return document.getElementById(id); };
+  var chansEl = $('chans'), abEl = $('ab'), ta = $('text'),
+      counter = $('counter'), outTitle = $('outTitle'), checksEl = $('checks'),
+      who = $('who'), toastEl = $('toast'), tid;
+
+  function fill(s, w){
+    var name = (w || '').trim();
+    return s.replace(/\{who\}/g, name ? name + '，' : '');
+  }
+  function pick(id){
+    for (var i = 0; i < CH.length; i++) { if (CH[i].id === id) return CH[i]; }
+    return CH[0];
+  }
+  function countChars(s){ return s.replace(/\s/g, '').length; }
+  function toast(m){
+    toastEl.textContent = m;
+    toastEl.classList.add('show');
+    clearTimeout(tid);
+    tid = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+  }
+
+  function renderChans(){
+    chansEl.innerHTML = CH.map(function(c){
+      return '<button class="chan" type="button" role="tab" data-c="' + c.id + '" aria-selected="' +
+        (c.id === state.ch) + '"><span class="cname">' + c.name +
+        '</span><span class="tag">' + c.tag + '</span></button>';
+    }).join('');
+  }
+
+  function runChecks(){
+    var t = ta.value, c = pick(state.ch), n = countChars(t);
+    var hit = BLOCK.filter(function(w){ return t.indexOf(w) > -1; });
+    var items = [
+      { ok: (t.indexOf('非官方') > -1 || t.indexOf('推薦連結') > -1), label: '含推薦揭露（非官方／推薦連結）' },
+      { ok: t.indexOf(CODE) > -1, label: '含邀請碼 ' + CODE },
+      { ok: t.indexOf(LINK) > -1, label: '含推薦連結' },
+      { ok: hit.length === 0, label: hit.length ? '出現禁用詞：' + hit.join('、') : '無誇大或保證性用語' },
+      { ok: n <= c.limit, label: '字數 ' + n + ' / 上限 ' + c.limit }
+    ];
+    checksEl.innerHTML = items.map(function(x){
+      return '<li class="' + (x.ok ? 'ok' : 'no') + '"><svg class="ico" aria-hidden="true"><use href="#i-' +
+        (x.ok ? 'check' : 'circle') + '"/></svg><span>' + x.label + '</span></li>';
+    }).join('');
+  }
+
+  function refresh(){
+    var c = pick(state.ch);
+    ta.value = fill(c[state.v], who.value);
+    outTitle.textContent = c.name;
+    counter.textContent = countChars(ta.value) + ' 字 / 上限 ' + c.limit;
+    Array.prototype.forEach.call(abEl.querySelectorAll('button'), function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-v') === state.v);
+    });
+    Array.prototype.forEach.call(chansEl.querySelectorAll('button'), function(b){
+      b.setAttribute('aria-selected', b.getAttribute('data-c') === state.ch);
+    });
+    runChecks();
+  }
+
+  function copyText(){
+    var t = ta.value;
+    function done(){ toast('已複製目前渠道文案'); }
+    function fallback(){
+      ta.focus(); ta.setSelectionRange(0, 99999);
+      try { document.execCommand('copy'); done(); }
+      catch (e) { toast('複製失敗，請手動選取'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, fallback);
+    } else { fallback(); }
+  }
+
+  function shareLine(){
+    window.open('https://line.me/R/share?text=' + encodeURIComponent(ta.value), '_blank', 'noopener');
+  }
+
+  function downloadPack(){
+    var d = new Date();
+    var stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+    var L = [
+      '# SceneStep 推廣封包（七渠道）', '',
+      '產生時間：' + d.toISOString(),
+      '邀請碼：' + CODE,
+      '推薦連結：' + LINK,
+      '揭露：推薦連結、非官方。發送前需取得同意，不購買名單、不自動登入代發。', ''
+    ];
+    CH.forEach(function(c){
+      L.push('## ' + c.name + '（' + c.tag + '，上限 ' + c.limit + ' 字）', '');
+      L.push('### A｜實測路線', fill(c.A, who.value), '');
+      L.push('### B｜口號路線', fill(c.B, who.value), '');
+    });
+    L.push('---', '口徑：註冊送 1000 點、7 天試用、短影音上限 1 分鐘含浮水印、實測 8.6。');
+    var blob = new Blob([L.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'scenestep-promo-pack-' + stamp + '.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    toast('七渠道封包已下載');
+  }
+
+  chansEl.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-c]');
+    if (!b) return;
+    state.ch = b.getAttribute('data-c');
+    refresh();
+  });
+  abEl.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-v]');
+    if (!b) return;
+    state.v = b.getAttribute('data-v');
+    refresh();
+  });
+  who.addEventListener('input', function(){
+    ta.value = fill(pick(state.ch)[state.v], who.value);
+    counter.textContent = countChars(ta.value) + ' 字 / 上限 ' + pick(state.ch).limit;
+    runChecks();
+  });
+  ta.addEventListener('input', function(){
+    counter.textContent = countChars(ta.value) + ' 字 / 上限 ' + pick(state.ch).limit;
+    runChecks();
+  });
+  $('copyBtn').addEventListener('click', copyText);
+  $('lineBtn').addEventListener('click', shareLine);
+  $('packBtn').addEventListener('click', downloadPack);
+  $('resetBtn').addEventListener('click', function(){
+    state = { ch:'line', v:'A' };
+    who.value = '';
+    renderChans();
+    refresh();
+    toast('已回到預設文案');
+  });
+
+  renderChans();
+  refresh();
+})();
+</script>
+</body>
+</html>
