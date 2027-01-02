@@ -29,7 +29,7 @@ export interface AiWriteResult {
 
 const API_BASE =
   (typeof window !== 'undefined' && (window as unknown as { __API_BASE__?: string }).__API_BASE__) ||
-  'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
+  'https://sync.esggo.co';
 
 /** 統計字數、段數與預估閱讀分鐘 */
 export function computeWritingMetrics(text: string): {

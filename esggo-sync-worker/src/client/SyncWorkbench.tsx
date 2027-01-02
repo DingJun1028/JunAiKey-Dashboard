@@ -51,7 +51,7 @@ export function SyncWorkbench({ onOpenRpg }: { readonly onOpenRpg?: () => void }
   const client = useMemo(
     () =>
       new SyncClient({
-        baseUrl: 'https://omniesggo-sync-worker.dingjunhong1028.workers.dev',
+        baseUrl: 'https://sync.esggo.co',
         region: 'ap-east-1',
         nodeId: 'browser-workbench-01',
         getAccessToken: async () => {

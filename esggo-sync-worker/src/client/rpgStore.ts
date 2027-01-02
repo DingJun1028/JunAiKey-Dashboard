@@ -82,7 +82,7 @@ export const BRIDGE_STORAGE_KEY = 'omnikey_unified_bridge_v1';
 export const MANGA_PROGRESS_STORAGE_KEY = 'omnimanga_progress_v1';
 export const API_BASE =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ||
-  'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
+  'https://sync.esggo.co';
 
 export interface QuestStep {
   readonly id: string;

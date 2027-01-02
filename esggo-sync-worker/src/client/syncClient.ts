@@ -7,7 +7,7 @@ import type {
 } from '../domain/registry';
 
 export interface SyncClientConfig {
-  readonly baseUrl: string; // e.g., https://omniesggo-sync-worker.example.workers.dev
+  readonly baseUrl: string; // e.g., https://sync.esggo.co
   readonly region: string;
   readonly nodeId: string;
   readonly channelName?: string;

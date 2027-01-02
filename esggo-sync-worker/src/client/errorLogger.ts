@@ -24,7 +24,7 @@ const STORAGE_KEY = 'omnicitadel_error_logs_v1';
 const MAX_ERROR_LOGS = 100;
 const API_BASE =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ||
-  'https://omniesggo-sync-worker.dingjunhong1028.workers.dev';
+  'https://sync.esggo.co';
 
 let listenersInstalled = false;
 let isRelaying = false;
